@@ -14,7 +14,7 @@ export function OtherProjects({ t, projects }: { t: TFn; projects: ProjectSummar
   if (projects.length === 0) return null
   return (
     <section aria-labelledby="dash-others" className="v2-card">
-      <div className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3">
+      <div className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3 compact:px-4">
         <h2 id="dash-others" className="flex-1 text-lg font-bold tracking-[-0.02em]">
           {t('dash.otherProjects')}
         </h2>
@@ -32,18 +32,18 @@ export function OtherProjects({ t, projects }: { t: TFn; projects: ProjectSummar
             <li key={p.id}>
               <Link
                 to={`/app/projects/${p.id}`}
-                className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-(--v2-line) px-6 py-4 hover:bg-(--v2-bg)"
+                className="flex flex-wrap items-center gap-x-4 gap-y-3 border-t border-(--v2-line) px-6 py-4 compact:px-4 compact:py-3.5 hover:bg-(--v2-bg)"
               >
-                <span className="min-w-[200px] flex-[1_1_200px]">
+                <span className="min-w-[200px] flex-[1_1_200px] wrap-anywhere compact:min-w-0 compact:flex-[1_1_60%]">
                   <b className="block font-semibold">{p.name}</b>
                   <span className="text-[13px] text-(--v2-ink3)">
                     {p.code}, {getTypeLabel(p.type, t)}
                   </span>
                 </span>
-                <span className="flex-[0_0_92px]">
+                <span className="flex-[0_0_92px] compact:flex-none">
                   <Pill tone={STAGE_TONE[idx]}>{t(`stage.${STAGE_KEYS[idx]}`)}</Pill>
                 </span>
-                <span className="flex flex-[0_1_150px] items-center gap-2.5">
+                <span className="flex flex-[0_1_150px] items-center gap-2.5 compact:flex-[1_1_120px]">
                   <span className="flex-1">
                     <ProgressBar
                       value={displayProgress(p)}
@@ -54,7 +54,7 @@ export function OtherProjects({ t, projects }: { t: TFn; projects: ProjectSummar
                     {Math.round(displayProgress(p))}%
                   </span>
                 </span>
-                <span className="flex-[0_0_130px] text-right tabular-nums">
+                <span className="flex-[0_0_130px] text-right tabular-nums compact:ml-auto compact:flex-none">
                   {p.price != null
                     ? formatMoney(p.price, p.currency)
                     : t('dashboard.awaitingQuote')}

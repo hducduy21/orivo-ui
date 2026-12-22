@@ -68,7 +68,7 @@ describe('CustomerShell on phones', () => {
     expect(screen.getByRole('link', { name: 'Orivo' }).getAttribute('href')).toBe('/app/dashboard')
     expect(screen.getByRole('link', { name: t('shell.account') }).getAttribute('href')).toBe('/app/settings')
     expect(screen.queryByRole('button', { name: t('nav.notifications') })).toBeNull()
-    expect(screen.queryByText('Desktop title')).toBeNull()
+    expect(screen.getByRole('heading', { level: 1 }).className).toBe('sr-only')
     expect(screen.queryByRole('button', { name: new RegExp(t('shell.language')) })).toBeNull()
   })
 

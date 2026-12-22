@@ -32,14 +32,15 @@ export function DashboardHeader({
 
   return (
     <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
-      <div className="min-w-[260px] flex-1">
+      <div className="min-w-[260px] flex-1 compact:min-w-0">
         <div className="text-(--v2-ink3)">{date}</div>
-        <h2 className="mt-1 text-[32px] leading-[1.12] font-bold tracking-[-0.03em] text-balance">
+        <h2 className="mt-1 text-[32px] leading-[1.12] font-bold tracking-[-0.03em] text-balance compact:text-[26px]">
           {name ? `${greeting}, ${name}.` : `${greeting}.`}
         </h2>
         {parts.length > 0 && <p className="mt-2 text-base text-(--v2-ink2)">{parts.join(' ')}</p>}
       </div>
-      <Link to="/app/projects/new" className="v2-btn v2-btn-primary">
+      {/* Phones have "New project" in the bottom navigation. */}
+      <Link to="/app/projects/new" className="v2-btn v2-btn-primary v2-hide-compact">
         <span aria-hidden="true">+</span>
         {t('nav.newProject')}
       </Link>

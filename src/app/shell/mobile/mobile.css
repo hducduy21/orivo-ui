@@ -94,7 +94,7 @@
 .v2 .v2-bnav-badge {
   position: absolute;
   top: -5px;
-  left: 33px;
+  left: calc(50% + 2px);
   padding: 4px 5px;
   border: 2px solid var(--v2-surface);
   border-radius: 999px;
@@ -106,6 +106,64 @@
 }
 
 @media (max-width: 820px) {
+  /* Screen gutter and card padding of the phone designs. */
+  .v2.v2-shell-compact .v2-page {
+    padding: 20px 16px 32px;
+  }
+  .v2.v2-shell-compact .v2-card-pad {
+    padding: 18px;
+  }
+
+  /* Hides desktop-only controls; `compact:hidden` loses to the unlayered .v2-btn display. */
+  .v2.v2-shell-compact .v2-hide-compact {
+    display: none;
+  }
+
+  /* Tabs stay on one row and scroll inside themselves. */
+  .v2.v2-shell-compact .v2-tabs {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    gap: 0 22px;
+    scrollbar-width: none;
+  }
+  .v2.v2-shell-compact .v2-tab {
+    flex: none;
+  }
+
+  /* Stage stepper: one row, only the current step shows its label (all stay readable to AT). */
+  .v2.v2-shell-compact .v2-steps {
+    padding: 6px 2px;
+    align-items: center;
+    overflow: hidden;
+  }
+  .v2.v2-shell-compact .v2-steps > li {
+    flex: 1 1 auto;
+    flex-direction: row;
+    gap: 8px;
+    position: static;
+    font-size: 13px;
+    white-space: nowrap;
+    text-align: left;
+  }
+  .v2.v2-shell-compact .v2-steps > li:last-child {
+    flex: none;
+  }
+  .v2.v2-shell-compact .v2-steps > li:not(.v2-step-current) > span:nth-child(2) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .v2.v2-shell-compact .v2-steps .v2-step-line {
+    position: static;
+    flex: 1;
+    width: auto;
+    min-width: 6px;
+    margin: 0 4px;
+  }
+
   /* Team chat panel: below the top bar, above the bottom navigation, 44px controls. */
   .v2.v2-shell-compact [data-testid='chat-panel'] {
     top: calc(60px + env(safe-area-inset-top));

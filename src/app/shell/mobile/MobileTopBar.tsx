@@ -13,6 +13,7 @@ export function MobileTopBar({
   t,
   route,
   title,
+  rootTitle,
   userName,
   avatarSrc,
   dark,
@@ -21,6 +22,8 @@ export function MobileTopBar({
   t: TFn
   route: MobileRoute
   title: string | null
+  /** Name of a tab root, for assistive technology (the screen draws its own heading). */
+  rootTitle: string
   userName: string
   avatarSrc: string | null
   dark?: boolean
@@ -43,6 +46,7 @@ export function MobileTopBar({
           <Link to="/app/dashboard" aria-label="Orivo" className="flex min-h-11 min-w-11 items-center justify-center">
             <OrivoMark size={32} />
           </Link>
+          <h1 className="sr-only">{rootTitle}</h1>
           <span className="flex-1" />
         </>
       )}

@@ -20,7 +20,7 @@ export function FeaturedProject({ t, project }: { t: TFn; project: ProjectSummar
   return (
     <section aria-label={project.name} className="v2-card v2-card-pad">
       <div className="flex flex-wrap items-center gap-4">
-        <div className="min-w-[220px] flex-1">
+        <div className="min-w-[220px] flex-1 wrap-anywhere compact:min-w-0 compact:flex-[1_1_100%]">
           <h2 className="text-[22px] leading-[1.3] font-bold tracking-[-0.02em]">{project.name}</h2>
           <div className="text-(--v2-ink3)">{subtitle}</div>
         </div>

@@ -81,6 +81,7 @@ export function CustomerShell({
               t={t}
               route={mobileRoute(pathname)}
               title={pageTitle}
+              rootTitle={title}
               userName={userName}
               avatarSrc={src}
               dark={dark}

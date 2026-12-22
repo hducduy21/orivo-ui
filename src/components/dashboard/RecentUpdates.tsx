@@ -20,7 +20,7 @@ export function RecentUpdates({
 }) {
   return (
     <section aria-labelledby="dash-recent" className="v2-card">
-      <div className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3">
+      <div className="flex min-h-16 flex-wrap items-center gap-x-4 gap-y-1 px-6 py-3 compact:px-4">
         <h2 id="dash-recent" className="flex-1 text-lg font-bold tracking-[-0.02em]">
           {t('dash.recentUpdates')}
         </h2>
@@ -52,7 +52,7 @@ export function RecentUpdates({
             const to = notificationTarget(n, 'app')
             const row = (
               <>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0 flex-1 wrap-anywhere">
                   <b className="font-semibold">{text.title}</b>
                   <br />
                   <span className="text-[13px] text-(--v2-ink3)">{text.body}</span>
@@ -62,7 +62,7 @@ export function RecentUpdates({
                 </span>
               </>
             )
-            const cls = 'flex items-start gap-4 border-t border-(--v2-line) px-6 py-4'
+            const cls = 'flex items-start gap-4 border-t border-(--v2-line) px-6 py-4 compact:px-4 compact:py-3.5'
             return (
               <li key={n.id}>
                 {to ? (
