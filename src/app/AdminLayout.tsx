@@ -8,11 +8,12 @@ import { useAvatar } from '../hooks/useAvatar'
 import type { TFn } from '../data/i18n'
 import type { AppLang } from '../data/i18n'
 
-type AdminNavKey = 'dashboard' | 'projects' | 'clients' | 'messages' | 'payments' | 'notifications' | 'settings'
+type AdminNavKey = 'dashboard' | 'projects' | 'leads' | 'clients' | 'messages' | 'payments' | 'notifications' | 'settings'
 
 const NAV_PATHS: Record<AdminNavKey, string> = {
   dashboard: '/admin/dashboard',
   projects: '/admin/projects',
+  leads: '/admin/leads',
   clients: '/admin/clients',
   messages: '/admin/messages',
   payments: '/admin/payments',
@@ -48,6 +49,7 @@ export function AdminSidebar({
   const items: { key: AdminNavKey; labelKey: string; icon: JSX.Element; badge?: number; count?: number; unread?: number }[] = [
     { key: 'dashboard', labelKey: 'admin.nav.dashboard', icon: <Ico.home /> },
     { key: 'projects', labelKey: 'admin.nav.projects', icon: <Ico.folder />, badge: activeProjectCount },
+    { key: 'leads', labelKey: 'admin.nav.leads', icon: <Ico.spark /> },
     { key: 'clients', labelKey: 'admin.nav.clients', icon: <Ico.users />, badge: totalClientCount },
     { key: 'messages', labelKey: 'admin.nav.messages', icon: <Ico.msg /> },
     { key: 'payments', labelKey: 'admin.nav.payments', icon: <Ico.card />, count: overdueInvoiceCount },

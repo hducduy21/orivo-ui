@@ -22,6 +22,7 @@ import { ScreenAdminPayments } from './app/screens/admin/Payments'
 import { ScreenAdminMessages } from './app/screens/admin/Messages'
 import { ScreenAdminNotifications } from './app/screens/admin/Notifications'
 import { ScreenAdminSettings } from './app/screens/admin/Settings'
+import { ScreenAdminLeads } from './app/screens/admin/Leads'
 import { ScreenAdminLeadNew } from './app/screens/admin/LeadNew'
 import { ScreenAdminLeadDetail } from './app/screens/admin/LeadDetail'
 import { MarkReadNotice } from './components/notifications/MarkReadNotice'
@@ -266,6 +267,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
             <Route path="projects/:id/contract" element={<ScreenContractView t={t} basePath="/admin" />} />
             <Route path="projects/:projectId/change-requests/:crId" element={<ScreenAdminProjectDetail t={t} />} />
+            <Route path="leads" element={<ScreenAdminLeads t={t} />} />
             <Route path="leads/new" element={<ScreenAdminLeadNew t={t} />} />
             <Route path="leads/:id" element={<ScreenAdminLeadDetail t={t} />} />
             <Route path="clients" element={<ScreenAdminClients t={t} />} />
