@@ -1,9 +1,10 @@
-import { useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import axios from 'axios'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { projectInviteApi } from '../api/leads'
 import { userApi } from '../api/user'
 import { useAuth } from '../auth/AuthContext'
+import { consumeReturnTo } from '../auth/returnTo'
 import { getSession } from '../auth/session'
 import { Button, Card } from '../components/shared'
 import { makeT, type AppLang, type TFn } from '../data/i18n'
@@ -26,6 +27,11 @@ export function ProjectInvitePage({ lang, setLang }: PageProps) {
   const t = useMemo(() => makeT(lang), [lang])
   const token = useLocation().hash.slice(1)
   const { session } = useAuth()
+  // US-105: signed in and back on the invite, so the stored return address has done its job.
+  const signedIn = !!session
+  useEffect(() => {
+    if (signedIn) consumeReturnTo()
+  }, [signedIn])
   usePageMeta({ title: t('leads.invite.pageTitle'), noindex: true, lang })
 
   return (

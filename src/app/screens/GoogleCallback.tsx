@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
 import { getSession } from '../../auth/session'
 import { takePostLoginPath, postLoginTarget } from '../../auth/postLogin'
+import { peekReturnTo } from '../../auth/returnTo'
 import { PRIVACY_POLICY_NOT_ACCEPTED, takeGoogleConsent } from '../../auth/googleConsent'
 
 const REDIRECT_URI = `${window.location.origin}/auth/callback`
@@ -28,7 +29,8 @@ export function GoogleCallback() {
 
     loginWithGoogle(code, REDIRECT_URI, consent).then((result) => {
       if (result.success) {
-        navigate(postLoginTarget(takePostLoginPath(), getSession()?.role), { replace: true })
+        const from = takePostLoginPath()
+        navigate(peekReturnTo() ?? postLoginTarget(from, getSession()?.role), { replace: true })
       } else if (result.code === PRIVACY_POLICY_NOT_ACCEPTED) {
         // US-13: first-time user without consent; back to sign-in keeping the page to return to.
         navigate(`/login?error=${PRIVACY_POLICY_NOT_ACCEPTED}`, { replace: true, state: { from: takePostLoginPath() } })

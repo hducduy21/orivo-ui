@@ -3,6 +3,7 @@ import axios from 'axios'
 import { isAccountCode, loginThrottleOf, type LogoutReason } from '../api/client'
 import { authApi, type AuthResponse } from '../api/auth'
 import { errorCodeOf, fieldErrorsOf } from '../data/authRules'
+import { consumeReturnTo } from './returnTo'
 import { getSession, setSession, clearSession, type AuthSession } from './session'
 
 type RegisterInput = { email: string; password: string; fullName: string; phone?: string; companyName?: string; privacyPolicyAccepted: boolean }
@@ -102,6 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await authApi.logout(current.refreshToken).catch(() => {})
     }
     clearSession()
+    consumeReturnTo()
     setSessionState(null)
   }, [])
 
