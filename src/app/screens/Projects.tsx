@@ -121,6 +121,13 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
     else if (a === 'reEstimate') setDecision('RE_ESTIMATE')
     else select('contract')
   }
+  // Phones: a change request is its own page (design), not a tab under the project summary.
+  if (compact && crId)
+    return (
+      <div className="rsp-page v2-page">
+        <ChangeRequestsPanel v2 project={p} area="app" crId={crId} t={t} onInvoicePaid={refetchProject} />
+      </div>
+    )
   const bannerEl = banner && (
     <ActionBanner
       t={t}

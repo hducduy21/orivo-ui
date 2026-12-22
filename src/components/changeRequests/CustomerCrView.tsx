@@ -7,6 +7,8 @@ import { formatMoney } from '../../data/money'
 import { stageFromStep, stepLabel } from '../../data/projectStep'
 import { stageIndex } from '../../data/utils'
 import { usePdfBlob } from '../../hooks/usePdfBlob'
+import { useIsCompact } from '../../hooks/useIsCompact'
+import { useShellTitle } from '../../app/shell/mobile/shellTitle'
 import { DownloadPdfButton } from '../DownloadPdfButton'
 import { PdfViewer } from '../PdfViewer'
 import { Card, Pill, Stepper, type PillTone } from '../ui'
@@ -58,6 +60,8 @@ export function CustomerCrView(props: Props) {
   const { cr, t, actionsAllowed, embedded } = props
   // BUG-127: the signing card is replaced by a success panel once the owner signed in this view.
   const [signedId, setSignedId] = useState<string | null>(null)
+  const compact = useIsCompact()
+  useShellTitle(cr.code)
   const Title = 'h2'
   const pill = pillOf(cr, t)
   const stage = stageIndex(stageFromStep(cr.step))
@@ -167,7 +171,7 @@ export function CustomerCrView(props: Props) {
       }
     >
       <div className="flex flex-col gap-5">
-        <div>{props.back}</div>
+        {!compact && <div>{props.back}</div>}
         <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3.5">
           <div className="min-w-0 flex-[1_1_360px]">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-v2-sm text-v2-ink3">
@@ -182,7 +186,7 @@ export function CustomerCrView(props: Props) {
               {t('changeRequest.ofProject')}{' '}
               <Link
                 to={projectLink}
-                className="font-semibold text-v2-blue no-underline hover:underline"
+                className="font-semibold text-v2-blue no-underline hover:underline compact:inline-block compact:min-h-11 compact:py-3"
               >
                 {[cr.projectCode, cr.projectName].filter(Boolean).join(' · ')}
               </Link>
@@ -242,6 +246,7 @@ function AppendixLayout({
   rest: ReactNode
 }) {
   const { pdf, reload } = usePdfBlob(cr.id, changeRequestsApi.appendix)
+  const compact = useIsCompact()
   const fileName = `${cr.projectCode}-${cr.code}-appendix.pdf`
 
   return (
@@ -278,9 +283,13 @@ function AppendixLayout({
       </div>
       <aside className="flex min-w-0 flex-col gap-4 lg:col-start-2 lg:row-start-1">
         {justSigned ? (
-          <Card padded>
-            <AppendixSignSuccess cr={cr} t={t} />
-          </Card>
+          <>
+            <Card padded>
+              <AppendixSignSuccess cr={cr} t={t} />
+            </Card>
+            {/* Phones keep price and deposit in every step. */}
+            {compact && cost}
+          </>
         ) : signing ? (
           <Card padded>
             <h2 className={`${H2} mb-4`}>{t('cr.sign.title')}</h2>

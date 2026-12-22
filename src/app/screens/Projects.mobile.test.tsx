@@ -76,6 +76,43 @@ afterEach(() => {
 })
 
 describe('project detail on phones', () => {
+  it('shows a change request as its own page, without the project summary and tabs', async () => {
+    vi.mocked(projectsApi.get).mockResolvedValue(ok(project('BUILD')))
+    vi.mocked(changeRequestsApi.get).mockResolvedValue(
+      ok({
+        id: 'c1',
+        projectId: 'p1',
+        code: 'CR-01',
+        title: 'Extra page',
+        step: 'CONFIRM_PRICE_WAITING_CONFIRMATION',
+        status: 'ACTIVE',
+        price: 5000000,
+        deposit: 1000000,
+        currency: 'VND',
+        createdAt: '2026-12-01T00:00:00',
+        description: 'Why',
+        attachments: [],
+        projectCode: 'ORV-1',
+        projectName: 'My project',
+        projectCancelled: false,
+      }),
+    )
+    render(
+      <MemoryRouter initialEntries={['/app/projects/p1/change-requests/c1']}>
+        <ChatWidgetProvider>
+          <Routes>
+            <Route path="/app/projects/:projectId/change-requests/:crId" element={<ScreenProjectDetail t={t} />} />
+          </Routes>
+        </ChatWidgetProvider>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByText('Extra page')).toBeTruthy()
+    expect(screen.queryByRole('tablist')).toBeNull()
+    expect(screen.queryByTestId('metric-value')).toBeNull()
+    expect(screen.getByRole('button', { name: t('cr.actions.withdraw') })).toBeTruthy()
+    expect(screen.getByText('Why')).toBeTruthy()
+  })
+
   it('puts the action banner above the stage card and names the current stage', async () => {
     show(project('CONFIRM_PRICE_WAITING_CONFIRMATION'))
     const banner = await screen.findByTestId('action-banner')
