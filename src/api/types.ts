@@ -43,6 +43,8 @@ export type NotificationKind = 'BUILD' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
 export type UserRole = 'ADMIN' | 'CUSTOMER'
 export type EmailLanguage = 'vi' | 'en'
 export type NotificationType =
+  | 'ADMIN_LEAD_CREATED'
+  | 'ADMIN_LEAD_CLAIMED'
   | 'PRICE_ESTIMATED'
   | 'CONTRACT_READY'
   | 'CONTRACT_SIGNED'
@@ -641,4 +643,143 @@ export interface ProjectProgressResponse {
 export interface ProgressFieldError {
   path: string
   message: string
+}
+
+// ── Project leads (epic-10) ─────────────────────────────────────────────────
+
+/** `POST /api/public/project-leads` (US-107). `referralNote` is the honeypot. */
+export interface WebsiteLeadRequest {
+  type: ProjectType
+  description: string
+  timeline?: ProjectTimeline | null
+  email: string
+  phone: string
+  referralNote?: string | null
+}
+
+export type ProjectLeadSource = 'ADMIN' | 'WEBSITE'
+export type ProjectLeadStatus = 'NEW' | 'DRAFT' | 'SHARED' | 'CLAIMED' | 'CANCELLED'
+export type ProjectLeadLinkState = 'NONE' | 'ACTIVE' | 'EXPIRED' | 'REVOKED'
+export type LeadEmailStatus = 'PENDING' | 'SENDING' | 'SENT' | 'FAILED' | 'CANCELLED'
+
+/** Create and full replace (`PUT`): an absent or null field is cleared. */
+export interface ProjectLeadRequest {
+  contactName?: string | null
+  contactEmail?: string | null
+  contactPhone?: string | null
+  internalNotes?: string | null
+  name: string
+  type: ProjectType
+  description?: string | null
+  timeline?: ProjectTimeline | null
+  budget?: number | null
+  budgetCurrency?: ProjectCurrency | null
+  currentWebsiteUrl?: string | null
+  styleDescription?: string | null
+  styleReferenceUrl?: string | null
+  expectedUsers?: string | null
+  contractType?: 'FIXED_PRICE' | null
+  nda?: boolean | null
+  features?: string[] | null
+  featureSpecs?: FeatureSpec[] | null
+  nonFunctional?: NonFunctionalRequirement[] | null
+  entityType?: string | null
+  entityName?: string | null
+  entityPhone?: string | null
+  entityEmail?: string | null
+  entityAddress?: string | null
+  entityTaxId?: string | null
+  entityTimezone?: string | null
+  entityUserPosition?: string | null
+  links?: ProjectLinks | null
+}
+
+export interface ProjectLeadLink {
+  state: ProjectLeadLinkState
+  url?: string | null
+  expiresAt?: string | null
+}
+
+export interface ProjectLeadDetail extends Omit<ProjectLeadRequest, 'name' | 'contractType'> {
+  id: string
+  source: ProjectLeadSource
+  status: ProjectLeadStatus
+  name?: string | null
+  contractType?: ProjectContractType | null
+  nda: boolean
+  budgetCurrency: ProjectCurrency
+  features: string[]
+  featureSpecs: FeatureSpec[]
+  nonFunctional: NonFunctionalRequirement[]
+  link: ProjectLeadLink
+  lastEmailedAt?: string | null
+  lastEmailStatus?: LeadEmailStatus | null
+  projectId?: string | null
+  projectCode?: string | null
+  claimedAt?: string | null
+  claimedByName?: string | null
+  claimedByEmail?: string | null
+  cancelledAt?: string | null
+  createdByName?: string | null
+  createdAt: string
+  updatedAt?: string | null
+}
+
+export interface ProjectLeadSummary {
+  id: string
+  name?: string | null
+  type: ProjectType
+  contactName?: string | null
+  contactEmail?: string | null
+  contactPhone?: string | null
+  source: ProjectLeadSource
+  status: ProjectLeadStatus
+  linkState: ProjectLeadLinkState
+  projectId?: string | null
+  createdAt: string
+}
+
+export interface ProjectLeadPage {
+  items: ProjectLeadSummary[]
+  page: number
+  size: number
+  totalElements: number
+  totalPages: number
+}
+
+export interface ProjectInviteProject {
+  name: string
+  type: ProjectType
+  description: string
+  timeline?: ProjectTimeline | null
+  budget?: number | null
+  budgetCurrency: ProjectCurrency
+  features: string[]
+  featureSpecs: FeatureSpec[]
+  nonFunctional: NonFunctionalRequirement[]
+  currentWebsiteUrl?: string | null
+  styleDescription?: string | null
+  styleReferenceUrl?: string | null
+  expectedUsers?: string | null
+  contractType?: ProjectContractType | null
+  nda: boolean
+  entityType?: string | null
+  entityName?: string | null
+  designLink?: string | null
+  documentsLink?: string | null
+  contactName?: string | null
+  contactEmailMasked?: string | null
+  contactPhoneMasked?: string | null
+}
+
+export interface ProjectInviteView {
+  state: 'OPEN' | 'CLAIMED'
+  expiresAt?: string | null
+  projectId?: string | null
+  project?: ProjectInviteProject | null
+}
+
+export interface ProjectInviteClaimResponse {
+  projectId: string
+  created: boolean
 }

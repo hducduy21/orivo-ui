@@ -5,6 +5,7 @@ type Destination =
   | 'customerPayments'
   | 'customerChangeRequest'
   | 'adminProject'
+  | 'adminLead'
   | 'adminPayments'
   | 'adminChangeRequest'
 
@@ -19,6 +20,8 @@ const DESTINATION: Record<NotificationType, Destination> = {
   INVOICE_DUE_SOON: 'customerPayments',
   INVOICE_OVERDUE: 'customerPayments',
   ADMIN_PROJECT_CREATED: 'adminProject',
+  ADMIN_LEAD_CREATED: 'adminLead',
+  ADMIN_LEAD_CLAIMED: 'adminProject',
   ADMIN_PRICE_CONFIRMED: 'adminProject',
   ADMIN_RE_ESTIMATE_REQUESTED: 'adminProject',
   ADMIN_CUSTOMER_SIGNED: 'adminProject',
@@ -49,6 +52,8 @@ export function notificationTarget(n: NotificationResponse, area: 'app' | 'admin
       return project('app')
     case 'customerPayments':
       return '/app/payments'
+    case 'adminLead':
+      return n.params?.leadId ? `/admin/leads/${encodeURIComponent(n.params.leadId)}` : null
     case 'adminProject':
       return project('admin')
     case 'adminPayments':

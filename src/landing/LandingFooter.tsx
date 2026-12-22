@@ -1,16 +1,10 @@
 import { Link } from 'react-router-dom'
 import { OrivoLockup } from '../components/shared'
 import type { Lang } from '../data/copy'
-import { LANDING_COPY } from './landingCopy'
-import {
-  COMPANY_PAGES,
-  GROUP_LABEL,
-  PAGE_LABEL,
-  PUBLIC_PATH,
-} from './pages/publicRoutes'
+import { HOME_COPY } from './home/homeCopy'
+import { COMPANY_PAGES, GROUP_LABEL, PAGE_LABEL, PUBLIC_PATH } from './pages/publicRoutes'
 import type { PublicPageId } from './pages/publicRoutes'
 
-const SERVICE_HASHES = ['#quy-trinh', '#cong-du-an', '#bang-gia', '#bao-hanh']
 const LINK_STYLE = { color: '#d1d5db', minHeight: 24 } as const
 
 function FooterGroup({ heading, children }: { heading: string; children: React.ReactNode }) {
@@ -46,9 +40,14 @@ function FooterGroup({ heading, children }: { heading: string; children: React.R
   )
 }
 
-/** Landing footer (Services, Company). Contact is deliberately not offered. */
+/** Home and company pages footer (Services, Company). Contact is deliberately not offered. */
 export function LandingFooter({ lang, onLanding = false }: { lang: Lang; onLanding?: boolean }) {
-  const c = LANDING_COPY[lang]
+  const c = HOME_COPY[lang]
+  const services: [string, string][] = [
+    ['#quy-trinh', c.nav.process],
+    ['#cong-du-an', c.nav.portal],
+    ['#vi-sao', c.nav.why],
+  ]
   const labels = PAGE_LABEL[lang]
   const page = (id: PublicPageId) => (
     <li key={id}>
@@ -66,21 +65,15 @@ export function LandingFooter({ lang, onLanding = false }: { lang: Lang; onLandi
             {c.footer.tagline}
           </p>
         </div>
-        {c.footer.cols.map((col) => (
-          <FooterGroup key={col.h} heading={col.h}>
-            {col.items.map((it, ii) => (
-              <li key={it}>
-                <a
-                  className="ft-link"
-                  href={`${onLanding ? '' : '/'}${SERVICE_HASHES[ii]}`}
-                  style={LINK_STYLE}
-                >
-                  {it}
-                </a>
-              </li>
-            ))}
-          </FooterGroup>
-        ))}
+        <FooterGroup heading={c.footer.services}>
+          {services.map(([hash, label]) => (
+            <li key={hash}>
+              <a className="ft-link" href={`${onLanding ? '' : '/'}${hash}`} style={LINK_STYLE}>
+                {label}
+              </a>
+            </li>
+          ))}
+        </FooterGroup>
         <FooterGroup heading={GROUP_LABEL[lang].company}>{COMPANY_PAGES.map(page)}</FooterGroup>
       </div>
       <div className="w muted lp3-ft-copy">{c.footer.copy}</div>

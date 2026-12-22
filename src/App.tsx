@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
-import { LandingPage } from './landing/LandingPage'
+import { HomePage } from './landing/home/HomePage'
 import { ScreenSignIn } from './app/screens/SignIn'
 import { ScreenDashboard } from './app/screens/Dashboard'
 import { ScreenProjects, ScreenProjectDetail } from './app/screens/Projects'
@@ -22,6 +22,9 @@ import { ScreenAdminPayments } from './app/screens/admin/Payments'
 import { ScreenAdminMessages } from './app/screens/admin/Messages'
 import { ScreenAdminNotifications } from './app/screens/admin/Notifications'
 import { ScreenAdminSettings } from './app/screens/admin/Settings'
+import { ScreenAdminLeads } from './app/screens/admin/Leads'
+import { ScreenAdminLeadNew } from './app/screens/admin/LeadNew'
+import { ScreenAdminLeadDetail } from './app/screens/admin/LeadDetail'
 import { MarkReadNotice } from './components/notifications/MarkReadNotice'
 import { CustomerShell } from './app/shell/CustomerShell'
 import { AdminSidebar, AdminTopbar } from './app/AdminLayout'
@@ -32,6 +35,7 @@ import { LANDING_META } from './seo/landingMeta'
 import { RouteMeta } from './seo/RouteMeta'
 import { ProtectedRoute, AdminRoute, CustomerRoute, ZoneFallback } from './auth/ProtectedRoute'
 import { fromLocationState, savePostLoginPath, postLoginTarget } from './auth/postLogin'
+import { peekReturnTo } from './auth/returnTo'
 import { getSession } from './auth/session'
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
 import { ChatLinkRedirect } from './components/ChatLinkRedirect'
@@ -39,6 +43,8 @@ import { ChatWidgetProvider } from './components/ChatWidgetContext'
 import { useAsync } from './hooks/useAsync'
 import { useUnreadCount } from './hooks/useUnreadCount'
 import { userApi } from './api/user'
+import { ProjectInvitePage } from './invite/ProjectInvitePage'
+import { publicLeadsApi } from './api/leads'
 import { adminApi } from './api/admin'
 import { makeT } from './data/i18n'
 import { CompanyPage } from './landing/pages/CompanyPage'
@@ -75,10 +81,11 @@ function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } 
   return { key: 'dashboard' }
 }
 
-type AdminRouteKey = 'dashboard' | 'projects' | 'clients' | 'messages' | 'payments' | 'notifications' | 'settings'
+type AdminRouteKey = 'dashboard' | 'projects' | 'leads' | 'clients' | 'messages' | 'payments' | 'notifications' | 'settings'
 
 function deriveAdminRoute(pathname: string): AdminRouteKey {
   if (pathname.startsWith('/admin/projects')) return 'projects'
+  if (pathname.startsWith('/admin/leads')) return 'leads'
   if (pathname.startsWith('/admin/clients')) return 'clients'
   if (pathname.startsWith('/admin/messages')) return 'messages'
   if (pathname.startsWith('/admin/payments')) return 'payments'
@@ -88,9 +95,24 @@ function deriveAdminRoute(pathname: string): AdminRouteKey {
 }
 
 function LandingRoute({ lang, setLang }: { lang: Lang; setLang: (l: AppLang) => void }) {
+  const { session } = useAuth()
   const navigate = useNavigate()
   usePageMeta({ ...LANDING_META[lang], path: '/', lang })
-  return <LandingPage lang={lang} setLang={setLang} onOpenApp={() => navigate('/login')} />
+  // US-107: a signed-in user never leaves a lead; each role starts a project in its own flow.
+  const account = session
+    ? session.role === 'ADMIN'
+      ? { dashboardPath: '/admin/dashboard', start: '/admin/leads/new' }
+      : { dashboardPath: '/app/dashboard', start: '/app/projects/new' }
+    : null
+  return (
+    <HomePage
+      lang={lang}
+      setLang={setLang}
+      dashboardPath={account?.dashboardPath}
+      onStartInApp={account ? () => navigate(account.start) : undefined}
+      onSubmitLead={publicLeadsApi.submit}
+    />
+  )
 }
 
 function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
@@ -100,20 +122,24 @@ function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) =>
   const location = useLocation()
   const from = fromLocationState(location.state)
   useEffect(() => { savePostLoginPath(from) }, [from])
-  if (session) return <Navigate to={postLoginTarget(from, session.role)} replace />
+  // US-105: an invite to come back to wins, for every role. Read during render so that
+  // `onSignIn` keeps the value even after the invite page has consumed it.
+  const returnTo = peekReturnTo()
+  if (session) return <Navigate to={returnTo ?? postLoginTarget(from, session.role)} replace />
   const googleError = searchParams.get('error') ?? undefined
   const notice = sessionStorage.getItem('orivo_session_expired')
   if (notice) sessionStorage.removeItem('orivo_session_expired')
   const sessionExpired = notice === '1'
   const accountNotice = notice === 'ACCOUNT_BANNED' || notice === 'ACCOUNT_DISABLED' ? notice : undefined
-  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} />
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(returnTo ?? postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} />
 }
 
 function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
   const navigate = useNavigate()
   const { session } = useAuth()
-  if (session) return <Navigate to="/app" replace />
-  return <ScreenRegister t={makeT(lang)} lang={lang} setLang={setLang} onRegister={() => navigate('/app')} />
+  const returnTo = peekReturnTo()
+  if (session) return <Navigate to={returnTo ?? '/app'} replace />
+  return <ScreenRegister t={makeT(lang)} lang={lang} setLang={setLang} onRegister={() => navigate(returnTo ?? '/app')} />
 }
 
 function AppShell({ dark, setDark, lang, setLang }: {
@@ -247,6 +273,9 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
             <Route path="projects/:id/contract" element={<ScreenContractView t={t} basePath="/admin" />} />
             <Route path="projects/:projectId/change-requests/:crId" element={<ScreenAdminProjectDetail t={t} />} />
+            <Route path="leads" element={<ScreenAdminLeads t={t} />} />
+            <Route path="leads/new" element={<ScreenAdminLeadNew t={t} />} />
+            <Route path="leads/:id" element={<ScreenAdminLeadDetail t={t} />} />
             <Route path="clients" element={<ScreenAdminClients t={t} />} />
             <Route path="messages" element={<ScreenAdminMessages t={t} />} />
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />
@@ -280,6 +309,7 @@ export default function App() {
         <Route path="/careers" element={<Navigate to="/company#careers" replace />} />
         <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
         <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
+        <Route path="/project-invite" element={<ProjectInvitePage lang={lang} setLang={setLang} />} />
         <Route path="/auth/callback" element={<GoogleCallback />} />
         <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
         <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />

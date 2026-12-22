@@ -1,7 +1,10 @@
+import { leadsEn, leadsVi } from './leadsI18n'
+
 export type AppLang = 'en' | 'vi'
 
 const APP_I18N = {
   en: {
+    leads: leadsEn,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Please check the highlighted fields.',
@@ -750,6 +753,8 @@ const APP_I18N = {
         ADMIN_RE_ESTIMATE_REQUESTED: { title: 'Customer asked for a new estimate', body: 'A new estimate was requested for {amount}.' },
         ADMIN_CUSTOMER_SIGNED: { title: 'Customer signed the contract', body: 'Contract {contract} needs identity verification and the Orivo signature.' },
         ADMIN_PAYMENT_RECEIVED: { title: 'Payment received', body: 'Invoice {invoice}: {amount}.' },
+        ADMIN_LEAD_CREATED: { title: 'New project request', body: 'A visitor sent a project request from the website.' },
+        ADMIN_LEAD_CLAIMED: { title: 'Project activated', body: 'A customer activated a shared project.' },
         ADMIN_CR_CREATED: { title: 'New change request {code}', body: 'A customer submitted change request {code}.' },
         CR_HANDOVER: { title: 'Change request {code} in handover', body: 'Change request {code} moved to handover.' },
         CR_COMPLETED: { title: 'Change request {code} completed', body: 'Change request {code} is completed.' },
@@ -1095,12 +1100,13 @@ const APP_I18N = {
       fixErrors: 'Please fix the highlighted fields.',
     },
     admin: {
-      nav: { dashboard: 'Dashboard', projects: 'Projects', clients: 'Clients', messages: 'Messages', payments: 'Payments', notifications: 'Notifications', settings: 'Settings' },
+      nav: { dashboard: 'Dashboard', projects: 'Projects', leads: 'Leads', clients: 'Clients', messages: 'Messages', payments: 'Payments', notifications: 'Notifications', settings: 'Settings' },
       roleLabel: 'Administrator',
       topbar: {
         search: 'Search projects, clients…',
         dashboard: { title: 'Overview', sub: 'Projects, revenue and clients at a glance' },
         projects: { title: 'Projects', sub: 'Pipeline across every client' },
+        leads: { title: 'Leads', sub: 'Customers without an account' },
         clients: { title: 'Clients', sub: 'Accounts and lifetime value' },
         messages: { title: 'Messages', sub: 'Reply to customers across projects and support' },
         payments: { title: 'Payments', sub: 'Invoices, balances and collection history' },
@@ -1663,6 +1669,7 @@ const APP_I18N = {
   },
 
   vi: {
+    leads: leadsVi,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Vui lòng kiểm tra các trường được đánh dấu.',
@@ -2408,6 +2415,8 @@ const APP_I18N = {
         ADMIN_RE_ESTIMATE_REQUESTED: { title: 'Khách hàng yêu cầu báo giá lại', body: 'Yêu cầu báo giá lại cho mức {amount}.' },
         ADMIN_CUSTOMER_SIGNED: { title: 'Khách hàng đã ký hợp đồng', body: 'Hợp đồng {contract} chờ xác minh danh tính và chữ ký củan Orivo.' },
         ADMIN_PAYMENT_RECEIVED: { title: 'Đã nhận thanh toán', body: 'Hoá đơn {invoice}: {amount}.' },
+        ADMIN_LEAD_CREATED: { title: 'Yêu cầu dự án mới', body: 'Một khách truy cập vừa gửi yêu cầu dự án từ trang chủ.' },
+        ADMIN_LEAD_CLAIMED: { title: 'Dự án đã được kích hoạt', body: 'Một khách hàng vừa kích hoạt dự án được chia sẻ.' },
         ADMIN_CR_CREATED: { title: 'Yêu cầu thay đổi mới {code}', body: 'Khách hàng vừa gửi yêu cầu thay đổi {code}.' },
         CR_HANDOVER: { title: 'Yêu cầu thay đổi {code} chuyển bàn giao', body: 'Yêu cầu thay đổi {code} đã chuyển sang bàn giao.' },
         CR_COMPLETED: { title: 'Yêu cầu thay đổi {code} đã hoàn thành', body: 'Yêu cầu thay đổi {code} đã hoàn thành.' },
@@ -2753,12 +2762,13 @@ const APP_I18N = {
       fixErrors: 'Vui lòng sửa các trường được đánh dấu.',
     },
     admin: {
-      nav: { dashboard: 'Tổng quan', projects: 'Dự án', clients: 'Khách hàng', messages: 'Tin nhắn', payments: 'Thanh toán', notifications: 'Thông báo', settings: 'Cài đặt' },
+      nav: { dashboard: 'Tổng quan', projects: 'Dự án', leads: 'Khách tiềm năng', clients: 'Khách hàng', messages: 'Tin nhắn', payments: 'Thanh toán', notifications: 'Thông báo', settings: 'Cài đặt' },
       roleLabel: 'Quản trị viên',
       topbar: {
         search: 'Tìm dự án, khách hàng…',
         dashboard: { title: 'Tổng quan', sub: 'Toàn cảnh dự án, doanh thu và khách hàng' },
         projects: { title: 'Dự án', sub: 'Pipeline tất cả dự án trên mọi khách hàng' },
+        leads: { title: 'Khách tiềm năng', sub: 'Khách chưa có tài khoản' },
         clients: { title: 'Khách hàng', sub: 'Tài khoản và giá trị theo khách hàng' },
         messages: { title: 'Tin nhắn', sub: 'Trả lời khách hàng theo dự án và hỗ trợ' },
         payments: { title: 'Thanh toán', sub: 'Hoá đơn, công nợ và lịch sử thu' },
