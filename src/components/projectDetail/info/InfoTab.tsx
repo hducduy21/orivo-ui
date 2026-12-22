@@ -74,8 +74,8 @@ export function InfoTab({ project: p, refs, t }: Props) {
   const activity = p.recentActivity ?? []
 
   return (
-    <div className="flex flex-wrap items-start gap-6">
-      <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
+    <div className="flex flex-wrap items-start gap-6 compact:gap-[18px]">
+      <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6 compact:flex-[1_1_100%] compact:gap-[18px]">
         {p.description && (
           <Card padded>
             <h3 className={`${H2} mb-2`}>{t('projectTabs.description')}</h3>
@@ -115,7 +115,7 @@ export function InfoTab({ project: p, refs, t }: Props) {
         <ProjectSpecList v2 kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} />
 
         <Card>
-          <div className="flex flex-wrap items-center gap-3 border-b border-v2-line px-6 py-[18px]">
+          <div className="flex flex-wrap items-center gap-3 border-b border-v2-line px-6 py-[18px] compact:px-4">
             <h3 className={`${H2} flex-1 text-lg`}>{t('detail.activity')}</h3>
             <span className="text-v2-sm text-v2-ink3">{t('common.lastDays')}</span>
           </div>
@@ -124,11 +124,11 @@ export function InfoTab({ project: p, refs, t }: Props) {
               <Empty>{t('common.noActivity')}</Empty>
             </div>
           ) : (
-            <ol className="m-0 list-none px-6 pt-2 pb-3">
+            <ol className="m-0 list-none px-6 pt-2 pb-3 compact:px-4">
               {activity.map((a) => (
                 <li key={a.id} className="flex gap-3.5 py-2.5">
                   <Avatar name={a.actorName} size={32} />
-                  <div className="min-w-0">
+                  <div className="min-w-0 wrap-anywhere">
                     <div className="leading-snug text-v2-ink">
                       <span className="font-bold">{a.actorName}</span>{' '}
                       <span className="text-v2-ink2">{a.action}</span>
@@ -143,7 +143,7 @@ export function InfoTab({ project: p, refs, t }: Props) {
         </Card>
       </div>
 
-      <aside className="flex min-w-0 max-w-full flex-[1_1_320px] flex-col gap-6">
+      <aside className="flex min-w-0 max-w-full flex-[1_1_320px] flex-col gap-6 compact:flex-[1_1_100%] compact:gap-[18px]">
         <PaymentCard project={p} t={t} />
         <EntitySummary v2 project={p} t={t} />
         {links.length > 0 && !highlightLinks && (
@@ -297,7 +297,7 @@ function FilesCard({ refs, t }: { refs: References; t: TFn }) {
                   {f.kind}
                 </span>
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate text-v2-sm font-semibold text-v2-ink">
+                  <span className="block truncate text-v2-sm font-semibold text-v2-ink compact:whitespace-normal compact:wrap-anywhere">
                     {f.name}
                   </span>
                   {f.fileSize && (
