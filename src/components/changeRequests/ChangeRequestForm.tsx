@@ -75,7 +75,7 @@ export function ChangeRequestForm({ projectId, t, onCreated, onCancel }: Props) 
   }
 
   return (
-    <Card className="min-w-0 flex-[999_1_480px] p-[30px_clamp(18px,3vw,34px)]">
+    <Card className="min-w-0 flex-[999_1_480px] p-[30px_clamp(18px,3vw,34px)] compact:flex-[1_1_100%] compact:p-[22px_18px]">
       <form onSubmit={(e) => void submit(e)} noValidate className="flex flex-col gap-[22px]">
         <Input
           id="cr-title"

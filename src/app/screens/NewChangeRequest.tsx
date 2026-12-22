@@ -8,12 +8,12 @@ export function ScreenNewChangeRequest({ t }: { t: TFn }) {
   const project = `/app/projects/${id}`
 
   return (
-    <div className="mx-auto flex w-full max-w-[1140px] flex-wrap gap-x-14 gap-y-8 px-8 pt-8 pb-14 compact:px-4 compact:pt-5">
-      <div className="max-w-[340px] min-w-[240px] flex-[1_1_240px]">
-        <h2 className="m-0 text-[32px] leading-[1.12] font-bold tracking-[-0.03em] text-balance text-v2-ink compact:text-[26px]">
+    <div className="v2-page mx-auto flex w-full max-w-[1140px] flex-wrap gap-x-14 gap-y-8 px-8 pt-8 pb-14 compact:gap-y-[18px]">
+      <div className="max-w-[340px] min-w-[240px] flex-[1_1_240px] compact:max-w-none compact:flex-[1_1_100%]">
+        <h2 className="m-0 text-[32px] leading-[1.12] font-bold tracking-[-0.03em] text-balance text-v2-ink compact:sr-only">
           {t('cr.new')}
         </h2>
-        <p className="mt-3 mb-[26px] text-base leading-[1.55] text-v2-ink2">{t('cr.form.intro')}</p>
+        <p className="mt-3 mb-[26px] text-base leading-[1.55] text-v2-ink2 compact:mt-0 compact:mb-[18px]">{t('cr.form.intro')}</p>
         <h2 className="m-0 mb-2.5 text-[15px] font-bold text-v2-ink">
           {t('changeRequest.afterTitle')}
         </h2>
