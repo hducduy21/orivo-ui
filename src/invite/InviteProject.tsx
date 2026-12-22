@@ -1,68 +1,134 @@
 import type { ReactNode } from 'react'
 import type { ProjectInviteProject } from '../api/types'
 import { SafeLink } from '../components/leads/SafeLink'
-import { SpecList } from '../components/leads/SpecList'
-import { Card } from '../components/shared'
+import { Ico } from '../components/shared'
 import type { TFn } from '../data/i18n'
 import { formatMoney } from '../data/money'
 import { featureLabel } from '../data/projectOptions'
+import { SPEC_FIELDS, type SpecKind } from '../data/projectSpecs'
 import { getTypeLabel } from '../data/utils'
 
-/** The public view of a shared project. Only filled fields are shown. */
+type Row = [string, ReactNode]
+
+/** The public view of a shared project. Only filled fields and sections are shown. */
 export function InviteProject({ project: p, t }: { project: ProjectInviteProject; t: TFn }) {
   const f = (key: string) => t(`leads.field.${key}`)
   const link = (value?: string | null) => value && <SafeLink value={value} />
-  const contact = [p.contactName, p.contactEmailMasked, p.contactPhoneMasked]
-    .filter(Boolean)
-    .join(' · ')
-  const rows: [string, ReactNode][] = [
+  const filled = (rows: Row[]) => rows.filter(([, value]) => value)
+
+  const facts = filled([
     [f('type'), getTypeLabel(p.type, t)],
-    [f('description'), p.description],
     [f('timeline'), p.timeline && t(`newp_extra.timelines.${p.timeline}.l`)],
     [f('budget'), p.budget != null && formatMoney(p.budget, p.budgetCurrency)],
-    [f('currentWebsiteUrl'), link(p.currentWebsiteUrl)],
-    [f('styleDescription'), p.styleDescription],
-    [f('styleReferenceUrl'), link(p.styleReferenceUrl)],
     [f('expectedUsers'), p.expectedUsers],
     [f('contractType'), p.contractType && t(`newp_extra.contracts.${p.contractType}.l`)],
     [f('nda'), p.nda && t('leads.yes')],
     [f('entityType'), p.entityType && t(`newp_extra.entityTypes.${p.entityType}.l`)],
     [f('entityName'), p.entityName],
+  ])
+  const links = filled([
+    [f('styleDescription'), p.styleDescription],
+    [f('currentWebsiteUrl'), link(p.currentWebsiteUrl)],
+    [f('styleReferenceUrl'), link(p.styleReferenceUrl)],
     [f('designLink'), link(p.designLink)],
     [f('documentsLink'), link(p.documentsLink)],
-    [t('leads.invite.contact'), contact],
-  ]
+  ])
+  const contact = [p.contactName, p.contactEmailMasked, p.contactPhoneMasked].filter(Boolean)
+
   return (
-    <Card pad={20}>
-      <h2 className="m-0 mb-3.5 text-[19px] font-bold break-words text-(--app-ink)">{p.name}</h2>
-      <dl className="m-0 flex flex-col gap-3">
-        {rows
-          .filter(([, value]) => value)
-          .map(([label, value]) => (
-            <div key={label} className="min-w-0">
-              <dt className="text-[12px] font-semibold text-(--app-ink2)">{label}</dt>
-              <dd className="m-0 text-[14px] break-words whitespace-pre-wrap text-(--app-ink)">
-                {value}
-              </dd>
-            </div>
-          ))}
-      </dl>
-      {p.features.length > 0 && (
-        <div className="mt-3.5">
-          <div className="text-[12px] font-semibold text-(--app-ink2)">{f('features')}</div>
-          <ul className="m-0 mt-1 list-disc pl-5 text-[14px] text-(--app-ink)">
-            {p.features.map((x) => (
-              <li key={x} className="break-words">
-                {featureLabel(x, t)}
-              </li>
+    <>
+      <Section title={t('leads.invite.overview')}>
+        {p.description && (
+          <div className="inv-description">
+            <h3>{f('description')}</h3>
+            <p>{p.description}</p>
+          </div>
+        )}
+        <Rows rows={facts} className="inv-facts" />
+      </Section>
+      {(p.features.length > 0 || p.featureSpecs.length > 0) && (
+        <Section title={t('leads.invite.featuresTitle')}>
+          {p.features.length > 0 && (
+            <ul className="inv-features">
+              {p.features.map((x) => (
+                <li key={x}>
+                  <Ico.check />
+                  <span>{featureLabel(x, t)}</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          {p.featureSpecs.length > 0 && (
+            <Specs kind="featureSpecs" entries={p.featureSpecs} t={t} />
+          )}
+        </Section>
+      )}
+      {p.nonFunctional.length > 0 && (
+        <Section title={t('specs.nonFunctional.title')}>
+          <Specs kind="nonFunctional" entries={p.nonFunctional} t={t} />
+        </Section>
+      )}
+      {links.length > 0 && (
+        <Section title={t('leads.invite.designLinks')}>
+          <Rows rows={links} className="inv-links" />
+        </Section>
+      )}
+      {contact.length > 0 && (
+        <Section title={t('leads.invite.contact')}>
+          <ul className="inv-contact">
+            {contact.map((value) => (
+              <li key={value}>{value}</li>
             ))}
           </ul>
+        </Section>
+      )}
+    </>
+  )
+}
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="inv-card">
+      <h2>{title}</h2>
+      {children}
+    </section>
+  )
+}
+
+function Rows({ rows, className }: { rows: Row[]; className: string }) {
+  if (rows.length === 0) return null
+  return (
+    <dl className={className}>
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}</dt>
+          <dd>{value}</dd>
         </div>
-      )}
-      {p.featureSpecs.length > 0 && <SpecList kind="featureSpecs" entries={p.featureSpecs} t={t} />}
-      {p.nonFunctional.length > 0 && (
-        <SpecList kind="nonFunctional" entries={p.nonFunctional} t={t} />
-      )}
-    </Card>
+      ))}
+    </dl>
+  )
+}
+
+function Specs({ kind, entries, t }: { kind: SpecKind; entries: readonly object[]; t: TFn }) {
+  const [title, ...texts] = SPEC_FIELDS[kind]
+  return (
+    <ol className="inv-specs">
+      {(entries as Record<string, string | null>[]).map((entry, i) => (
+        <li key={i}>
+          <span className="inv-num" aria-hidden="true">
+            {i + 1}
+          </span>
+          <div>
+            <h3>{entry[title]}</h3>
+            <Rows
+              rows={texts
+                .filter((name) => entry[name])
+                .map((name) => [t(`specs.fields.${name}`), entry[name]])}
+              className="inv-spec-rows"
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
   )
 }
