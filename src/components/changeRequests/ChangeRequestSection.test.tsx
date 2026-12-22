@@ -125,3 +125,30 @@ describe('ChangeRequestSection v2 (US-79)', () => {
     expect(screen.queryByRole('link', { name: t('cr.new') })).toBeNull()
   })
 })
+
+describe('ChangeRequestSection v2 (phone tab)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(changeRequestsApi.list).mockResolvedValue(ok([cr]))
+  })
+  afterEach(cleanup)
+
+  function show(step: ProjectStep) {
+    render(
+      <MemoryRouter>
+        <ChangeRequestSection v2 project={{ id: 'p1', step, status: 'ACTIVE' }} area="app" t={t} />
+      </MemoryRouter>,
+    )
+  }
+
+  it('links the whole row to the CR and offers create only when allowed', async () => {
+    show('BUILD')
+    const row = await screen.findByRole('link', { name: /CR-01/ })
+    expect(row.getAttribute('href')).toBe('/app/projects/p1/change-requests/c1')
+    expect(screen.getByRole('link', { name: t('cr.new') })).toBeTruthy()
+    cleanup()
+    show('REQUIREMENT_ANALYSIS')
+    await screen.findByRole('link', { name: /CR-01/ })
+    expect(screen.queryByRole('link', { name: t('cr.new') })).toBeNull()
+  })
+})

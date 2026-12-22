@@ -42,7 +42,7 @@ export function ChangeRequestSection({ project, area, t, v2 }: Props) {
     const canCreate = area === 'app' && canCreateChangeRequest(project)
     return (
       <section aria-labelledby="cr-section-title" className="v2-card">
-        <div className="flex flex-wrap items-center gap-3 border-b border-v2-line px-6 py-[18px]">
+        <div className="flex flex-wrap items-center gap-3 border-b border-v2-line px-6 py-[18px] compact:px-4">
           <h3
             id="cr-section-title"
             className="m-0 flex-1 text-lg font-bold tracking-tight text-v2-ink"
@@ -66,7 +66,7 @@ export function ChangeRequestSection({ project, area, t, v2 }: Props) {
           )}
         </div>
         {area === 'app' && !canCreate && (
-          <p className="m-0 border-b border-v2-line px-6 py-3 text-v2-sm text-v2-ink2">
+          <p className="m-0 border-b border-v2-line px-6 py-3 compact:px-4 text-v2-sm text-v2-ink2">
             {t('cr.createUnavailable')}
           </p>
         )}
@@ -88,9 +88,9 @@ export function ChangeRequestSection({ project, area, t, v2 }: Props) {
               <li key={cr.id} className="border-t border-v2-line first:border-t-0">
                 <Link
                   to={`${base}/${cr.id}`}
-                  className="flex min-h-11 flex-wrap items-start justify-between gap-x-4 gap-y-2 px-6 py-4 no-underline hover:bg-v2-bg"
+                  className="flex min-h-11 flex-wrap items-start justify-between gap-x-4 gap-y-2 px-6 py-4 no-underline hover:bg-v2-bg compact:flex-nowrap compact:flex-col compact:gap-y-2 compact:px-4"
                 >
-                  <span className="min-w-0 flex-1 basis-60">
+                  <span className="min-w-0 flex-1 basis-60 compact:basis-auto">
                     <span className="block font-semibold wrap-anywhere text-v2-ink">
                       <span className="mr-2 font-mono text-v2-xs text-v2-ink3">{cr.code}</span>
                       {cr.title}
@@ -105,7 +105,7 @@ export function ChangeRequestSection({ project, area, t, v2 }: Props) {
                       </span>
                     </span>
                   </span>
-                  <span className="v2-num flex flex-col items-end gap-0.5 text-right text-v2-sm text-v2-ink2">
+                  <span className="v2-num flex flex-col items-end gap-0.5 text-right text-v2-sm text-v2-ink2 compact:items-start compact:text-left compact:wrap-anywhere">
                     {cr.price == null ? (
                       <span>{t('cr.notPriced')}</span>
                     ) : (

@@ -1,7 +1,9 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { useAsync } from '../../hooks/useAsync'
+import { useIsCompact } from '../../hooks/useIsCompact'
+import { useShellTitle } from '../shell/mobile/shellTitle'
 import { LoadError } from '../../components/LoadError'
 import { Card, Skeleton, SkeletonBlock } from '../../components/ui'
 import { AccessDenied } from '../../components/AccessDenied'
@@ -51,6 +53,9 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
   const { data: project, loading, error, errorCause, refetch: refetchProject } = useAsync(() => projectsApi.get(projectId), [projectId])
   const refs = useReferences(projectId, t)
   const { openProjectChat } = useChatWidget()
+  const navigate = useNavigate()
+  const compact = useIsCompact()
+  useShellTitle(crId ? null : project?.name)
 
   const [submittingPrice, setSubmittingPrice] = useState(false)
   const [priceError, setPriceError] = useState('')
@@ -115,23 +120,42 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
   function onBannerAction(a: BannerAction) {
     if (a === 'confirmPrice') setDecision('CONFIRMED')
     else if (a === 'reEstimate') setDecision('RE_ESTIMATE')
-    else select('contract')
+    // BUG-150: go to the signing form itself; selecting a tab does nothing when it is already open.
+    else if (a === 'sign') navigate(`/app/projects/${p.id}/contract`)
+    else {
+      const crId = documents?.find(
+        (d) => d.type === 'APPENDIX' && d.status === 'AWAITING_CUSTOMER_SIGNATURE',
+      )?.changeRequestId
+      if (crId) navigate(`/app/projects/${p.id}/change-requests/${crId}`)
+      else select('contract')
+    }
   }
+  // Phones: a change request is its own page (design), not a tab under the project summary.
+  if (compact && crId)
+    return (
+      <div className="rsp-page v2-page">
+        <ChangeRequestsPanel v2 project={p} area="app" crId={crId} t={t} onInvoicePaid={refetchProject} />
+      </div>
+    )
+  const bannerEl = banner && (
+    <ActionBanner
+      t={t}
+      banner={banner}
+      title={bannerTitle}
+      desc={bannerDesc}
+      busy={submittingPrice}
+      onAction={onBannerAction}
+    />
+  )
   return (
-    <div className="rsp-page">
+    <div className="rsp-page v2-page">
       <ProjectHeader t={t} project={p} onMessage={() => openProjectChat(p.id)} />
 
+      {/* Phones show the action banner above the stage card, as in the design. */}
+      {compact && bannerEl && <div className="mb-[18px]">{bannerEl}</div>}
+
       <StageCard t={t} project={p} documents={documents}>
-        {banner && (
-          <ActionBanner
-            t={t}
-            banner={banner}
-            title={bannerTitle}
-            desc={bannerDesc}
-            busy={submittingPrice}
-            onAction={onBannerAction}
-          />
-        )}
+        {!compact && bannerEl}
         {p.status !== 'ACTIVE' && <StatusBanner t={t} status={p.status} />}
         {priceError && <div role="alert" className="text-[12.5px] text-red-600">{priceError}</div>}
       </StageCard>

@@ -5,13 +5,14 @@ import { ownPaid, paidPercent } from '../../../data/projectBalance'
 import { signedContracts } from '../../../data/projectBanner'
 import { displayProgress, stageFromStep, stepLabel, addsToStageLabel } from '../../../data/projectStep'
 import { stageIndex } from '../../../data/utils'
+import { useIsCompact } from '../../../hooks/useIsCompact'
 import { Avatar, ProgressBar, Stepper } from '../../ui'
 
 const STAGE_KEYS = ['requirements', 'confirm', 'build', 'handover'] as const
 
 function Metric({ label, value, id }: { label: string; value: string; id: string }) {
   return (
-    <div className="min-w-[130px] flex-1">
+    <div className="min-w-[130px] flex-1 wrap-anywhere compact:min-w-0">
       <div className="text-xs font-semibold text-(--v2-ink3)">{label}</div>
       <div data-testid={id} className="mt-0.5 font-semibold tabular-nums">
         {value}
@@ -33,6 +34,7 @@ export function StageCard({
   children?: React.ReactNode
 }) {
   const active = p.status === 'ACTIVE'
+  const compact = useIsCompact()
   // COMPLETED: every step done; CANCELLED: none reached (US-91).
   const current =
     p.status === 'COMPLETED'
@@ -53,7 +55,15 @@ export function StageCard({
             {t('projectStatus.CANCELLED')}
           </div>
         ) : (
-          <div className="min-w-[150px] flex-[0_1_170px]">
+          <div className="min-w-[150px] flex-[0_1_170px] compact:flex-[1_1_100%]">
+            {compact && (
+              <div className="mb-2">
+                <div className="text-xs font-semibold text-(--v2-ink3)">{t('dash.currentStage')}</div>
+                <div data-testid="stage-name" className="text-[22px] font-bold tracking-[-0.02em]">
+                  {t(`stage.${stageFromStep(p.step).toLowerCase()}`)}
+                </div>
+              </div>
+            )}
             <div className="text-[30px] leading-[1.1] font-bold tracking-[-0.03em] text-(--v2-bluetext)">
               {Math.round(displayProgress(p))}%
             </div>
@@ -65,7 +75,7 @@ export function StageCard({
             )}
           </div>
         )}
-        <div className="min-w-0 flex-[1_1_400px]">
+        <div className="min-w-0 flex-[1_1_400px] compact:flex-[1_1_100%]">
           <Stepper
             steps={STAGE_KEYS.map((k) => t(`stage.${k}`))}
             current={current}
@@ -82,7 +92,7 @@ export function StageCard({
           </div>
         )}
       </div>
-      <div className="flex flex-wrap gap-x-6 gap-y-3 border-t border-(--v2-line) pt-4">
+      <div className="flex flex-wrap gap-x-6 gap-y-3 border-t border-(--v2-line) pt-4 compact:grid compact:grid-cols-2 compact:gap-x-4">
         <Metric id="metric-value" label={t('projectDetail.metricValue')} value={money(p.price)} />
         <Metric
           id="metric-paid"

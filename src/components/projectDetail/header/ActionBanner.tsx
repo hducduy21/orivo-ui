@@ -26,9 +26,9 @@ export function ActionBanner({
     <div
       role="status"
       data-testid="action-banner"
-      className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-solid px-[18px] py-4 ${tone}`}
+      className={`flex flex-wrap items-center gap-x-4 gap-y-3 rounded-xl border border-solid px-[18px] py-4 compact:px-4 compact:py-3.5 ${tone}`}
     >
-      <div className="min-w-[240px] flex-1">
+      <div className="min-w-[240px] flex-1 wrap-anywhere compact:min-w-0 compact:flex-[1_1_100%]">
         <div className="font-semibold">{title}</div>
         <div className="text-(--v2-ink2)">{desc}</div>
       </div>

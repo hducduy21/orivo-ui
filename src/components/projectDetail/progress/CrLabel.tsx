@@ -20,7 +20,7 @@ export function CrLabel({ code, t, onNavigate }: Props) {
       to={`${base}/change-requests/${ref.id}`}
       onClick={onNavigate}
       aria-label={t('progressView.openCr', { code })}
-      className="text-[12px] font-semibold text-(--blue-600)"
+      className="text-[12px] font-semibold text-(--blue-600) compact:inline-flex compact:min-h-11 compact:items-center"
     >
       {code}
       {status !== `cr.status.${ref.status}` ? ` · ${status}` : ''}

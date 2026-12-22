@@ -108,6 +108,7 @@ const APP_I18N = {
     },
     shell: {
       mainNav: 'Main navigation',
+      back: 'Back',
       account: 'Account',
       breadcrumb: 'Breadcrumb',
       chat: 'Team chat',
@@ -772,6 +773,7 @@ const APP_I18N = {
     },
     set: {
       title: 'Settings',
+      uiLanguage: 'App language',
       loadError: 'Could not load your profile.',
       sub: 'Manage your account, billing and security.',
       tab_profile: 'Profile', tab_billing: 'Billing', tab_security: 'Security', tab_notif: 'Notifications',
@@ -1773,6 +1775,7 @@ const APP_I18N = {
     },
     shell: {
       mainNav: 'Điều hướng chính',
+      back: 'Quay lại',
       account: 'Tài khoản',
       breadcrumb: 'Đường dẫn',
       chat: 'Chat với đội ngũ',
@@ -2434,6 +2437,7 @@ const APP_I18N = {
     },
     set: {
       title: 'Cài đặt',
+      uiLanguage: 'Ngôn ngữ hiển thị',
       loadError: 'Không tải được hồ sơ của bạn.',
       sub: 'Quản lý tài khoản, thanh toán và bảo mật.',
       tab_profile: 'Hồ sơ', tab_billing: 'Thanh toán', tab_security: 'Bảo mật', tab_notif: 'Thông báo',

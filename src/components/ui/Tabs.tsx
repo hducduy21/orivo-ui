@@ -1,5 +1,6 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
+import { revealTab } from './scrollTab'
 
 export interface TabItem {
   id: string
@@ -21,6 +22,9 @@ export function Tabs({
   idPrefix?: string
 }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([])
+  const selectedIndex = items.findIndex((it) => it.id === value)
+  // Keep the selected tab visible when the row scrolls (phones).
+  useEffect(() => revealTab(refs.current[selectedIndex]), [selectedIndex])
   const move = (to: number) => {
     const next = (to + items.length) % items.length
     onChange(items[next].id)

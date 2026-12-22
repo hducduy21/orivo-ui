@@ -64,7 +64,7 @@ export function PaymentTotals({
       <div className="flex flex-col gap-5">
         {rows.map((r, i) => (
           <div key={r.currency} className={i > 0 ? 'border-t border-(--v2-line) pt-4' : ''}>
-            <div className="text-[28px] leading-tight font-bold tracking-[-0.03em] tabular-nums">
+            <div className="text-[28px] leading-tight font-bold tracking-[-0.03em] wrap-anywhere tabular-nums">
               {formatMoney(r.paid, r.currency)}
             </div>
             <div className="text-(--v2-ink3)">

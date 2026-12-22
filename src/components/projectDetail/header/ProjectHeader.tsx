@@ -30,8 +30,8 @@ export function ProjectHeader({
   const subtitle =
     getTypeLabel(p.type, t) + (p.price != null ? ' · ' + formatMoney(p.price, p.currency) : '')
   return (
-    <header className="mb-5 flex flex-wrap items-start justify-between gap-4">
-      <div className="min-w-0">
+    <header className="mb-5 compact:mb-[18px] flex flex-wrap items-start justify-between gap-4">
+      <div className="min-w-0 compact:w-full">
         <div className="mb-1.5 flex flex-wrap items-center gap-2.5 text-[13px] text-(--v2-ink3)">
           <span className="font-mono tracking-[0.04em]">{p.code}</span>
           <Pill tone={active ? STAGE_TONE[stage] : 'gray'}>

@@ -68,8 +68,8 @@ export function ContractWorkspace({
               {t(`step.${p.step}`)}
             </div>
           )}
-        <div className="flex flex-wrap items-start gap-6">
-          <section aria-label={t('contractView.title')} className="min-w-0 flex-[999_1_520px]">
+        <div className="flex flex-wrap items-start gap-6 compact:gap-[18px]">
+          <section aria-label={t('contractView.title')} className="min-w-0 flex-[999_1_520px] compact:flex-[1_1_100%]">
             <ContractPdfPane
               pdf={pdf}
               onRetry={reload}
@@ -78,10 +78,11 @@ export function ContractWorkspace({
               notFound={t('contractView.notFound')}
               error={t('contractView.pdfError')}
               fileName="contract.pdf"
+              number={p?.contract?.number}
             />
           </section>
           {(showPanel || signed) && (
-            <section className="v2-card v2-card-pad min-w-0 flex-[1_1_380px]">
+            <section className="v2-card v2-card-pad min-w-0 flex-[1_1_380px] compact:flex-[1_1_100%]">
               {signed ? (
                 <SignSuccessPanel
                   t={t}

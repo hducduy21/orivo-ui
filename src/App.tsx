@@ -196,7 +196,7 @@ function AppShell({ dark, setDark, lang, setLang }: {
           <Route path="messages" element={<ChatLinkRedirect />} />
           <Route path="payments" element={<ScreenPayments t={t} />} />
           <Route path="notifications" element={<ScreenNotifications t={t} onMarkRead={refetchNotifs} />} />
-          <Route path="settings" element={<ScreenSettings t={t} />} />
+          <Route path="settings" element={<ScreenSettings t={t} lang={lang} setLang={setLang} />} />
           <Route path="*" element={<ZoneFallback zone="app" />} />
         </Routes>
       </CustomerShell>

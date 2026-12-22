@@ -1,5 +1,6 @@
 @import 'tailwindcss';
 @import './components/ui/v2.css';
+@import './app/shell/mobile/mobile.css';
 
 /* UI v2 compact layout: top bar at 820px and below (Tailwind max-[820px] compiles to width < 820px, BUG-100). */
 @custom-variant compact (@media (max-width: 820px));

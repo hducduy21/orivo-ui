@@ -19,7 +19,7 @@ import { useAsync } from '../../hooks/useAsync'
 export function ScreenDashboard({ t }: { t: TFn }) {
   // Same content gutter and width as Projects and Payments (BUG-138).
   return (
-    <div data-testid="dashboard-page" className="mx-auto w-full max-w-[1280px] p-4 sm:p-6">
+    <div data-testid="dashboard-page" className="v2-page mx-auto w-full max-w-[1280px] p-4 sm:p-6">
       <DashboardContent t={t} />
     </div>
   )
@@ -82,7 +82,7 @@ function DashboardContent({ t }: { t: TFn }) {
   const activeCount = projects.filter((p) => p.status === 'ACTIVE').length
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 compact:gap-[18px]">
       <DashboardHeader
         t={t}
         name={firstName}
@@ -91,12 +91,12 @@ function DashboardContent({ t }: { t: TFn }) {
         totalCount={projects.length}
       />
       <ActionList t={t} items={items} />
-      <div className="flex flex-wrap items-start gap-6">
-        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6">
+      <div className="flex flex-wrap items-start gap-6 compact:gap-[18px]">
+        <div className="flex min-w-0 flex-[999_1_520px] flex-col gap-6 compact:flex-[1_1_100%] compact:gap-[18px]">
           <FeaturedProject t={t} project={featured} />
           <OtherProjects t={t} projects={others} />
         </div>
-        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-6">
+        <div className="flex min-w-0 flex-[1_1_320px] flex-col gap-6 compact:flex-[1_1_100%] compact:gap-[18px]">
           <PaymentTotals
             t={t}
             stats={statsState.data}
