@@ -33,4 +33,5 @@ export const adminLeadsApi = {
   get: (id: string) => detail(apiClient.get(leadUrl(id))),
   create: (body: ProjectLeadRequest) => detail(apiClient.post('/api/admin/leads', body)),
   update: (id: string, body: ProjectLeadRequest) => detail(apiClient.put(leadUrl(id), body)),
+  cancel: (id: string) => detail(apiClient.post(`${leadUrl(id)}/cancel`)),
 }

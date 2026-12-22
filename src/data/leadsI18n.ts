@@ -88,6 +88,15 @@ export const leadsEn = {
   loadFailed: 'Could not load the lead.',
   createdAt: 'Created',
   createdBy: 'by {name}',
+  edit: 'Edit',
+  cancelLead: 'Cancel lead',
+  cancelConfirm: 'Cancel this lead? The share link stops working and this cannot be undone.',
+  cancelFailed: 'Could not cancel the lead. Please try again.',
+  closedChanged: 'This lead was activated or cancelled in the meantime, so your changes were not saved.',
+  claimedNotice: 'Activated by {name} ({email}).',
+  openProject: 'Open project {code}',
+  cancelledNotice: 'This lead is cancelled and can no longer be edited.',
+  saved: 'Saved.',
 }
 
 export const leadsVi: typeof leadsEn = {
@@ -179,4 +188,13 @@ export const leadsVi: typeof leadsEn = {
   loadFailed: 'Không tải được dữ liệu.',
   createdAt: 'Ngày tạo',
   createdBy: 'bởi {name}',
+  edit: 'Sửa',
+  cancelLead: 'Huỷ khách tiềm năng',
+  cancelConfirm: 'Huỷ khách tiềm năng này? Link chia sẻ sẽ ngừng hoạt động và không thể hoàn tác.',
+  cancelFailed: 'Chưa huỷ được. Vui lòng thử lại.',
+  closedChanged: 'Khách tiềm năng này đã được kích hoạt hoặc bị huỷ trong lúc đó, thay đổi của bạn chưa được lưu.',
+  claimedNotice: '{name} ({email}) đã kích hoạt.',
+  openProject: 'Mở dự án {code}',
+  cancelledNotice: 'Khách tiềm năng này đã bị huỷ và không thể chỉnh sửa.',
+  saved: 'Đã lưu.',
 }
