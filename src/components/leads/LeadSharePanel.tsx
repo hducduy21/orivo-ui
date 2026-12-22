@@ -7,6 +7,7 @@ import { parseServerDate } from '../../data/serverDate'
 import { formatUiDate } from '../../data/utils'
 import { ActionDialog, primaryButton, secondaryButton } from '../changeRequests/ActionDialog'
 import { Button, Card } from '../shared'
+import { LeadEmail } from './LeadEmail'
 import { inputClass } from './leadControls'
 
 type Confirm = 'regenerate' | 'revoke'
@@ -141,6 +142,7 @@ export function LeadSharePanel({
             </div>
           </>
         )}
+        <LeadEmail lead={lead} t={t} onChanged={onChanged} onConflict={onConflict} />
         {missing.length > 0 && (
           <div role="alert" className="text-[13px] text-red-600">
             {t('leads.share.incomplete')}

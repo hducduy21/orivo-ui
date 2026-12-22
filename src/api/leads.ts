@@ -56,5 +56,7 @@ export const adminLeadsApi = {
   revokeLink: (id: string) => detail(apiClient.delete(`${leadUrl(id)}/link`)),
   renewLink: (id: string) => detail(apiClient.post(`${leadUrl(id)}/link/renew`)),
   regenerateLink: (id: string) => detail(apiClient.post(`${leadUrl(id)}/link/regenerate`)),
+  sendEmail: (id: string, language: 'vi' | 'en') =>
+    detail(apiClient.post(`${leadUrl(id)}/send-email`, { language })),
   cancel: (id: string) => detail(apiClient.post(`${leadUrl(id)}/cancel`)),
 }
