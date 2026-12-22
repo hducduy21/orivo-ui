@@ -15,7 +15,7 @@ const LINK_STYLE = { color: '#d1d5db', minHeight: 24 } as const
 
 function FooterGroup({ heading, children }: { heading: string; children: React.ReactNode }) {
   return (
-    <div style={{ flex: '0 1 180px' }}>
+    <div className="lp3-ft-group">
       <h2
         className="muted"
         style={{
@@ -58,23 +58,11 @@ export function LandingFooter({ lang, onLanding = false }: { lang: Lang; onLandi
     </li>
   )
   return (
-    <footer
-      style={{
-        padding: '56px 24px 40px',
-        borderTop: '1px solid rgba(255,255,255,.08)',
-        background: '#05070f',
-      }}
-    >
-      <div
-        className="w"
-        style={{ display: 'flex', flexWrap: 'wrap', gap: 48, justifyContent: 'space-between' }}
-      >
-        <div style={{ flex: '1 1 280px' }}>
+    <footer className="lp3-ft">
+      <div className="w lp3-ft-grid">
+        <div className="lp3-ft-brand">
           <OrivoLockup dark height={30} />
-          <p
-            className="muted"
-            style={{ margin: '14px 0 0', fontSize: 13, lineHeight: 1.6 }}
-          >
+          <p className="muted" style={{ margin: '14px 0 0', fontSize: 13, lineHeight: 1.6 }}>
             {c.footer.tagline}
           </p>
         </div>
@@ -95,9 +83,7 @@ export function LandingFooter({ lang, onLanding = false }: { lang: Lang; onLandi
         ))}
         <FooterGroup heading={GROUP_LABEL[lang].company}>{COMPANY_PAGES.map(page)}</FooterGroup>
       </div>
-      <div className="w muted" style={{ marginTop: 40, fontSize: 12 }}>
-        {c.footer.copy}
-      </div>
+      <div className="w muted lp3-ft-copy">{c.footer.copy}</div>
     </footer>
   )
 }

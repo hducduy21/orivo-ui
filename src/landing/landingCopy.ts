@@ -48,10 +48,7 @@ export type LandingCopy = {
   tech: string
   warranty: {
     title: string
-    titleMuted: string
-    stats: { k: string; v: string; l: string }[]
-    prodTitle: string
-    prodBody: string
+    stats: { k: string; l: string }[]
   }
   process: {
     eyebrow: string
@@ -67,7 +64,6 @@ export type LandingCopy = {
   portal: {
     eyebrow: string
     title: string
-    sub: string
     items: { t: string; d: string; icon: string }[]
   }
   products: {
@@ -132,9 +128,9 @@ const vi: LandingCopy = {
   },
   hero: {
     pill: 'Outsource AI Studio',
-    h1a: 'Thuê đội ngũ AI phát triển phần mềm,',
-    h1b: 'không cần\u00a0tuyển.',
-    sub: 'Bạn có đội làm website, công cụ nội bộ, bot, sheet app, mobile app hay bất cứ điều gì về công nghệ mà không cần tuyển ai. Trao đổi với team trực tiếp, xem tiến độ mỗi ngày và ký mọi thứ online.',
+    h1a: 'Sức mạnh AI,',
+    h1b: 'trách nhiệm con\u00a0người',
+    sub: 'Orivo là đội ngũ AI Agent phát triển phần mềm thế hệ mới với quy trình kỹ thuật chuẩn mực. Chúng tôi bàn giao sản phẩm nhanh hơn với chi phí tối ưu, đảm bảo khả năng mở rộng, bảo trì lâu dài nhờ kiểm thử End-to-End tự động. Phía sau mỗi sản phẩm là Software Engineer trực tiếp giám sát, xử lý mọi vấn đề kỹ thuật và cam kết trách nhiệm rõ ràng theo hợp đồng.',
     cta1: 'Gửi dự án →',
     cta2: 'Nói chuyện với người thật',
     chips: ['Bảo hành bug 1 năm', 'Deploy lên production', 'Hợp đồng & NDA'],
@@ -168,26 +164,25 @@ const vi: LandingCopy = {
   scroll: 'Cuộn để khám phá',
   tech: 'Công nghệ chúng tôi dùng',
   warranty: {
-    title: 'Giá tốt. Làm nhanh. Chất lượng thật.',
-    titleMuted: 'Và bảo hành 1 năm.',
+    title: 'Why us?',
     stats: [
-      { k: 'Giá tốt', v: 'Rẻ', l: 'Team agent tiết kiệm hơn team nhiều nhân sự trước đây.' },
       {
-        k: 'Chất lượng',
-        v: 'Chuẩn',
-        l: 'AI áp dụng các pattern hiệu quả, đảm bảo khả năng mở rộng và bảo trì. Agent kiểm thử tất cả các case.',
+        k: 'Tốc độ & Tối ưu chi phí',
+        l: 'Tất cả quy trình thiết kế - phát triển - kiểm thử đều thực hiện bởi team agent giúp rút ngắn đáng kể thời gian từ ý tưởng đến sản phẩm chạy thật (MVP), tối ưu ngân sách trên từng tính năng.',
       },
-      { k: 'Tốc độ', v: 'Nhanh', l: 'Tốc độ vượt trội của AI.' },
-      { k: 'Giao diện', v: 'Đẹp', l: 'Xây dựng giao diện bắt mắt, hiện đại.' },
       {
-        k: 'Bảo hành',
-        v: 'Lâu',
-        l: 'Bảo hành 1 năm cho bất kỳ bug nào phát sinh trên production.',
+        k: 'Kiến trúc chuẩn, dễ mở rộng & bảo trì',
+        l: 'Không phải "code chạy được rồi bỏ". Mọi module đều được tổ chức theo cấu trúc rõ ràng, sạch sẽ để đội ngũ của bạn dễ dàng nâng cấp và mở rộng về sau.',
+      },
+      {
+        k: 'Kiểm thử End-to-End (E2E) tự động',
+        l: 'Hệ thống AI Agent thực hiện viết và chạy kiểm thử xuyên suốt luồng người dùng thật, giúp phát hiện lỗi sớm trước khi tính năng đến tay khách hàng.',
+      },
+      {
+        k: 'Con người chịu trách nhiệm theo hợp đồng',
+        l: 'Mọi dòng code, thiết kế kiến trúc và vấn đề bảo mật đều do kỹ sư kiểm duyệt. Orivo cam kết bảo hành, hỗ trợ sửa lỗi trong vòng 1 năm và bàn giao đầy đủ quyền sở hữu mã nguồn theo đúng hợp đồng.',
       },
     ],
-    prodTitle: 'Không chỉ giao code. Chúng tôi đưa sản phẩm lên production.',
-    prodBody:
-      'Team hỗ trợ deploy lên môi trường thật và kiểm tra cùng bạn trước khi nghiệm thu. Sau đó, bảo hành bug 1 năm bắt đầu tính.',
   },
   process: {
     eyebrow: 'Quy trình',
@@ -211,7 +206,6 @@ const vi: LandingCopy = {
   portal: {
     eyebrow: 'Cổng dự án',
     title: 'Mọi thứ về dự án, trong một cổng.',
-    sub: 'Không cần hỏi "xong chưa?". Tiến độ, hợp đồng, hoá đơn và tin nhắn với team đều ở một chỗ.',
     items: [
       {
         t: 'Theo dõi tiến độ dự án phần mềm',
@@ -319,7 +313,7 @@ const vi: LandingCopy = {
         d: 'Lỗi phát sinh trong 12 tháng sau bàn giao, team sửa không tính phí.',
       },
       {
-        t: 'Hỗ trợ deploy lên production',
+        t: 'Deploy lên production',
         p: 'Đi kèm dự án',
         d: 'Đưa sản phẩm lên môi trường thật và kiểm tra cùng bạn trước khi nghiệm thu.',
       },
@@ -359,9 +353,9 @@ const en: LandingCopy = {
   },
   hero: {
     pill: 'Outsource AI Studio',
-    h1a: 'Hire an AI software development team,',
-    h1b: 'no\u00a0in-house hiring.',
-    sub: 'Get a team for websites, internal tools, bots, sheet apps, mobile apps or anything tech, without hiring anyone. Talk to the team directly, follow progress every day and sign everything online.',
+    h1a: 'AI-Powered,',
+    h1b: 'Human-Accountable',
+    sub: 'Orivo is a next-generation AI Agent software development team built on rigorous engineering standards. We deliver products faster at an optimal cost, ensuring scalability and long-term maintainability through automated End-to-End testing. Behind every product is a Software Engineer directly overseeing quality, resolving technical challenges, and standing behind clear contractual commitments.',
     cta1: 'Submit a project →',
     cta2: 'Talk to a real person',
     chips: ['1-year bug warranty', 'Deployed to production', 'Contract & NDA'],
@@ -395,22 +389,25 @@ const en: LandingCopy = {
   scroll: 'Scroll to explore',
   tech: 'Technology we use',
   warranty: {
-    title: 'Fair price. Fast. Real quality.',
-    titleMuted: 'And a 1-year warranty.',
+    title: 'Why us?',
     stats: [
-      { k: 'Price', v: 'Low', l: 'An agent team costs less than a large human team.' },
       {
-        k: 'Quality',
-        v: 'Solid',
-        l: 'AI applies proven patterns for scalability and maintainability. Agents test every case.',
+        k: 'Speed & Cost Efficiency',
+        l: 'The entire design, build, and testing workflow is run by our agent team, dramatically shortening time from idea to live MVP while optimizing budget on every feature.',
       },
-      { k: 'Speed', v: 'Fast', l: 'The speed of AI.' },
-      { k: 'Design', v: 'Sharp', l: 'Eye-catching, modern interfaces.' },
-      { k: 'Warranty', v: 'Long', l: '1-year warranty for any bug that appears in production.' },
+      {
+        k: 'Clean, Scalable & Maintainable Architecture',
+        l: 'Not "ship it and forget it" code. Every module is organized in a clear, clean structure so your team can easily upgrade and scale over time.',
+      },
+      {
+        k: 'Automated End-to-End (E2E) Testing',
+        l: 'AI Agents write and run tests across real user flows, catching issues early before any feature reaches your customers.',
+      },
+      {
+        k: 'Human Accountability Under Contract',
+        l: 'Every line of code, architecture decision, and security concern is reviewed by engineers. Orivo commits to a 1-year bug warranty and full source code ownership under contract.',
+      },
     ],
-    prodTitle: 'We do not just hand over code. We put your product in production.',
-    prodBody:
-      'The team helps deploy to the real environment and checks it with you before acceptance. The 1-year bug warranty starts after that.',
   },
   process: {
     eyebrow: 'Process',
@@ -434,7 +431,6 @@ const en: LandingCopy = {
   portal: {
     eyebrow: 'Project portal',
     title: 'Everything about your project, in one portal.',
-    sub: 'No need to ask "is it done?". Progress, contracts, invoices and team messages are in one place.',
     items: [
       {
         t: 'Track software project progress online',
@@ -546,7 +542,7 @@ const en: LandingCopy = {
         d: 'Bugs that appear within 12 months after handover are fixed at no charge.',
       },
       {
-        t: 'Production deploy support',
+        t: 'Deploy to production',
         p: 'Included',
         d: 'We put the product in the real environment and check it with you before acceptance.',
       },

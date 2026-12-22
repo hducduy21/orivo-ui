@@ -124,6 +124,7 @@ export function LandingPage({
           <a
             href="#top"
             aria-label="Orivo"
+            className="lp3-brand"
             style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}
           >
             <OrivoLockup dark height={28} />
@@ -135,7 +136,7 @@ export function LandingPage({
               </a>
             ))}
           </div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="lp3-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <LangSwitch lang={lang as AppLang} setLang={setLang} dark />
             <Button kind="ghost" size="sm" dark onClick={onOpenApp}>
               {c.nav.signin}
@@ -189,7 +190,7 @@ export function LandingPage({
             </h1>
             <p
               className="muted"
-              style={{ margin: '0 0 36px', fontSize: 19, lineHeight: 1.55 }}
+              style={{ margin: '0 0 36px', fontSize: 16, lineHeight: 1.65 }}
             >
               {c.hero.sub}
             </p>
@@ -337,7 +338,7 @@ export function LandingPage({
           <h2
             className="orivo-display rv"
             style={{
-              margin: '0 0 64px',
+              margin: '0 0 48px',
               fontSize: 60,
               lineHeight: 1.04,
               fontWeight: 800,
@@ -345,44 +346,28 @@ export function LandingPage({
               color: '#fff',
             }}
           >
-            {c.warranty.title} <span className="muted">{c.warranty.titleMuted}</span>
+            {c.warranty.title}
           </h2>
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
-              gap: 16,
-              perspective: 1200,
-            }}
-          >
-            {c.warranty.stats.map((s) => (
+          <div className="lp3-why-grid" style={{ perspective: 1200 }}>
+            {c.warranty.stats.map((s, i) => (
               <div
                 key={s.k}
                 className="fl"
                 style={{
                   borderRadius: 24,
-                  padding: '32px 24px',
+                  padding: '32px 28px',
                   background:
                     'linear-gradient(160deg, rgba(255,255,255,.07), rgba(255,255,255,.01))',
                   border: '1px solid rgba(255,255,255,.1)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 14,
                 }}
               >
                 <div
-                  style={{
-                    fontSize: 12,
-                    fontWeight: 600,
-                    letterSpacing: '.08em',
-                    textTransform: 'uppercase',
-                    color: '#8aa8ff',
-                    marginBottom: 14,
-                  }}
-                >
-                  {s.k}
-                </div>
-                <div
                   className="orivo-display"
                   style={{
-                    fontSize: 58,
+                    fontSize: 38,
                     lineHeight: 1,
                     fontWeight: 800,
                     letterSpacing: '-0.04em',
@@ -390,54 +375,25 @@ export function LandingPage({
                     textShadow: EXTRUDE,
                   }}
                 >
-                  {s.v}
+                  {String(i + 1).padStart(2, '0')}
                 </div>
-                <div className="muted" style={{ marginTop: 22, fontSize: 15, lineHeight: 1.5 }}>
+                <h3
+                  style={{
+                    fontSize: 22,
+                    lineHeight: 1.25,
+                    fontWeight: 800,
+                    letterSpacing: '-0.02em',
+                    color: '#fff',
+                    marginTop: 8,
+                  }}
+                >
+                  {s.k}
+                </h3>
+                <p className="muted" style={{ margin: 0, fontSize: 15, lineHeight: 1.65 }}>
                   {s.l}
-                </div>
+                </p>
               </div>
             ))}
-          </div>
-          <div
-            className="rv"
-            style={{
-              marginTop: 20,
-              borderRadius: 24,
-              padding: 32,
-              background: 'linear-gradient(120deg, rgba(11,95,255,.22), rgba(11,95,255,.04))',
-              border: '1px solid rgba(92,130,255,.35)',
-              display: 'flex',
-              flexWrap: 'wrap',
-              gap: 28,
-              alignItems: 'center',
-            }}
-          >
-            <div
-              style={{
-                width: 64,
-                height: 64,
-                borderRadius: 18,
-                background: '#0b5fff',
-                color: '#fff',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                boxShadow: '0 16px 40px rgba(11,95,255,.45)',
-              }}
-            >
-              <Icon d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4" size={30} />
-            </div>
-            <div style={{ flex: '1 1 420px', minWidth: 0 }}>
-              <div
-                className="orivo-display"
-                style={{ fontSize: 28, fontWeight: 800, letterSpacing: '-0.03em', color: '#fff' }}
-              >
-                {c.warranty.prodTitle}
-              </div>
-              <p style={{ margin: '8px 0 0', fontSize: 16, lineHeight: 1.55, color: '#d1d5db' }}>
-                {c.warranty.prodBody}
-              </p>
-            </div>
           </div>
         </div>
       </section>
@@ -535,7 +491,6 @@ export function LandingPage({
                 {c.portal.title}
               </h2>
             </div>
-            <p className="muted">{c.portal.sub}</p>
           </div>
           <div
             style={{
