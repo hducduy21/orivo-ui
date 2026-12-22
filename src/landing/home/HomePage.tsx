@@ -4,6 +4,8 @@ import { HOME_COPY } from './homeCopy'
 import type { LeadSubmission } from './lead'
 import { HomeHeader } from './HomeHeader'
 import { Hero } from './Hero'
+import { PortalSection } from './PortalSection'
+import { ProcessSection } from './ProcessSection'
 import { focusStarter } from './focusStarter'
 import '../landing.css'
 import './home.css'
@@ -36,6 +38,8 @@ export function HomePage({
       />
       <main>
         <Hero c={c} onSubmit={onSubmitLead} onRedirect={onStartInApp} />
+        <PortalSection c={c.portal} />
+        <ProcessSection c={c.process} />
       </main>
     </div>
   )
