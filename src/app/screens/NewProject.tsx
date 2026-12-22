@@ -1,7 +1,8 @@
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
 import { useIsCompact } from '../../hooks/useIsCompact'
+import { useShellBack } from '../shell/mobile/shellTitle'
 import { Ico } from '../../components/shared'
 import { Button, Card, Dialog, Pill, Stepper } from '../../components/ui'
 import { FeaturePicker } from '../../components/FeaturePicker'
@@ -95,6 +96,9 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   /** Localized server `fieldErrors` by field key, shown under their input (BUG-062). */
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
   const compact = useIsCompact()
+  const rootRef = useRef<HTMLDivElement>(null)
+  /** Phones: a field to reveal once its step has rendered (server errors). */
+  const [reveal, setReveal] = useState<{ field: string } | null>(null)
 
   const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
   const MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -180,8 +184,19 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       document.getElementById(`newp-${field}`) ??
       (field === 'entityUserPosition' ? document.getElementById('entity-position') : null) ??
       document.querySelector<HTMLElement>(`[aria-labelledby="newp-label-${field}"] button`)
-    el?.focus()
+    // Phones: centre the field so its message is visible above the bottom navigation.
+    if (compact) el?.scrollIntoView?.({ block: 'center' })
+    el?.focus(compact ? { preventScroll: true } : undefined)
   }
+
+  /** The page scroller is the window on desktop and the shell's `main` on phones. */
+  function scrollToTop() {
+    window.scrollTo({ top: 0, behavior: 'smooth' })
+    rootRef.current?.closest('main')?.scrollTo?.({ top: 0 })
+  }
+
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs once per reveal request
+  useEffect(() => { if (reveal) focusField(reveal.field) }, [reveal])
 
   function goNext() {
     const invalid = invalidFields(step)
@@ -205,7 +220,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     }
     setStepError('')
     setStep((s) => (s + 1) as Step)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    scrollToTop()
   }
 
   function goBack() {
@@ -213,7 +228,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     if (step === 0) navigate('/app/projects')
     else {
       setStep((s) => (s - 1) as Step)
-      window.scrollTo({ top: 0, behavior: 'smooth' })
+      scrollToTop()
     }
   }
 
@@ -226,14 +241,23 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   }
 
   async function handleSubmit() {
+    if (submitting) return
     const err = validateStep(3)
-    if (err) { setStepError(err); return }
+    if (err) {
+      setStepError(err)
+      if (compact) {
+        setServerErrors((prev) => ({ ...prev, contractType: err }))
+        setReveal({ field: 'contractType' })
+      }
+      return
+    }
     const budgetError = invalidFields(1).budget
     if (budgetError) {
       // Safety net: step 2 normally blocks this; go back to the budget field.
       setServerErrors((prev) => ({ ...prev, budget: budgetError }))
       setStepError(t('projectErrors.summary'))
       setStep(1)
+      if (compact) setReveal({ field: 'budget' })
       return
     }
     if (!name || !desc || !type) { setError(t('newp_extra.errorMissingRequired')); return }
@@ -283,6 +307,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
         setStepError(t('projectErrors.summary'))
         if (Object.keys(localized).some((k) => stepOfField(k) === 2)) setShowDetails(true)
         setStep(Math.min(...fieldKeys.map(stepOfField)) as Step)
+        if (compact) setReveal({ field: [...fieldKeys].sort((a, b) => stepOfField(a) - stepOfField(b))[0] })
       } else {
         const message = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined
         setError(currencyErrorText(message, t) ?? t('newp_extra.errorRetry'))
@@ -329,6 +354,8 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     if (dirty) setConfirmLeave(true)
     else navigate('/app/projects')
   }
+  // The top bar's back button asks before discarding, like the in-page link it replaces on phones.
+  useShellBack(leave)
 
   const req = <span className="text-(--v2-redink)"> *</span>
   const err = (field: string) =>
@@ -352,7 +379,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const sectionTitle = 'text-[18px] font-bold tracking-tight text-(--v2-ink)'
 
   return (
-    <div className="v2-newproject v2-page mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 py-6 sm:px-8 compact:gap-[18px]">
+    <div ref={rootRef} className="v2-newproject v2-page mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 py-6 sm:px-8 compact:gap-[18px]">
       <div className={compact ? 'sr-only' : 'flex flex-col gap-3'}>
         {!compact && <button type="button" onClick={leave} className="inline-flex min-h-[44px] items-center self-start text-[13px] font-semibold text-(--v2-bluetext) hover:underline">
           {t('common.backToProjects')}
@@ -677,7 +704,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           </Button>
           <div className="flex flex-wrap gap-2.5">
             {step === 2 && (
-              <Button variant="secondary" onClick={() => { setStepError(''); setStep(3); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>
+              <Button variant="secondary" onClick={() => { setStepError(''); setStep(3); scrollToTop() }}>
                 {t('newp_extra.skipStep')}
               </Button>
             )}

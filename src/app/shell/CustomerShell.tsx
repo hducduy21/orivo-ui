@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
 import { SheetContext, V2Root } from '../../components/ui'
@@ -62,6 +62,15 @@ export function CustomerShell({
   const compact = useIsCompact()
   const { pathname } = useLocation()
   const [pageTitle, setPageTitle] = useState<string | null>(null)
+  const [onBack, setOnBack] = useState<(() => void) | null>(null)
+  const header = useMemo(
+    () => ({
+      setTitle: setPageTitle,
+      // Stored through an updater so the callback itself is not treated as one.
+      setBack: (back: (() => void) | null) => setOnBack(() => back),
+    }),
+    [],
+  )
   const mainRef = useRef<HTMLElement>(null)
   useViewportCover(compact)
 
@@ -82,6 +91,7 @@ export function CustomerShell({
               route={mobileRoute(pathname)}
               title={pageTitle}
               rootTitle={title}
+              onBack={onBack}
               userName={userName}
               avatarSrc={src}
               dark={dark}
@@ -104,7 +114,7 @@ export function CustomerShell({
             ref={mainRef}
             className={`flex-1 overflow-y-auto ${compact ? 'min-h-0 overscroll-contain' : ''}`}
           >
-            <ShellTitleContext.Provider value={setPageTitle}>{children}</ShellTitleContext.Provider>
+            <ShellTitleContext.Provider value={header}>{children}</ShellTitleContext.Provider>
           </main>
         </div>
         {compact && <BottomNav t={t} unread={unread} />}

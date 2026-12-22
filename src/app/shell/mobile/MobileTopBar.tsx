@@ -14,6 +14,7 @@ export function MobileTopBar({
   route,
   title,
   rootTitle,
+  onBack,
   userName,
   avatarSrc,
   dark,
@@ -24,6 +25,7 @@ export function MobileTopBar({
   title: string | null
   /** Name of a tab root, for assistive technology (the screen draws its own heading). */
   rootTitle: string
+  onBack: (() => void) | null
   userName: string
   avatarSrc: string | null
   dark?: boolean
@@ -34,7 +36,16 @@ export function MobileTopBar({
     <header className="v2-topbar">
       {route.kind === 'sub' ? (
         <>
-          <Link to={route.back} aria-label={t('shell.back')} className={BTN}>
+          <Link
+            to={route.back}
+            aria-label={t('shell.back')}
+            className={BTN}
+            onClick={(e) => {
+              if (!onBack) return
+              e.preventDefault()
+              onBack()
+            }}
+          >
             <Ico.arrow style={{ transform: 'rotate(180deg)' }} />
           </Link>
           <h1 className="m-0 min-w-0 flex-1 truncate text-[16px] font-bold tracking-[-0.01em]">
