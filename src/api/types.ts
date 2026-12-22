@@ -1,6 +1,6 @@
 import type { ProjectCurrency } from '../data/money'
 
-export type ProjectType = 'WEBSITE' | 'TOOLS' | 'BOT' | 'SHEET_APP' | 'MOBILE_APP' | 'OTHER'
+export type ProjectType = 'WEBSITE' | 'MOBILE_APP' | 'BUSINESS_SITE' | 'TOOLS' | 'BOT' | 'SHEET_APP' | 'OTHER'
 
 export type ProjectDomain =
   | 'HEALTHCARE'

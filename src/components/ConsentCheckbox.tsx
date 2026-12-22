@@ -39,13 +39,15 @@ function PolicyDialog({ t, onClose }: { t: TFn; onClose: () => void }) {
  * US-13 consent control. The label text toggles the box; the policy link (outside the label)
  * opens a read-only policy dialog and does not toggle it.
  */
-export function ConsentCheckbox({ id, t, checked, onChange, error, helper }: {
+export function ConsentCheckbox({ id, t, checked, onChange, error, helper, required }: {
   id: string
   t: TFn
   checked: boolean
   onChange: (checked: boolean) => void
   error?: string
   helper?: string
+  /** Shows the required asterisk (the form itself blocks submit without consent). */
+  required?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const msgId = `${id}-msg`
@@ -58,6 +60,7 @@ export function ConsentCheckbox({ id, t, checked, onChange, error, helper }: {
           type="checkbox"
           checked={checked}
           onChange={(e) => onChange(e.target.checked)}
+          aria-required={required || undefined}
           aria-invalid={error ? true : undefined}
           aria-describedby={message ? msgId : undefined}
           className={`mt-0.5 h-4 w-4 shrink-0 cursor-pointer accent-[var(--blue-600)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--blue-600)] ${error ? 'outline outline-2 outline-red-600' : ''}`}
@@ -71,6 +74,11 @@ export function ConsentCheckbox({ id, t, checked, onChange, error, helper }: {
           >
             {t('consent.policy')}
           </button>
+          {required && (
+            <span aria-hidden="true" className="ml-0.5 text-red-600">
+              *
+            </span>
+          )}
         </span>
       </div>
       {message && (

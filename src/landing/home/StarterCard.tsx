@@ -4,8 +4,9 @@ import axios from 'axios'
 import { fieldErrorsOf } from '../../data/authRules'
 import { Link } from 'react-router-dom'
 import type { ProjectTimeline, ProjectType } from '../../api/types'
-import { LEAD_TIMELINES, LEAD_TYPES, TYPE_ICON } from './homeCopy'
+import { LEAD_TIMELINES, TYPE_ICON } from './homeCopy'
 import type { StarterCopy } from './homeCopy'
+import { SELECTABLE_PROJECT_TYPES } from '../../data/projectTypes'
 import { LEAD_DESCRIPTION_MAX, STEP_OF_FIELD, invalidLeadFields } from './lead'
 import type { LeadField, LeadSubmission } from './lead'
 import { SvgPath } from './SvgPath'
@@ -160,7 +161,7 @@ export function StarterCard({
               aria-describedby={has('type') ? 'st-type-error' : undefined}
               className="st-types"
             >
-              {LEAD_TYPES.map((key) => (
+              {SELECTABLE_PROJECT_TYPES.map((key) => (
                 <button
                   key={key}
                   type="button"
