@@ -1,7 +1,10 @@
+import { leadsEn, leadsVi } from './leadsI18n'
+
 export type AppLang = 'en' | 'vi'
 
 const APP_I18N = {
   en: {
+    leads: leadsEn,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Please check the highlighted fields.',
@@ -1096,12 +1099,13 @@ const APP_I18N = {
       fixErrors: 'Please fix the highlighted fields.',
     },
     admin: {
-      nav: { dashboard: 'Dashboard', projects: 'Projects', clients: 'Clients', messages: 'Messages', payments: 'Payments', notifications: 'Notifications', settings: 'Settings' },
+      nav: { dashboard: 'Dashboard', projects: 'Projects', leads: 'Leads', clients: 'Clients', messages: 'Messages', payments: 'Payments', notifications: 'Notifications', settings: 'Settings' },
       roleLabel: 'Administrator',
       topbar: {
         search: 'Search projects, clients…',
         dashboard: { title: 'Overview', sub: 'Projects, revenue and clients at a glance' },
         projects: { title: 'Projects', sub: 'Pipeline across every client' },
+        leads: { title: 'Leads', sub: 'Projects of customers without an account' },
         clients: { title: 'Clients', sub: 'Accounts and lifetime value' },
         messages: { title: 'Messages', sub: 'Reply to customers across projects and support' },
         payments: { title: 'Payments', sub: 'Invoices, balances and collection history' },
@@ -1664,6 +1668,7 @@ const APP_I18N = {
   },
 
   vi: {
+    leads: leadsVi,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Vui lòng kiểm tra các trường được đánh dấu.',
@@ -2755,12 +2760,13 @@ const APP_I18N = {
       fixErrors: 'Vui lòng sửa các trường được đánh dấu.',
     },
     admin: {
-      nav: { dashboard: 'Tổng quan', projects: 'Dự án', clients: 'Khách hàng', messages: 'Tin nhắn', payments: 'Thanh toán', notifications: 'Thông báo', settings: 'Cài đặt' },
+      nav: { dashboard: 'Tổng quan', projects: 'Dự án', leads: 'Khách tiềm năng', clients: 'Khách hàng', messages: 'Tin nhắn', payments: 'Thanh toán', notifications: 'Thông báo', settings: 'Cài đặt' },
       roleLabel: 'Quản trị viên',
       topbar: {
         search: 'Tìm dự án, khách hàng…',
         dashboard: { title: 'Tổng quan', sub: 'Toàn cảnh dự án, doanh thu và khách hàng' },
         projects: { title: 'Dự án', sub: 'Pipeline tất cả dự án trên mọi khách hàng' },
+        leads: { title: 'Khách tiềm năng', sub: 'Dự án của khách chưa có tài khoản' },
         clients: { title: 'Khách hàng', sub: 'Tài khoản và giá trị theo khách hàng' },
         messages: { title: 'Tin nhắn', sub: 'Trả lời khách hàng theo dự án và hỗ trợ' },
         payments: { title: 'Thanh toán', sub: 'Hoá đơn, công nợ và lịch sử thu' },

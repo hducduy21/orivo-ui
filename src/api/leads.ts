@@ -1,8 +1,36 @@
-import { rawClient } from './client'
-import type { WebsiteLeadRequest } from './types'
+import { apiClient, rawClient } from './client'
+import type {
+  ApiResult,
+  ProjectLeadDetail,
+  ProjectLeadPage,
+  ProjectLeadRequest,
+  ProjectLeadSource,
+  ProjectLeadStatus,
+  WebsiteLeadRequest,
+} from './types'
 
 export const publicLeadsApi = {
   /** US-107. `rawClient`: never sends a bearer token. */
   submit: (body: WebsiteLeadRequest) =>
     rawClient.post<void>('/api/public/project-leads', body).then(() => undefined),
+}
+
+export interface LeadListParams {
+  status?: ProjectLeadStatus
+  source?: ProjectLeadSource
+  q?: string
+  page?: number
+  size?: number
+}
+
+const detail = (request: Promise<{ data: ApiResult<ProjectLeadDetail> }>) =>
+  request.then((r) => r.data)
+const leadUrl = (id: string) => `/api/admin/leads/${encodeURIComponent(id)}`
+
+export const adminLeadsApi = {
+  list: (params: LeadListParams) =>
+    apiClient.get<ApiResult<ProjectLeadPage>>('/api/admin/leads', { params }).then((r) => r.data),
+  get: (id: string) => detail(apiClient.get(leadUrl(id))),
+  create: (body: ProjectLeadRequest) => detail(apiClient.post('/api/admin/leads', body)),
+  update: (id: string, body: ProjectLeadRequest) => detail(apiClient.put(leadUrl(id), body)),
 }
