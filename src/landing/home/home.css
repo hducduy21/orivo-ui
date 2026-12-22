@@ -760,18 +760,20 @@
   align-items: center;
   justify-content: center;
 }
+/* Chips sit beside the phone (250px wide) and wrap when the column is narrow. */
 .hm .hm-float {
   position: absolute;
-  white-space: nowrap;
-  padding: 12px 16px;
+  z-index: 1;
+  width: max-content;
+  max-width: calc(50% - 132px);
+  padding: 12px;
   border-radius: 14px;
   font-size: 12px;
   box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
 }
 .hm .hm-float.a {
-  left: -130px;
-  top: 70px;
-  transform: translateZ(110px);
+  right: calc(50% + 140px);
+  top: 135px;
   background: rgba(15, 20, 38, 0.82);
   border: 1px solid rgba(255, 255, 255, 0.14);
   color: #9ca3af;
@@ -781,19 +783,17 @@
   color: var(--accent-lime);
 }
 .hm .hm-float.b {
-  right: -140px;
-  top: 200px;
-  transform: translateZ(160px);
+  left: calc(50% + 140px);
+  top: 265px;
   background: var(--white);
   color: var(--ink-900);
 }
 .hm .hm-float.b strong {
-  font-size: 22px;
+  font-size: 20px;
 }
 .hm .hm-float.c {
-  left: -90px;
-  bottom: 60px;
-  transform: translateZ(70px);
+  right: calc(50% + 140px);
+  bottom: 125px;
   background: rgba(16, 185, 129, 0.16);
   border: 1px solid rgba(16, 185, 129, 0.55);
   color: #d1fae5;

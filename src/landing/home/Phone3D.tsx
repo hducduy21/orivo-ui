@@ -54,19 +54,20 @@ export function Phone3D({ c, alt }: { c: HomeCopy['portal']['phone']; alt: strin
           <div className="f hm-edge side other" />
           <div className="f hm-edge cap" />
           <div className="f hm-edge cap other" />
-          <div className="hm-float a">
-            <div className="orivo-mono">{c.loopChip}</div>
-            <div>{c.loopChipSub}</div>
-          </div>
-          <div className="hm-float b">
-            <div>{c.quote}</div>
-            <strong>{c.quoteValue}</strong>
-          </div>
-          <div className="hm-float c">
-            <strong>{c.deployed}</strong>
-            <div>{c.deployedSub}</div>
-          </div>
         </div>
+      </div>
+      {/* Outside the rotating phone, so the 3D depth can never put it in front of the chip text. */}
+      <div aria-hidden="true" className="hm-float a">
+        <div className="orivo-mono">{c.loopChip}</div>
+        <div>{c.loopChipSub}</div>
+      </div>
+      <div aria-hidden="true" className="hm-float b">
+        <div>{c.quote}</div>
+        <strong>{c.quoteValue}</strong>
+      </div>
+      <div aria-hidden="true" className="hm-float c">
+        <strong>{c.deployed}</strong>
+        <div>{c.deployedSub}</div>
       </div>
     </div>
   )
