@@ -355,6 +355,13 @@
 .hm .st-input[aria-invalid='true'] {
   border-color: #dc2626;
 }
+.hm .st-hp {
+  position: absolute;
+  left: -9999px;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
 .hm .st-error {
   margin: 6px 0 0;
   font-size: 13px;

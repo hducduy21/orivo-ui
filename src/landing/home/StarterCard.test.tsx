@@ -103,3 +103,43 @@ describe('StarterCard', () => {
     expect(onRedirect).toHaveBeenCalled()
   })
 })
+
+describe('StarterCard with the lead API (US-107)', () => {
+  const axiosError = (status: number, data?: unknown) =>
+    Object.assign(new Error('x'), { isAxiosError: true, response: { status, data } })
+
+  async function send(error: unknown) {
+    setup(vi.fn().mockRejectedValue(error))
+    toContact()
+    type(c.email, 'a@b.vn')
+    type(c.phone, '0901234567')
+    click(c.submit)
+  }
+
+  it('keeps the honeypot out of reach and sends its value', async () => {
+    const onSubmit = setup()
+    toContact()
+    const hp = document.querySelector('input[name="referralNote"]') as HTMLInputElement
+    expect(hp.getAttribute('aria-hidden')).toBe('true')
+    expect(hp.tabIndex).toBe(-1)
+    expect(hp.getAttribute('autocomplete')).toBe('off')
+    fireEvent.change(hp, { target: { value: 'bot' } })
+    type(c.email, 'a@b.vn')
+    type(c.phone, '0901234567')
+    click(c.submit)
+    await waitFor(() => screen.getByRole('heading', { name: c.successTitle }))
+    expect(onSubmit.mock.calls[0][0].referralNote).toBe('bot')
+  })
+
+  it('explains a rate limit', async () => {
+    await send(axiosError(429))
+    await waitFor(() => screen.getByText(c.errors.rateLimited))
+  })
+
+  it('returns to the step of a server field error and keeps the values', async () => {
+    await send(axiosError(400, { data: { fieldErrors: { description: 'too long' } } }))
+    await waitFor(() => screen.getByRole('heading', { name: c.q2('Website') }))
+    expect(screen.getByText(c.errors.description)).toBeTruthy()
+    expect((screen.getByLabelText(c.descLabel) as HTMLTextAreaElement).value).toBe('Cửa hàng cà phê')
+  })
+})

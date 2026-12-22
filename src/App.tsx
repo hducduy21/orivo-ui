@@ -39,6 +39,7 @@ import { ChatWidgetProvider } from './components/ChatWidgetContext'
 import { useAsync } from './hooks/useAsync'
 import { useUnreadCount } from './hooks/useUnreadCount'
 import { userApi } from './api/user'
+import { publicLeadsApi } from './api/leads'
 import { adminApi } from './api/admin'
 import { makeT } from './data/i18n'
 import { CompanyPage } from './landing/pages/CompanyPage'
@@ -87,14 +88,25 @@ function deriveAdminRoute(pathname: string): AdminRouteKey {
   return 'dashboard'
 }
 
-// US-107 replaces this with the lead call; until then the card must not report success.
-const submitLeadUnavailable = () => Promise.reject(new Error('lead submission not available'))
-
 function LandingRoute({ lang, setLang }: { lang: Lang; setLang: (l: AppLang) => void }) {
   const { session } = useAuth()
+  const navigate = useNavigate()
   usePageMeta({ ...LANDING_META[lang], path: '/', lang })
-  const dashboardPath = session ? (session.role === 'ADMIN' ? '/admin/dashboard' : '/app/dashboard') : undefined
-  return <HomePage lang={lang} setLang={setLang} dashboardPath={dashboardPath} onSubmitLead={submitLeadUnavailable} />
+  // US-107: a signed-in user never leaves a lead; each role starts a project in its own flow.
+  const account = session
+    ? session.role === 'ADMIN'
+      ? { dashboardPath: '/admin/dashboard', start: '/admin/leads/new' }
+      : { dashboardPath: '/app/dashboard', start: '/app/projects/new' }
+    : null
+  return (
+    <HomePage
+      lang={lang}
+      setLang={setLang}
+      dashboardPath={account?.dashboardPath}
+      onStartInApp={account ? () => navigate(account.start) : undefined}
+      onSubmitLead={publicLeadsApi.submit}
+    />
+  )
 }
 
 function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {

@@ -1,10 +1,12 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
+import axios from 'axios'
+import { fieldErrorsOf } from '../../data/authRules'
 import { Link } from 'react-router-dom'
 import type { ProjectTimeline, ProjectType } from '../../api/types'
 import { LEAD_TIMELINES, LEAD_TYPES, TYPE_ICON } from './homeCopy'
 import type { StarterCopy } from './homeCopy'
-import { LEAD_DESCRIPTION_MAX, invalidLeadFields } from './lead'
+import { LEAD_DESCRIPTION_MAX, STEP_OF_FIELD, invalidLeadFields } from './lead'
 import type { LeadField, LeadSubmission } from './lead'
 import { SvgPath } from './SvgPath'
 import { STARTER_ID } from './focusStarter'
@@ -30,6 +32,7 @@ export function StarterCard({
   const [phone, setPhone] = useState('')
   const [invalid, setInvalid] = useState<LeadField[]>([])
   const [sending, setSending] = useState(false)
+  const [referralNote, setReferralNote] = useState('')
   const [failure, setFailure] = useState('')
   const headingRef = useRef<HTMLHeadingElement>(null)
   const moved = useRef(false)
@@ -75,14 +78,31 @@ export function StarterCard({
         timeline,
         email: email.trim(),
         phone: phone.trim(),
-        referralNote: '',
+        referralNote,
       })
       go(3)
-    } catch {
-      setFailure(c.errors.generic)
+    } catch (err) {
+      showFailure(err)
     } finally {
       setSending(false)
     }
+  }
+
+  /** Server field errors send the visitor back to the first failing step; all values are kept. */
+  function showFailure(err: unknown) {
+    if (axios.isAxiosError(err) && err.response?.status === 429) {
+      setFailure(c.errors.rateLimited)
+      return
+    }
+    const fields = Object.keys(fieldErrorsOf(err)).filter((f) => f in STEP_OF_FIELD)
+    if (!fields.length) {
+      setFailure(c.errors.generic)
+      return
+    }
+    const target = Math.min(...fields.map((f) => STEP_OF_FIELD[f])) as Step
+    go(target)
+    setInvalid(fields.filter((f): f is LeadField => f !== 'timeline'))
+    if (fields.every((f) => f === 'timeline')) setFailure(c.errors.generic)
   }
 
   function restart() {
@@ -91,6 +111,7 @@ export function StarterCard({
     setTimeline('ORIVO_ESTIMATE')
     setEmail('')
     setPhone('')
+    setReferralNote('')
     go(0)
   }
 
@@ -268,11 +289,17 @@ export function StarterCard({
               {...aria('phone')}
             />
             {fieldError('phone')}
-            {failure && (
-              <p role="alert" className="st-error">
-                {failure}
-              </p>
-            )}
+            {/* Honeypot: off-screen and skipped by keyboard and screen readers. */}
+            <input
+              className="st-hp"
+              type="text"
+              name="referralNote"
+              aria-hidden="true"
+              tabIndex={-1}
+              autoComplete="off"
+              value={referralNote}
+              onChange={(e) => setReferralNote(e.target.value)}
+            />
             <div className="st-actions">
               <button type="button" className="st-btn" onClick={() => go(1)} disabled={sending}>
                 {c.back}
@@ -283,6 +310,11 @@ export function StarterCard({
             </div>
             <p className="st-foot">{c.noCommit}</p>
           </>
+        )}
+        {failure && (
+          <p role="alert" className="st-error">
+            {failure}
+          </p>
         )}
       </form>
       {step === 3 && (

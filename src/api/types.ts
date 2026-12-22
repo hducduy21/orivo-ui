@@ -43,6 +43,7 @@ export type NotificationKind = 'BUILD' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
 export type UserRole = 'ADMIN' | 'CUSTOMER'
 export type EmailLanguage = 'vi' | 'en'
 export type NotificationType =
+  | 'ADMIN_LEAD_CREATED'
   | 'PRICE_ESTIMATED'
   | 'CONTRACT_READY'
   | 'CONTRACT_SIGNED'
@@ -641,4 +642,16 @@ export interface ProjectProgressResponse {
 export interface ProgressFieldError {
   path: string
   message: string
+}
+
+// ── Project leads (epic-10) ─────────────────────────────────────────────────
+
+/** `POST /api/public/project-leads` (US-107). `referralNote` is the honeypot. */
+export interface WebsiteLeadRequest {
+  type: ProjectType
+  description: string
+  timeline?: ProjectTimeline | null
+  email: string
+  phone: string
+  referralNote?: string | null
 }
