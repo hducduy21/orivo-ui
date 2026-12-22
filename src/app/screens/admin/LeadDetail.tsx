@@ -4,11 +4,13 @@ import axios from 'axios'
 import { adminLeadsApi } from '../../../api/leads'
 import { LeadForm } from '../../../components/leads/LeadForm'
 import { LeadData } from '../../../components/leads/LeadData'
+import { LeadSharePanel } from '../../../components/leads/LeadSharePanel'
 import { LeadStatusBadge } from '../../../components/leads/LeadStatusBadge'
 import { LoadError } from '../../../components/LoadError'
 import { Button } from '../../../components/shared'
 import type { ProjectLeadDetail, ProjectLeadRequest } from '../../../api/types'
 import { leadToForm } from '../../../data/leadForm'
+import { errorCodeOf } from '../../../data/authRules'
 import { isLeadClosed } from '../../../data/leadState'
 import type { TFn } from '../../../data/i18n'
 import { parseServerDate } from '../../../data/serverDate'
@@ -26,6 +28,7 @@ function LeadDetail({ id, t }: { id: string; t: TFn }) {
   /** The response of the last change, newer than `data`. */
   const [changed, setChanged] = useState<ProjectLeadDetail | null>(null)
   const [editing, setEditing] = useState(false)
+  const [focusField, setFocusField] = useState<string>()
   const [busy, setBusy] = useState(false)
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null)
   const lead = changed ?? data
@@ -43,6 +46,8 @@ function LeadDetail({ id, t }: { id: string; t: TFn }) {
   /** 409: claimed or cancelled meanwhile; show the current state, read only. */
   function closedMeanwhile(err: unknown): boolean {
     if (!axios.isAxiosError(err) || err.response?.status !== 409) return false
+    const code = errorCodeOf(err)
+    if (code === 'PROJECT_LEAD_LINK_REQUIRED' || code === 'MAIL_NOT_AVAILABLE') return false
     setMessage({ ok: false, text: t('leads.closedChanged') })
     setEditing(false)
     reload()
@@ -121,6 +126,7 @@ function LeadDetail({ id, t }: { id: string; t: TFn }) {
                 kind="secondary"
                 onClick={() => {
                   setMessage(null)
+                  setFocusField(undefined)
                   setEditing(true)
                 }}
                 disabled={busy}
@@ -170,10 +176,27 @@ function LeadDetail({ id, t }: { id: string; t: TFn }) {
         </div>
       )}
 
+      {!closed && !editing && (
+        <LeadSharePanel
+          lead={lead}
+          t={t}
+          onChanged={(next) => {
+            setMessage(null)
+            setChanged(next)
+          }}
+          onConflict={closedMeanwhile}
+          onFix={(field) => {
+            setFocusField(field)
+            setEditing(true)
+          }}
+        />
+      )}
+
       {editing && !closed ? (
         <LeadForm
           initial={leadToForm(lead)}
           requireDescription={lead.status === 'SHARED'}
+          focusField={focusField}
           submitLabel={t('leads.saveChanges')}
           onSubmit={save}
           onCancel={() => setEditing(false)}

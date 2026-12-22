@@ -48,6 +48,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
 export function LeadForm({
   initial,
   requireDescription = false,
+  focusField,
   submitLabel,
   onSubmit,
   onCancel,
@@ -55,6 +56,8 @@ export function LeadForm({
 }: {
   initial: LeadFormState
   requireDescription?: boolean
+  /** Field to focus on open, e.g. `description`. */
+  focusField?: string
   submitLabel: string
   onSubmit: (request: ProjectLeadRequest) => Promise<void>
   onCancel: () => void
@@ -66,6 +69,10 @@ export function LeadForm({
   const [saving, setSaving] = useState(false)
   const formRef = useRef<HTMLFormElement>(null)
   const focusFirstError = useRef(false)
+
+  useEffect(() => {
+    if (focusField) document.getElementById(`lead-${focusField}`)?.focus()
+  }, [focusField])
 
   useEffect(() => {
     if (!focusFirstError.current) return

@@ -33,5 +33,9 @@ export const adminLeadsApi = {
   get: (id: string) => detail(apiClient.get(leadUrl(id))),
   create: (body: ProjectLeadRequest) => detail(apiClient.post('/api/admin/leads', body)),
   update: (id: string, body: ProjectLeadRequest) => detail(apiClient.put(leadUrl(id), body)),
+  createLink: (id: string) => detail(apiClient.post(`${leadUrl(id)}/link`)),
+  revokeLink: (id: string) => detail(apiClient.delete(`${leadUrl(id)}/link`)),
+  renewLink: (id: string) => detail(apiClient.post(`${leadUrl(id)}/link/renew`)),
+  regenerateLink: (id: string) => detail(apiClient.post(`${leadUrl(id)}/link/regenerate`)),
   cancel: (id: string) => detail(apiClient.post(`${leadUrl(id)}/cancel`)),
 }
