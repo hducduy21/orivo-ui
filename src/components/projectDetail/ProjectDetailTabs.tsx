@@ -1,5 +1,6 @@
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react'
 import type { TFn } from '../../data/i18n'
+import { revealTab } from '../ui/scrollTab'
 import { PROJECT_TABS, type ProjectTab } from './tabs'
 
 interface Props {
@@ -19,6 +20,8 @@ export function ProjectDetailTabs({ active, onSelect, panels, t, v2, counts }: P
   const buttons = useRef<Partial<Record<ProjectTab, HTMLButtonElement | null>>>({})
   const [visited, setVisited] = useState<ProjectTab[]>([active])
   if (!visited.includes(active)) setVisited([...visited, active])
+  // Phones: the tab row scrolls sideways, keep the selected tab in view.
+  useEffect(() => revealTab(buttons.current[active]), [active])
 
   function handleKey(e: KeyboardEvent) {
     const count = PROJECT_TABS.length
@@ -43,7 +46,7 @@ export function ProjectDetailTabs({ active, onSelect, panels, t, v2, counts }: P
         aria-label={t('projectTabs.label')}
         className={
           v2
-            ? 'v2-tabs mb-5 overflow-x-auto'
+            ? 'v2-tabs mb-5 overflow-x-auto compact:mb-[18px]'
             : 'mb-[18px] flex gap-1 overflow-x-auto border-b border-(--app-border)'
         }
       >

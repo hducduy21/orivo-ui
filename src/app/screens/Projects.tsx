@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useParams } from 'react-router-dom'
 import axios from 'axios'
 import { useAsync } from '../../hooks/useAsync'
+import { useIsCompact } from '../../hooks/useIsCompact'
+import { useShellTitle } from '../shell/mobile/shellTitle'
 import { LoadError } from '../../components/LoadError'
 import { Card, Skeleton, SkeletonBlock } from '../../components/ui'
 import { AccessDenied } from '../../components/AccessDenied'
@@ -51,6 +53,8 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
   const { data: project, loading, error, errorCause, refetch: refetchProject } = useAsync(() => projectsApi.get(projectId), [projectId])
   const refs = useReferences(projectId, t)
   const { openProjectChat } = useChatWidget()
+  const compact = useIsCompact()
+  useShellTitle(crId ? null : project?.name)
 
   const [submittingPrice, setSubmittingPrice] = useState(false)
   const [priceError, setPriceError] = useState('')
@@ -117,21 +121,25 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
     else if (a === 'reEstimate') setDecision('RE_ESTIMATE')
     else select('contract')
   }
+  const bannerEl = banner && (
+    <ActionBanner
+      t={t}
+      banner={banner}
+      title={bannerTitle}
+      desc={bannerDesc}
+      busy={submittingPrice}
+      onAction={onBannerAction}
+    />
+  )
   return (
-    <div className="rsp-page">
+    <div className="rsp-page v2-page">
       <ProjectHeader t={t} project={p} onMessage={() => openProjectChat(p.id)} />
 
+      {/* Phones show the action banner above the stage card, as in the design. */}
+      {compact && bannerEl && <div className="mb-[18px]">{bannerEl}</div>}
+
       <StageCard t={t} project={p} documents={documents}>
-        {banner && (
-          <ActionBanner
-            t={t}
-            banner={banner}
-            title={bannerTitle}
-            desc={bannerDesc}
-            busy={submittingPrice}
-            onAction={onBannerAction}
-          />
-        )}
+        {!compact && bannerEl}
         {p.status !== 'ACTIVE' && <StatusBanner t={t} status={p.status} />}
         {priceError && <div role="alert" className="text-[12.5px] text-red-600">{priceError}</div>}
       </StageCard>
