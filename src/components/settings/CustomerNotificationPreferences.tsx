@@ -13,7 +13,9 @@ const CATEGORIES: { key: string; inApp: SwitchKey; email: SwitchKey; emailLocked
   { key: 'product', inApp: 'productUpdates', email: 'productUpdatesEmail' },
 ]
 
-const COLUMNS = 'sm:grid sm:grid-cols-[minmax(0,1fr)_72px_72px] sm:items-center sm:gap-3'
+// Phones (<= 820px) keep the switches in aligned columns too.
+const COLUMNS =
+  'sm:grid sm:grid-cols-[minmax(0,1fr)_72px_72px] sm:items-center sm:gap-3 compact:grid compact:grid-cols-[minmax(0,1fr)_52px_52px] compact:items-center compact:gap-2'
 
 /** Notification preferences table and email language of the customer Settings (UI v2, US-84). */
 export function CustomerNotificationPreferences({ t, email }: { t: TFn; email: string }) {
@@ -25,7 +27,7 @@ export function CustomerNotificationPreferences({ t, email }: { t: TFn; email: s
     const channelName = t(`set.pref.${channel}`)
     const label = `${category}: ${channelName}`
     return (
-      <div className="flex items-center gap-2 sm:justify-center">
+      <div className="flex items-center gap-2 sm:justify-center compact:justify-center">
         <Switch
           aria-label={label}
           label={null}
@@ -33,7 +35,7 @@ export function CustomerNotificationPreferences({ t, email }: { t: TFn; email: s
           onChange={() => change({ [key]: !values?.[key] })}
           disabled={disabled || locked}
         />
-        <span aria-hidden="true" className="text-[13px] text-(--v2-ink3) sm:hidden">
+        <span aria-hidden="true" className="text-[13px] text-(--v2-ink3) sm:hidden compact:hidden">
           {channelName}
         </span>
       </div>
@@ -60,7 +62,7 @@ export function CustomerNotificationPreferences({ t, email }: { t: TFn; email: s
 
       <div
         aria-hidden="true"
-        className={`hidden pb-3 text-[13px] text-(--v2-ink3) ${COLUMNS}`}
+        className={`hidden pb-3 text-[13px] compact:wrap-anywhere text-(--v2-ink3) ${COLUMNS}`}
       >
         <span>{t('set.pref.category')}</span>
         <span className="text-center">{t('set.pref.inApp')}</span>
@@ -75,7 +77,7 @@ export function CustomerNotificationPreferences({ t, email }: { t: TFn; email: s
               <div className="font-semibold text-(--v2-ink)">{name}</div>
               <div className="text-[13px] text-(--v2-ink3)">{t(`set.pref.${c.key}.d`)}</div>
             </div>
-            <div className="mt-3 flex gap-6 sm:contents">
+            <div className="mt-3 flex gap-6 sm:contents compact:contents">
               {cell(c.inApp, name, 'inApp')}
               {cell(c.email, name, 'email', c.emailLocked)}
             </div>
