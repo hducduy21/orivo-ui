@@ -117,6 +117,9 @@ Not yet implemented: BUILD-stage steps.
 ## UI v2 customer shell (epic-7, US-70/71)
 `/app/*` renders `app/shell/CustomerShell` inside `V2Root` (components in `components/ui/`, tokens scoped under `.v2`): 96 px `CustomerRail` (top bar at <= 820 px; sections in `shell/navConfig.ts`), `CustomerHeader` (breadcrumb, team-chat toggle, `BellPopover`). The chat is the existing `ChatWidget embedded` (no floating button; header button toggles it via `useChatWidget`). No search, dark-mode or language controls in the customer app (G5-G7). Admin shell and the old-look login are unchanged. FROZEN after US-71: shared `components/ui/*`, `v2.css`, `app/shell/*`, route/nav config change only through a small dedicated PR.
 
+## Phone layout of the customer app (epic-12, sprint 11)
+At <= 820px `CustomerShell` swaps the rail and header for `shell/mobile/` (`MobileTopBar`, `BottomNav`, `mobile.css`); `main` is the scroller. Screens branch with `useIsCompact()` (false without `matchMedia`; tests use `stubCompact()` from `src/test/compact.ts`) or the `compact:` variant; desktop and admin stay unchanged. Sub-pages set the top bar title with `useShellTitle` / `useShellBack`; page containers use `v2-page`; `v2-hide-compact` hides a `.v2-btn` (the unlayered button rule beats `compact:hidden`). `ui/Dialog` becomes a bottom sheet through `SheetContext`. Theme is in the top bar, UI language and Sign out in Settings.
+
 ## Brand
 Orivo. Logo SVGs in `public/logo/` (source: `../brand/`), favicon `public/favicon.svg` = app icon. Use `OrivoLockup` (wordmark, min width 72px) and `OrivoMark` (app icon) from `components/shared.tsx`; Tailwind preflight ignores the img `height` attribute, so size with style/classes. New project codes start `ORV-`; older projects keep `FIS-` codes: show codes as received, never parse the prefix.
 
