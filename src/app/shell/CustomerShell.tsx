@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ReactNode } from 'react'
 import { useLocation } from 'react-router-dom'
-import { V2Root } from '../../components/ui'
+import { SheetContext, V2Root } from '../../components/ui'
 import { ChatWidget } from '../../components/ChatWidget'
 import { useAuth } from '../../auth/AuthContext'
 import { useUserProfile } from '../../auth/UserProfileContext'
@@ -72,7 +72,7 @@ export function CustomerShell({
   const userName = session?.fullName ?? ''
 
   return (
-    <>
+    <SheetContext.Provider value={compact}>
       <V2Root dark={dark} className={compact ? 'v2-shell-compact' : 'flex min-h-screen'}>
         {!compact && <CustomerRail t={t} unread={unread} userName={userName} avatarSrc={src} />}
         <div className={`flex min-w-0 flex-1 flex-col ${compact ? 'min-h-0' : ''}`}>
@@ -109,6 +109,6 @@ export function CustomerShell({
         {compact && <BottomNav t={t} unread={unread} />}
         <ChatWidget embedded />
       </V2Root>
-    </>
+    </SheetContext.Provider>
   )
 }

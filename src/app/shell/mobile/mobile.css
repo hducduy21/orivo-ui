@@ -117,7 +117,22 @@
   }
 
   /* 16px form text so iOS does not zoom on focus (epic A7). */
-  .v2.v2-shell-compact :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
+  .v2.v2-shell-compact :is(input:not([type='checkbox'], [type='radio']), select, textarea),
+  .v2.v2-sheet :is(input:not([type='checkbox'], [type='radio']), select, textarea) {
     font-size: 16px !important;
+  }
+
+  /* Dialogs become bottom sheets (customer shell only, see SheetContext). */
+  .v2.v2-overlay.v2-sheet {
+    padding: 0;
+    align-items: flex-end;
+  }
+  .v2.v2-sheet .v2-dialog {
+    max-width: none;
+    max-height: 92dvh;
+    margin: auto 0 0;
+    border-radius: 22px 22px 0 0;
+    padding: 22px 20px calc(24px + env(safe-area-inset-bottom));
+    overscroll-behavior: contain;
   }
 }

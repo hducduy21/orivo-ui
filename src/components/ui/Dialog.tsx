@@ -1,8 +1,9 @@
-import { useEffect, useRef } from 'react'
+import { useContext, useEffect, useRef } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { cx } from './cx'
 import { useV2Dark } from './v2Context'
+import { SheetContext } from './sheetContext'
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),input:not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])'
@@ -27,6 +28,7 @@ export function Dialog({
   const box = useRef<HTMLDivElement>(null)
   // The portal leaves the themed .v2 root: mirror its dark class.
   const dark = useV2Dark()
+  const sheet = useContext(SheetContext)
   useEffect(() => {
     if (!open) return
     const previous = document.activeElement as HTMLElement | null
@@ -59,7 +61,7 @@ export function Dialog({
     }
   }
   return createPortal(
-    <div className={cx('v2 v2-overlay', dark && 'v2-dark')} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
+    <div className={cx('v2 v2-overlay', dark && 'v2-dark', sheet && 'v2-sheet')} onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div
         ref={box}
         role="dialog"
