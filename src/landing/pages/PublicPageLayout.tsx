@@ -43,12 +43,13 @@ export function PublicPageLayout({
           <Link
             to="/"
             aria-label="Orivo"
+            className="lp3-brand"
             style={{ display: 'flex', alignItems: 'center', minHeight: 44 }}
           >
             <OrivoLockup dark height={28} />
           </Link>
-          <div style={{ flexGrow: 1 }} />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <div className="links" aria-hidden="true" />
+          <div className="lp3-actions" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <LangSwitch lang={lang as AppLang} setLang={setLang} dark />
             <Link to="/">
               <Button kind="ghost" size="sm" dark>
