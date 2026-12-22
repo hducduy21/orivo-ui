@@ -144,7 +144,7 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
       ) : null}
       <Link
         to={`/${area}/projects/${projectId}/change-requests/${cr.id}`}
-        className="text-[13px] font-semibold text-(--blue-600)"
+        className="text-[13px] font-semibold text-(--blue-600) compact:flex compact:min-h-11 compact:items-center"
       >
         {t('contractDocs.openCr', { code: cr.code })}
       </Link>
