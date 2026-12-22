@@ -4,6 +4,7 @@ import type { NotificationResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 import { notificationTarget } from '../../data/notificationTarget'
 import { useNotificationList } from '../../hooks/useNotificationList'
+import { useIsCompact } from '../../hooks/useIsCompact'
 import { Button, Card, EmptyState, SkeletonBlock, Tabs } from '../ui'
 import { reportMarkReadFailure } from './markReadFailure'
 import { CustomerNotificationRow } from './CustomerNotificationRow'
@@ -21,26 +22,31 @@ export function CustomerNotificationCenter({
 }) {
   const [filter, setFilter] = useState<Filter>('all')
   const navigate = useNavigate()
+  const compact = useIsCompact()
   const { items, loading, failed, refetch, markError, markRead, markAllRead } =
     useNotificationList(onChange)
 
   if (loading) {
     return (
-      <Card padded>
-        <SkeletonBlock lines={6} label={t('common.loading')} />
-      </Card>
+      <div className={compact ? 'v2-page' : undefined}>
+        <Card padded>
+          <SkeletonBlock lines={6} label={t('common.loading')} />
+        </Card>
+      </div>
     )
   }
   if (failed) {
     return (
-      <Card padded>
-        <div role="alert" className="flex flex-col items-center gap-3 p-4 text-center">
-          <span className="text-(--v2-ink2)">{t('notif.loadError')}</span>
-          <Button variant="secondary" onClick={refetch}>
-            {t('common.retry')}
-          </Button>
-        </div>
-      </Card>
+      <div className={compact ? 'v2-page' : undefined}>
+        <Card padded>
+          <div role="alert" className="flex flex-col items-center gap-3 p-4 text-center">
+            <span className="text-(--v2-ink2)">{t('notif.loadError')}</span>
+            <Button variant="secondary" onClick={refetch}>
+              {t('common.retry')}
+            </Button>
+          </div>
+        </Card>
+      </div>
     )
   }
 
@@ -54,12 +60,24 @@ export function CustomerNotificationCenter({
     if (to) navigate(to)
   }
 
+  const markAll = unreadCount > 0 && (
+    <button
+      type="button"
+      onClick={() => void markAllRead()}
+      className="inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 font-[inherit] font-semibold text-(--v2-bluetext) hover:underline"
+    >
+      {t('notif.markAllRead')}
+    </button>
+  )
+
   /** The unread group has no heading (the tab and the dot mark unread); older items sit under a heading. */
   function group(title: string | null, list: NotificationResponse[]) {
     if (list.length === 0) return null
     return (
       <Card>
-        {title && <h2 className="m-0 px-6 pt-4.5 pb-3.5 text-base font-bold">{title}</h2>}
+        {title && (
+          <h2 className="m-0 px-6 pt-4.5 pb-3.5 text-base font-bold compact:px-4">{title}</h2>
+        )}
         <ul className="m-0 list-none p-0" aria-label={title ? undefined : t('notif.f_unread')}>
           {list.map((n) => (
             <li key={n.id}>
@@ -78,7 +96,13 @@ export function CustomerNotificationCenter({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-[920px] flex-col gap-6">
+    <div className="v2-page mx-auto flex w-full max-w-[920px] flex-col gap-6 compact:gap-[18px]">
+      {compact && (
+        <div className="flex flex-wrap items-center justify-between gap-x-3">
+          <h2 className="m-0 text-[26px] font-bold tracking-tight">{t('nav.notifications')}</h2>
+          {markAll}
+        </div>
+      )}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
         <Tabs
           idPrefix="notif"
@@ -101,15 +125,7 @@ export function CustomerNotificationCenter({
             },
           ]}
         />
-        {unreadCount > 0 && (
-          <button
-            type="button"
-            onClick={() => void markAllRead()}
-            className="inline-flex min-h-11 cursor-pointer items-center border-0 bg-transparent p-0 font-[inherit] font-semibold text-(--v2-bluetext) hover:underline"
-          >
-            {t('notif.markAllRead')}
-          </button>
-        )}
+        {!compact && markAll}
       </div>
 
       {markError && (
@@ -122,8 +138,12 @@ export function CustomerNotificationCenter({
         {(filter === 'unread' ? unreadCount : items.length) === 0 ? (
           <Card padded>
             <EmptyState
-              title={t(filter === 'unread' ? 'notif.emptyUnreadTitle' : 'emptyStates.notificationsTitle')}
-              description={t(filter === 'unread' ? 'notif.emptyUnreadMsg' : 'emptyStates.notificationsMsg')}
+              title={t(
+                filter === 'unread' ? 'notif.emptyUnreadTitle' : 'emptyStates.notificationsTitle',
+              )}
+              description={t(
+                filter === 'unread' ? 'notif.emptyUnreadMsg' : 'emptyStates.notificationsMsg',
+              )}
               action={
                 filter === 'unread' ? undefined : (
                   <Link to="/app/projects/new" className="v2-btn v2-btn-primary">
@@ -134,7 +154,7 @@ export function CustomerNotificationCenter({
             />
           </Card>
         ) : (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-6 compact:gap-[18px]">
             {group(null, unreadItems)}
             {filter === 'all' && group(t('notif.groupEarlier'), readItems)}
           </div>

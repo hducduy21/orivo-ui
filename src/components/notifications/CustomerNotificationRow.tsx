@@ -34,7 +34,7 @@ export function CustomerNotificationRow({
   const { title, body } = notificationText(n, t)
   const tone = TONE_BY_KIND[n.kind] ?? TONE_BY_KIND.GENERAL
   const className =
-    'flex w-full items-start gap-4 border-0 border-t border-solid border-(--v2-line) bg-transparent px-6 py-4 text-left font-[inherit] text-(--v2-ink)' +
+    'flex w-full items-start gap-4 border-0 border-t border-solid border-(--v2-line) bg-transparent px-6 py-4 compact:gap-3 compact:px-4 compact:py-3.5 text-left font-[inherit] text-(--v2-ink)' +
     (onOpen ? ' cursor-pointer hover:bg-(--v2-bg)' : '')
 
   const content = (
@@ -52,7 +52,7 @@ export function CustomerNotificationRow({
           <span className="block text-[13px] text-(--v2-ink3)">{n.projectName}</span>
         )}
       </span>
-      <span className="shrink-0 whitespace-nowrap text-[13px] text-(--v2-ink3)">
+      <span className="shrink-0 whitespace-nowrap text-[13px] text-(--v2-ink3) compact:max-w-16 compact:text-right compact:text-xs compact:whitespace-normal">
         {relativeTime(n.createdAt, t)}
       </span>
       <span
