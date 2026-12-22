@@ -10,6 +10,7 @@ import { useIsCompact } from '../../hooks/useIsCompact'
 import type { AppLang, TFn } from '../../data/i18n'
 import { CustomerRail } from './CustomerRail'
 import { CustomerHeader } from './CustomerHeader'
+import { BottomNav } from './mobile/BottomNav'
 import { MobileTopBar } from './mobile/MobileTopBar'
 import { mobileRoute } from './mobile/mobileRoute'
 import { ShellTitleContext } from './mobile/shellTitle'
@@ -29,7 +30,7 @@ function useViewportCover(on: boolean) {
 
 /**
  * UI v2 layout of the customer app (`/app/*`). Desktop: left rail, header, content.
- * Phones (<= 820px): top bar, scrolling content. `main` keeps its place in the
+ * Phones (<= 820px): top bar, scrolling content, bottom navigation. `main` keeps its place in the
  * tree across both, so rotating the device does not remount the screen.
  */
 export function CustomerShell({
@@ -105,6 +106,7 @@ export function CustomerShell({
             <ShellTitleContext.Provider value={setPageTitle}>{children}</ShellTitleContext.Provider>
           </main>
         </div>
+        {compact && <BottomNav t={t} unread={unread} />}
         <ChatWidget embedded />
       </V2Root>
     </>
