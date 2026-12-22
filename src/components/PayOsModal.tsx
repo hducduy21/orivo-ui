@@ -24,11 +24,14 @@ export function PayOsModal({
   t,
   onClose,
   onPaid,
+  summary,
 }: {
   invoiceId: string
   t: TFn
   onClose: () => void
   onPaid: () => void
+  /** Project and description shown above the amount (phone sheet). */
+  summary?: { project: string; description: string }
 }) {
   const [data, setData] = useState<PayOsPaymentResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -188,6 +191,12 @@ export function PayOsModal({
 
         {data && !paid && !error && (
           <>
+            {summary && (
+              <div className="wrap-anywhere">
+                <div className="font-semibold text-v2-ink">{summary.project}</div>
+                <div className="text-v2-sm text-v2-ink3">{summary.description}</div>
+              </div>
+            )}
             <div className="text-v2-sm text-v2-ink2">{t('pay.payos_subtitle')}</div>
             <div className="v2-num text-v2-2xl font-bold leading-none tracking-tight text-v2-ink">
               {formatVND(data.amount)}
