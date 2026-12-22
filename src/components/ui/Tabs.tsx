@@ -1,4 +1,4 @@
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 
 export interface TabItem {
@@ -21,6 +21,17 @@ export function Tabs({
   idPrefix?: string
 }) {
   const refs = useRef<Array<HTMLButtonElement | null>>([])
+  const selectedIndex = items.findIndex((it) => it.id === value)
+  // Keep the selected tab visible when the row scrolls (phones); never scrolls the page itself.
+  useEffect(() => {
+    const tab = refs.current[selectedIndex]
+    const list = tab?.parentElement
+    if (!tab || !list || list.scrollWidth <= list.clientWidth) return
+    const box = list.getBoundingClientRect()
+    const own = tab.getBoundingClientRect()
+    if (own.left < box.left) list.scrollLeft -= box.left - own.left
+    else if (own.right > box.right) list.scrollLeft += own.right - box.right
+  }, [selectedIndex])
   const move = (to: number) => {
     const next = (to + items.length) % items.length
     onChange(items[next].id)

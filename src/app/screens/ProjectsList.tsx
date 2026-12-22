@@ -12,6 +12,7 @@ import {
 } from '../../components/ui'
 import { LoadError } from '../../components/LoadError'
 import { useAsync } from '../../hooks/useAsync'
+import { useIsCompact } from '../../hooks/useIsCompact'
 import { projectsApi } from '../../api/projects'
 import type { ProjectSummaryResponse } from '../../api/types'
 import { formatMoney } from '../../data/money'
@@ -89,9 +90,49 @@ function ProjectRow({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
   )
 }
 
+/** Phone row: the whole card opens the project. Same values as the desktop table row. */
+function ProjectCard({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
+  const cancelled = p.status === 'CANCELLED'
+  const action = nextActionOf(p.step, p.status)
+  return (
+    <li className="border-t border-v2-line first:border-t-0">
+      <Link to={`/app/projects/${p.id}`} className="block px-4 py-3.5 text-v2-ink">
+        <span className="flex items-start gap-3">
+          <span className="min-w-0 flex-1 wrap-anywhere">
+            <b className="block font-semibold">{p.name}</b>
+            <span className="block text-v2-sm text-v2-ink3">
+              {p.code}, {getTypeLabel(p.type, t)}
+            </span>
+          </span>
+          <StatusPill p={p} t={t} />
+        </span>
+        {!cancelled && (
+          <span className="mt-3 flex items-center gap-2.5">
+            <span className="flex-1">
+              <ProgressBar value={displayProgress(p)} label={`${p.name} ${displayProgress(p)}%`} />
+            </span>
+            <span className="text-v2-sm font-semibold tabular-nums">{displayProgress(p)}%</span>
+          </span>
+        )}
+        <span className="mt-2 flex flex-wrap justify-between gap-x-3 gap-y-1">
+          <span
+            className={`text-v2-sm ${action.key && action.byCustomer ? 'font-semibold text-v2-blueink' : 'text-v2-ink2'}`}
+          >
+            {action.key ? t(action.key) : '—'}
+          </span>
+          <span className="ml-auto text-v2-sm font-semibold wrap-anywhere tabular-nums">
+            {p.price != null ? formatMoney(p.price, p.currency) : t('projects.awaitingQuote')}
+          </span>
+        </span>
+      </Link>
+    </li>
+  )
+}
+
 export function ScreenProjects({ t }: { t: TFn }) {
   const { data: projects, loading, error, refetch } = useAsync(projectsApi.list)
   const [filter, setFilter] = useState<ProjectFilter>('all')
+  const compact = useIsCompact()
 
   if (loading && projects === null) return <ListSkeleton t={t} />
 
@@ -105,15 +146,15 @@ export function ScreenProjects({ t }: { t: TFn }) {
   ]
 
   return (
-    <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-6 p-4 sm:p-6">
+    <div className="v2-page mx-auto flex w-full max-w-[1280px] flex-col gap-6 p-4 sm:p-6 compact:gap-[18px]">
       <div className="flex flex-wrap items-end gap-x-6 gap-y-4">
-        <div className="min-w-[240px] flex-1">
-          <h2 className="m-0 text-v2-2xl font-bold tracking-tight text-v2-ink">
+        <div className="min-w-[240px] flex-1 compact:min-w-0">
+          <h2 className="m-0 text-v2-2xl font-bold tracking-tight text-v2-ink compact:text-[26px]">
             {t('projects.title')}
           </h2>
-          <p className="m-0 mt-1.5 text-v2-ink2">{t('projects.sub')}</p>
+          <p className="m-0 mt-1.5 text-v2-ink2 compact:hidden">{t('projects.sub')}</p>
         </div>
-        <Link to="/app/projects/new" className="v2-btn v2-btn-primary">
+        <Link to="/app/projects/new" className="v2-btn v2-btn-primary v2-hide-compact">
           {t('nav.newProject')}
         </Link>
       </div>
@@ -151,6 +192,12 @@ export function ScreenProjects({ t }: { t: TFn }) {
           ) : (
             <EmptyState title={t('common.noProjectsFound')} />
           )
+        ) : compact ? (
+          <ul aria-label={t('projects.tableLabel')} className="m-0 list-none p-0">
+            {shown.map((p) => (
+              <ProjectCard key={p.id} p={p} t={t} />
+            ))}
+          </ul>
         ) : (
           <Table>
             <TableCaption>{t('projects.tableLabel')}</TableCaption>
