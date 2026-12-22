@@ -18,17 +18,10 @@ export const TYPE_ICON: Record<ProjectType, string> = {
   BOT: 'M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2zM8 10h.01M12 10h.01M16 10h.01',
   SHEET_APP: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
   MOBILE_APP: 'M7 2h10a2 2 0 012 2v16a2 2 0 01-2 2H7a2 2 0 01-2-2V4a2 2 0 012-2zM12 18h.01',
+  BUSINESS_SITE: 'M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0',
   OTHER: 'M13 2L3 14h7l-1 8 10-12h-7l1-8z',
 }
 
-export const LEAD_TYPES: ProjectType[] = [
-  'WEBSITE',
-  'TOOLS',
-  'BOT',
-  'SHEET_APP',
-  'MOBILE_APP',
-  'OTHER',
-]
 export const LEAD_TIMELINES: ProjectTimeline[] = ['URGENT', 'ORIVO_ESTIMATE', 'LONG_TERM']
 
 type TitleText = { t: string; d: string }
@@ -179,11 +172,12 @@ const vi: HomeCopy = {
     q1Sub: 'Chưa chắc? Chọn "Thứ khác", Orivo tư vấn.',
     typeGroup: 'Loại sản phẩm',
     types: {
-      WEBSITE: { t: 'Website', d: 'Landing page, bán hàng, web app' },
-      TOOLS: { t: 'Tools', d: 'Công cụ nội bộ, admin panel' },
-      BOT: { t: 'Bot', d: 'Zalo, Telegram, nền tảng chat' },
-      SHEET_APP: { t: 'Sheet App', d: 'Google Sheets, Excel có logic' },
+      WEBSITE: { t: 'Web app', d: 'Hệ thống web, SaaS, cổng khách hàng' },
       MOBILE_APP: { t: 'Mobile App', d: 'iOS, Android, cross-platform' },
+      BUSINESS_SITE: { t: 'Website & Bán hàng', d: 'Landing page, website công ty, bán hàng online' },
+      TOOLS: { t: 'Hệ thống quản lý', d: 'CRM, ERP, POS, kho, công cụ nội bộ' },
+      BOT: { t: 'AI & Chatbot', d: 'Chatbot Zalo/Telegram, trợ lý AI, tự động hóa' },
+      SHEET_APP: { t: 'Sheet App', d: 'Google Sheets, Excel có logic' },
       OTHER: { t: 'Thứ khác', d: 'Bất kỳ sản phẩm công nghệ nào' },
     },
     haveAccount: 'Đã có tài khoản?',
@@ -374,11 +368,12 @@ const en: HomeCopy = {
     q1Sub: 'Not sure? Choose "Something else" and Orivo will advise.',
     typeGroup: 'Product type',
     types: {
-      WEBSITE: { t: 'Website', d: 'Landing page, online store, web app' },
-      TOOLS: { t: 'Tools', d: 'Internal tools, admin panel' },
-      BOT: { t: 'Bot', d: 'Zalo, Telegram, chat platforms' },
-      SHEET_APP: { t: 'Sheet App', d: 'Google Sheets, Excel with logic' },
+      WEBSITE: { t: 'Web app', d: 'Web systems, SaaS, customer portals' },
       MOBILE_APP: { t: 'Mobile App', d: 'iOS, Android, cross-platform' },
+      BUSINESS_SITE: { t: 'Website & Online store', d: 'Landing page, company website, online shop' },
+      TOOLS: { t: 'Management system', d: 'CRM, ERP, POS, inventory, internal tools' },
+      BOT: { t: 'AI & Chatbot', d: 'Zalo/Telegram chatbot, AI assistant, automation' },
+      SHEET_APP: { t: 'Sheet App', d: 'Google Sheets, Excel with logic' },
       OTHER: { t: 'Something else', d: 'Any tech product' },
     },
     haveAccount: 'Already have an account?',

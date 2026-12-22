@@ -16,6 +16,7 @@ import { cleanFeatures, fieldErrorsText, localizeProjectFieldErrors, maxLengthOf
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
 import { canAdvanceStage, canSetPrice, priceStateOf, stageFromStep, stepLabel } from '../../../data/projectStep'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
+import { projectTypeOptions } from '../../../data/projectTypes'
 import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
 import { GenerateContractAction } from '../../../components/GenerateContractAction'
@@ -47,17 +48,16 @@ type Option = { value: string; label: string }
 interface Field { key: FieldKey; kind: FieldKind; options?: Option[]; wide?: boolean; required?: boolean }
 interface Section { titleKey: string; fields: Field[] }
 
-const PROJECT_TYPES: ProjectType[] = ['WEBSITE', 'TOOLS', 'BOT', 'SHEET_APP', 'MOBILE_APP', 'OTHER']
 const STATUSES = ['ACTIVE', 'COMPLETED', 'CANCELLED']
 
-function buildSections(t: TFn): Section[] {
+function buildSections(t: TFn, savedType?: ProjectType): Section[] {
   const opts = (values: readonly string[], label: (v: string) => string): Option[] => values.map((v) => ({ value: v, label: label(v) }))
   return [
     {
       titleKey: 'sec_overview',
       fields: [
         { key: 'name', kind: 'text', required: true },
-        { key: 'type', kind: 'select', required: true, options: opts(PROJECT_TYPES, (v) => getTypeLabel(v as ProjectType, t)) },
+        { key: 'type', kind: 'select', required: true, options: opts(projectTypeOptions(savedType), (v) => getTypeLabel(v as ProjectType, t)) },
         { key: 'status', kind: 'select', required: true, options: opts(STATUSES, (v) => t(`admin.projectDetail.statuses.${v}`)) },
         { key: 'dueDate', kind: 'date' },
         { key: 'description', kind: 'textarea', wide: true },
@@ -193,7 +193,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
   const { data: project, loading, error, errorCause, refetch } = useAsync(() => projectsApi.get(id), [id])
   const { data: activity, refetch: refetchActivity } = useAsync(() => projectsApi.activity(id), [id])
 
-  const sections = buildSections(t)
+  const sections = buildSections(t, project?.type)
   const fields = sections.flatMap((s) => s.fields)
   const keys = fields.map((f) => f.key)
 

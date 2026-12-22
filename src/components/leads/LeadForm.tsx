@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import axios from 'axios'
 import { fieldErrorsOf } from '../../data/authRules'
-import type { ProjectLeadRequest, ProjectType } from '../../api/types'
+import type { ProjectLeadRequest } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 import {
   LINK_KEYS,
@@ -15,13 +15,13 @@ import { PROJECT_CURRENCIES, formatMoneyInput, type ProjectCurrency } from '../.
 import { maxLengthOf } from '../../data/projectLimits'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS } from '../../data/projectOptions'
 import { getTypeLabel } from '../../data/utils'
+import { projectTypeOptions } from '../../data/projectTypes'
 import { FeaturePicker } from '../FeaturePicker'
 import { Button, Card } from '../shared'
 import { Field, FieldError } from './LeadFields'
 import { controlProps, inputClass } from './leadControls'
 import { SpecEditor } from './SpecEditor'
 
-const TYPES: ProjectType[] = ['WEBSITE', 'TOOLS', 'BOT', 'SHEET_APP', 'MOBILE_APP', 'OTHER']
 const CONTACT_MAX: Partial<Record<LeadTextKey, number>> = {
   contactName: 255,
   contactEmail: 255,
@@ -188,7 +188,7 @@ export function LeadForm({
         {text('name', { required: true })}
         {select(
           'type',
-          TYPES.map((v) => [v, getTypeLabel(v, t)]),
+          projectTypeOptions(initial.type).map((v) => [v, getTypeLabel(v, t)]),
           true,
         )}
         {text('description', { required: requireDescription })}
