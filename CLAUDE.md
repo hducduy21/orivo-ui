@@ -21,7 +21,8 @@ Tests: Vitest + React Testing Library (jsdom). No React Query, no form library.
 src/main.tsx        createRoot + BrowserRouter
 src/App.tsx         route table, AppShell/AdminShell, theme + lang state
 src/index.css       Tailwind import, design tokens (CSS vars), dark theme, rsp-* responsive classes
-src/landing/        public marketing page
+src/landing/        public site: home/ (home v3, epic-11; copy in homeCopy.ts, styles in home.css), pages/ (/company, team)
+src/invite/         public shared-project page /project-invite (epic-10)
 src/auth/           AuthContext, UserProfileContext, ProtectedRoute/AdminRoute, session.ts
 src/api/            client.ts (axios) + auth/user/projects/invoices/notifications/admin/chat.ts, types.ts
 src/hooks/          useAsync (fetch hook), useAvatar
@@ -32,7 +33,7 @@ src/data/           i18n.ts (vi default, en), copy.ts, mock.ts, utils.ts
 New code: prefer small feature-oriented components; do not grow the large screen files further.
 
 ## Routing and auth
-- Public: `/`, `/login`, `/register`, `/auth/callback` (Google OAuth code flow). `/app/*` is wrapped by `ProtectedRoute`, `/admin/*` by `AdminRoute` (role ADMIN).
+- Public: `/`, `/company`, `/project-invite`, `/login`, `/register`, `/auth/callback` (Google OAuth code flow). `/app/*` is wrapped by `ProtectedRoute`, `/admin/*` by `AdminRoute` (role ADMIN).
 - Session `{token, refreshToken, user}` lives in `localStorage` key `orivo_session` (`src/auth/session.ts`). Role checks are client-side only; the backend is the authority.
 - `/app/payos/success|cancel` are wrapped by `ProtectedRoute` (US-15). `ProtectedRoute` passes `state.from` (location); after login `SignIn`/`GoogleCallback` go to `from` (helpers in `src/auth/postLogin.ts`, only same-app `/app|/admin` relative paths accepted, Google round trip via sessionStorage), else the zone dashboard. A `from` the role may not view (`/admin/*`, `/app/admin/*` for non-admins) also goes to the zone dashboard (`postLoginTarget`, BUG-074).
 - Client role checks (`ProtectedRoute`, `AdminRoute`, `session.role`) are UX only; the backend enforces authorization. No authorization decision may rely only on the `localStorage` role.
@@ -42,6 +43,11 @@ New code: prefer small feature-oriented components; do not grow the large screen
 - PayOS return pages (BUG-067/069, US-42): `PayOsSuccess` never trusts the redirect query for the result; it takes `orderCode` from the URL and polls `GET /api/invoices` via `hooks/usePayOsInvoiceStatus` (2.5 s, up to 60 s), matching the invoice whose `InvoiceResponse.orderCode` equals it (no local map; `data/payosOrders.ts` is written by `PayOsModal` but no longer read by the page). processing while not PAID, paid only when PAID, `unknown` when no invoice of the caller has that code, timeout fallback linking to `/app/payments`. Both pages are localized (`pay.return_*`). Sign-in inputs have sr-only labels and the email field takes focus on load (BUG-068).
 - UI v2 responsive: use the `compact:` variant (`@custom-variant` in `src/index.css`, `max-width: 820px`) for the top-bar breakpoint, never `max-[820px]:` (Tailwind v4 compiles it to `width < 820px`, BUG-100). The button colour reset in v2.css lives in `@layer base` so `text-v2-*` utilities win (BUG-104).
 - Theme (`data-theme` on `<html>`) and language are `App` state, not persisted.
+
+## Project leads and invite (epic-10)
+- Admin: `/admin/leads`, `/new`, `/:id` (`app/screens/admin/Lead*.tsx`, `components/leads/`, form state and validation in `data/leadForm.ts`, strings in `data/leadsI18n.ts`, merged into i18n as `leads`). `PUT` is a full replace: a new lead field must be added to `leadForm.ts`, `LeadData` and, if public, `invite/InviteProject.tsx`.
+- `/project-invite#{token}`: the token stays in the URL fragment and is sent only in the `X-Invite-Token` header. Never log it or put it in a query string. The route is noindex (`NOINDEX_PREFIXES`).
+- Return after login/register: `auth/returnTo.ts` (sessionStorage, 30 min, `/project-invite` only) wins over `postLogin` for every role; consumed when the invite page is reached signed in, cleared on logout.
 
 ## API client
 - Always go through `apiClient` in `src/api/client.ts` (baseURL `VITE_API_BASE_URL`); one module per resource in `src/api/`, types in `src/api/types.ts`.

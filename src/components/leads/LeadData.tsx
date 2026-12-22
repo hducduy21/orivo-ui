@@ -77,7 +77,7 @@ export function LeadData({ lead, t }: { lead: ProjectLeadDetail; t: TFn }) {
         {lead.features.length === 0 ? (
           <p className="m-0 text-[13px] text-(--app-ink3)">{t('leads.none')}</p>
         ) : (
-          <ul className="m-0 pl-5 text-[13.5px] text-(--app-ink)">
+          <ul className="m-0 list-disc pl-5 text-[13.5px] text-(--app-ink)">
             {lead.features.map((x) => (
               <li key={x}>{featureLabel(x, t)}</li>
             ))}

@@ -50,7 +50,7 @@ export function InviteProject({ project: p, t }: { project: ProjectInviteProject
       {p.features.length > 0 && (
         <div className="mt-3.5">
           <div className="text-[12px] font-semibold text-(--app-ink2)">{f('features')}</div>
-          <ul className="m-0 mt-1 pl-5 text-[14px] text-(--app-ink)">
+          <ul className="m-0 mt-1 list-disc pl-5 text-[14px] text-(--app-ink)">
             {p.features.map((x) => (
               <li key={x} className="break-words">
                 {featureLabel(x, t)}

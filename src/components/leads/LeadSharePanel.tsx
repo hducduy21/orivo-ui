@@ -146,7 +146,7 @@ export function LeadSharePanel({
         {missing.length > 0 && (
           <div role="alert" className="text-[13px] text-red-600">
             {t('leads.share.incomplete')}
-            <ul className="m-0 mt-1 pl-5">
+            <ul className="m-0 mt-1 list-disc pl-5">
               {missing.map((field) => (
                 <li key={field}>
                   <button
