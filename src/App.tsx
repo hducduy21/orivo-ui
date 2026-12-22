@@ -42,6 +42,7 @@ import { ChatWidgetProvider } from './components/ChatWidgetContext'
 import { useAsync } from './hooks/useAsync'
 import { useUnreadCount } from './hooks/useUnreadCount'
 import { userApi } from './api/user'
+import { ProjectInvitePage } from './invite/ProjectInvitePage'
 import { publicLeadsApi } from './api/leads'
 import { adminApi } from './api/admin'
 import { makeT } from './data/i18n'
@@ -303,6 +304,7 @@ export default function App() {
         <Route path="/careers" element={<Navigate to="/company#careers" replace />} />
         <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
         <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
+        <Route path="/project-invite" element={<ProjectInvitePage lang={lang} setLang={setLang} />} />
         <Route path="/auth/callback" element={<GoogleCallback />} />
         <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
         <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />

@@ -1,6 +1,7 @@
 import { apiClient, rawClient } from './client'
 import type {
   ApiResult,
+  ProjectInviteView,
   ProjectLeadDetail,
   ProjectLeadPage,
   ProjectLeadRequest,
@@ -13,6 +14,16 @@ export const publicLeadsApi = {
   /** US-107. `rawClient`: never sends a bearer token. */
   submit: (body: WebsiteLeadRequest) =>
     rawClient.post<void>('/api/public/project-leads', body).then(() => undefined),
+}
+
+export const projectInviteApi = {
+  /** The share token travels only in the `X-Invite-Token` header, never in a URL. */
+  get: (token: string) =>
+    apiClient
+      .get<ApiResult<ProjectInviteView>>('/api/public/project-invite', {
+        headers: { 'X-Invite-Token': token },
+      })
+      .then((r) => r.data),
 }
 
 export interface LeadListParams {
