@@ -1,10 +1,10 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import axios from 'axios'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { projectInviteApi } from '../api/leads'
 import { userApi } from '../api/user'
 import { useAuth } from '../auth/AuthContext'
-import { consumeReturnTo } from '../auth/returnTo'
+import { consumeReturnTo, saveReturnTo } from '../auth/returnTo'
 import { getSession } from '../auth/session'
 import { Button, Card } from '../components/shared'
 import { makeT, type AppLang, type TFn } from '../data/i18n'
@@ -93,13 +93,53 @@ function Notice({
 
 function Invite({ token, t }: { token: string; t: TFn }) {
   const navigate = useNavigate()
-  const { session } = useAuth()
+  const { session, logout } = useAuth()
+  const [sending, setSending] = useState(false)
+  const inFlight = useRef(false)
+  const [failed, setFailed] = useState(false)
+  /** A claim answer that changes what this page is. */
+  const [closed, setClosed] = useState<'claimed' | 'expired' | 'notAvailable' | null>(null)
   const { data, loading, error, errorCause, refetch } = useAsync(async () => {
     // An expired access token is refreshed first: the public endpoint would treat it as anonymous.
     if (getSession()) await userApi.profile().catch(() => {})
     return projectInviteApi.get(token)
   }, [token])
 
+  /** Leave for sign-in or register, remembering this page. */
+  function goTo(path: '/login' | '/register') {
+    saveReturnTo(`/project-invite#${token}`)
+    navigate(path)
+  }
+
+  async function activate() {
+    if (inFlight.current) return
+    inFlight.current = true
+    setSending(true)
+    setFailed(false)
+    try {
+      const result = await projectInviteApi.claim(token)
+      if (!result.success || !result.data) throw new Error(result.message)
+      navigate(`/app/projects/${result.data.projectId}`)
+      return
+    } catch (err) {
+      const status = axios.isAxiosError(err) ? err.response?.status : undefined
+      if (status === 409) setClosed('claimed')
+      else if (status === 410) setClosed('expired')
+      else if (status === 404) setClosed('notAvailable')
+      else if (status === 401) goTo('/login')
+      else setFailed(true)
+    }
+    inFlight.current = false
+    setSending(false)
+  }
+
+  async function useAnotherAccount() {
+    await logout()
+    // After `logout`, which drops any stored return address.
+    goTo('/login')
+  }
+
+  if (closed) return <Notice t={t} kind={closed} />
   if (loading) {
     return (
       <div role="status" className="p-20 text-center text-(--app-ink3)">
@@ -122,7 +162,7 @@ function Invite({ token, t }: { token: string; t: TFn }) {
       </Notice>
     )
   }
-  const login = () => navigate('/login')
+  const login = () => goTo('/login')
   if (data.state === 'CLAIMED') {
     return (
       <Notice t={t} kind="claimed">
@@ -155,7 +195,7 @@ function Invite({ token, t }: { token: string; t: TFn }) {
       {!session && (
         <div className="flex flex-col items-center gap-3">
           <div className="flex flex-wrap justify-center gap-3">
-            <Button onClick={() => navigate('/register')}>{t('leads.invite.register')}</Button>
+            <Button onClick={() => goTo('/register')}>{t('leads.invite.register')}</Button>
             <Button kind="secondary" onClick={login}>
               {t('leads.invite.login')}
             </Button>
@@ -163,6 +203,32 @@ function Invite({ token, t }: { token: string; t: TFn }) {
           <p className="m-0 text-center text-[12.5px] text-(--app-ink3)">
             {t('leads.invite.browserNote')}
           </p>
+        </div>
+      )}
+      {session && (
+        <div className="flex flex-col items-center gap-3 text-center">
+          {session.role === 'ADMIN' ? (
+            <p className="m-0 text-[13.5px] text-(--app-ink2)">{t('leads.invite.adminNote')}</p>
+          ) : (
+            <>
+              <p className="m-0 text-[13.5px] break-all text-(--app-ink2)">
+                {t('leads.invite.signedInAs', { email: session.email })}
+              </p>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Button onClick={activate} disabled={sending}>
+                  {sending ? t('leads.invite.activating') : t('leads.invite.activate')}
+                </Button>
+                <Button kind="secondary" onClick={useAnotherAccount} disabled={sending}>
+                  {t('leads.invite.otherAccount')}
+                </Button>
+              </div>
+              {failed && (
+                <div role="alert" className="text-[13px] text-red-600">
+                  {t('leads.invite.activateFailed')}
+                </div>
+              )}
+            </>
+          )}
         </div>
       )}
     </>

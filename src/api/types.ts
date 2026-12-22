@@ -44,6 +44,7 @@ export type UserRole = 'ADMIN' | 'CUSTOMER'
 export type EmailLanguage = 'vi' | 'en'
 export type NotificationType =
   | 'ADMIN_LEAD_CREATED'
+  | 'ADMIN_LEAD_CLAIMED'
   | 'PRICE_ESTIMATED'
   | 'CONTRACT_READY'
   | 'CONTRACT_SIGNED'

@@ -1,10 +1,12 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { projectInviteApi } from '../api/leads'
+import { authApi } from '../api/auth'
 import { userApi } from '../api/user'
 import type { ProjectInviteProject, ProjectInviteView } from '../api/types'
 import { AuthProvider } from '../auth/AuthContext'
+import { peekReturnTo } from '../auth/returnTo'
 import { makeT } from '../data/i18n'
 import { isNoindexPath } from '../seo/noindexRoutes'
 import { axiosError } from '../test/axiosError'
@@ -14,6 +16,7 @@ const t = makeT('en')
 afterEach(() => {
   cleanup()
   localStorage.clear()
+  sessionStorage.clear()
   vi.restoreAllMocks()
 })
 
@@ -111,5 +114,107 @@ describe('project invite page', () => {
     open()
     await screen.findByRole('button', { name: t('leads.invite.openProject') })
     expect(profile).toHaveBeenCalled()
+  })
+})
+
+function Probe() {
+  return <output data-testid="path">{useLocation().pathname}</output>
+}
+const signIn = (role: 'CUSTOMER' | 'ADMIN') => {
+  localStorage.setItem(
+    'orivo_session',
+    JSON.stringify({ token: 'a', refreshToken: 'r', userId: 'u', email: 'me@x.vn', role }),
+  )
+  vi.spyOn(userApi, 'profile').mockResolvedValue({} as never)
+}
+const openRouted = () =>
+  render(
+    <MemoryRouter initialEntries={['/project-invite#tok123']}>
+      <AuthProvider>
+        <Routes>
+          <Route
+            path="/project-invite"
+            element={<ProjectInvitePage lang="en" setLang={() => {}} />}
+          />
+          <Route path="*" element={<Probe />} />
+        </Routes>
+      </AuthProvider>
+    </MemoryRouter>,
+  )
+const path = () => screen.getByTestId('path').textContent
+const activate = async () =>
+  fireEvent.click(await screen.findByRole('button', { name: t('leads.invite.activate') }))
+
+describe('activating the project (US-105)', () => {
+  it('claims once on a double click and opens the project', async () => {
+    mockOpen()
+    signIn('CUSTOMER')
+    const claim = vi
+      .spyOn(projectInviteApi, 'claim')
+      .mockResolvedValue({ success: true, message: '', data: { projectId: 'p1', created: true } })
+    openRouted()
+    await screen.findByText(t('leads.invite.signedInAs', { email: 'me@x.vn' }))
+    expect(claim).not.toHaveBeenCalled()
+    const button = screen.getByRole('button', { name: t('leads.invite.activate') })
+    fireEvent.click(button)
+    fireEvent.click(button)
+    await waitFor(() => expect(path()).toBe('/app/projects/p1'))
+    expect(claim).toHaveBeenCalledExactlyOnceWith('tok123')
+  })
+
+  it('gives an admin a notice and no button', async () => {
+    mockOpen()
+    signIn('ADMIN')
+    openRouted()
+    await screen.findByText(t('leads.invite.adminNote'))
+    expect(screen.queryByRole('button', { name: t('leads.invite.activate') })).toBeNull()
+  })
+
+  it.each([
+    [409, 'claimed'],
+    [410, 'expired'],
+    [404, 'notAvailable'],
+  ])('shows the page state for a %i', async (status, kind) => {
+    mockOpen()
+    signIn('CUSTOMER')
+    vi.spyOn(projectInviteApi, 'claim').mockRejectedValue(axiosError(status))
+    openRouted()
+    await activate()
+    await screen.findByText(t(`leads.invite.${kind}Title`))
+  })
+
+  it('allows a retry after another error', async () => {
+    mockOpen()
+    signIn('CUSTOMER')
+    vi.spyOn(projectInviteApi, 'claim').mockRejectedValue(axiosError(500))
+    openRouted()
+    await activate()
+    await screen.findByText(t('leads.invite.activateFailed'))
+    const button = screen.getByRole<HTMLButtonElement>('button', {
+      name: t('leads.invite.activate'),
+    })
+    expect(button.disabled).toBe(false)
+  })
+
+  it.each([
+    ['register', '/register'],
+    ['login', '/login'],
+  ])('remembers the invite before "%s"', async (key, target) => {
+    mockOpen()
+    openRouted()
+    fireEvent.click(await screen.findByRole('button', { name: t(`leads.invite.${key}`) }))
+    expect(path()).toBe(target)
+    expect(peekReturnTo()).toBe('/project-invite#tok123')
+  })
+
+  it('switches account keeping the return address', async () => {
+    mockOpen()
+    signIn('CUSTOMER')
+    vi.spyOn(authApi, 'logout').mockResolvedValue({} as never)
+    openRouted()
+    fireEvent.click(await screen.findByRole('button', { name: t('leads.invite.otherAccount') }))
+    await waitFor(() => expect(path()).toBe('/login'))
+    expect(peekReturnTo()).toBe('/project-invite#tok123')
+    expect(localStorage.getItem('orivo_session')).toBeNull()
   })
 })

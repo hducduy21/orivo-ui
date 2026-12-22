@@ -1,6 +1,7 @@
 import { apiClient, rawClient } from './client'
 import type {
   ApiResult,
+  ProjectInviteClaimResponse,
   ProjectInviteView,
   ProjectLeadDetail,
   ProjectLeadPage,
@@ -21,6 +22,13 @@ export const projectInviteApi = {
   get: (token: string) =>
     apiClient
       .get<ApiResult<ProjectInviteView>>('/api/public/project-invite', {
+        headers: { 'X-Invite-Token': token },
+      })
+      .then((r) => r.data),
+  /** US-105. Repeating it as the same user returns the same project. */
+  claim: (token: string) =>
+    apiClient
+      .post<ApiResult<ProjectInviteClaimResponse>>('/api/project-invite/claim', undefined, {
         headers: { 'X-Invite-Token': token },
       })
       .then((r) => r.data),
