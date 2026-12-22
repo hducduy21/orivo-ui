@@ -108,6 +108,7 @@ const APP_I18N = {
     },
     shell: {
       mainNav: 'Main navigation',
+      back: 'Back',
       account: 'Account',
       breadcrumb: 'Breadcrumb',
       chat: 'Team chat',
@@ -1773,6 +1774,7 @@ const APP_I18N = {
     },
     shell: {
       mainNav: 'Điều hướng chính',
+      back: 'Quay lại',
       account: 'Tài khoản',
       breadcrumb: 'Đường dẫn',
       chat: 'Chat với đội ngũ',
