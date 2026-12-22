@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { projectsApi } from '../../api/projects'
@@ -137,5 +137,51 @@ describe('project detail on phones', () => {
     show(project('BUILD'))
     await screen.findByTestId('metric-value')
     expect(screen.queryByTestId('status-banner')).toBeNull()
+  })
+})
+
+describe.each([
+  ['phone', true],
+  ['desktop', false],
+])('signing CTA on %s (BUG-150)', (_name, compact) => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    if (compact) stubCompact()
+    vi.mocked(changeRequestsApi.list).mockResolvedValue(ok([]))
+    vi.mocked(projectsApi.references).mockResolvedValue(ok([]))
+  })
+  afterEach(() => {
+    cleanup()
+    vi.unstubAllGlobals()
+  })
+
+  async function press(p: ProjectDetailResponse, label: string) {
+    vi.mocked(projectsApi.get).mockResolvedValue(ok(p))
+    render(
+      <MemoryRouter initialEntries={['/app/projects/p1?tab=info']}>
+        <ChatWidgetProvider>
+          <Routes>
+            <Route path="/app/projects/:id" element={<ScreenProjectDetail t={t} />} />
+            <Route path="/app/projects/:id/contract" element={<div>sign page</div>} />
+            <Route path="/app/projects/:id/change-requests/:crId" element={<div>appendix page</div>} />
+          </Routes>
+        </ChatWidgetProvider>
+      </MemoryRouter>,
+    )
+    fireEvent.click(await screen.findByRole('button', { name: label }))
+  }
+
+  it('opens the contract signing page', async () => {
+    vi.mocked(projectsApi.contractDocuments).mockResolvedValue(ok([]))
+    await press(project('CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'), t('projectDetail.action.sign'))
+    expect(screen.getByText('sign page')).toBeTruthy()
+  })
+
+  it('opens the change request of the appendix to sign', async () => {
+    vi.mocked(projectsApi.contractDocuments).mockResolvedValue(
+      ok([{ type: 'APPENDIX', changeRequestId: 'c1', status: 'AWAITING_CUSTOMER_SIGNATURE' }]),
+    )
+    await press(project('BUILD'), t('projectDetail.action.signAppendices'))
+    expect(await screen.findByText('appendix page')).toBeTruthy()
   })
 })
