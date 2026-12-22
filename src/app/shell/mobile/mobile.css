@@ -131,12 +131,12 @@
   }
 
   /* Stage stepper: one row, only the current step shows its label (all stay readable to AT). */
-  .v2.v2-shell-compact .v2-steps {
+  .v2.v2-shell-compact :not(.v2-steps-all) > .v2-steps {
     padding: 6px 2px;
     align-items: center;
     overflow: hidden;
   }
-  .v2.v2-shell-compact .v2-steps > li {
+  .v2.v2-shell-compact :not(.v2-steps-all) > .v2-steps > li {
     flex: 1 1 auto;
     flex-direction: row;
     gap: 8px;
@@ -145,10 +145,10 @@
     white-space: nowrap;
     text-align: left;
   }
-  .v2.v2-shell-compact .v2-steps > li:last-child {
+  .v2.v2-shell-compact :not(.v2-steps-all) > .v2-steps > li:last-child {
     flex: none;
   }
-  .v2.v2-shell-compact .v2-steps > li:not(.v2-step-current) > span:nth-child(2) {
+  .v2.v2-shell-compact :not(.v2-steps-all) > .v2-steps > li:not(.v2-step-current) > span:nth-child(2) {
     position: absolute;
     width: 1px;
     height: 1px;
@@ -156,7 +156,7 @@
     clip-path: inset(50%);
     white-space: nowrap;
   }
-  .v2.v2-shell-compact .v2-steps .v2-step-line {
+  .v2.v2-shell-compact :not(.v2-steps-all) > .v2-steps .v2-step-line {
     position: static;
     flex: 1;
     width: auto;

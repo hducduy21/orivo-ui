@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import axios from 'axios'
 import { useNavigate } from 'react-router-dom'
+import { useIsCompact } from '../../hooks/useIsCompact'
 import { Ico } from '../../components/shared'
 import { Button, Card, Dialog, Pill, Stepper } from '../../components/ui'
 import { FeaturePicker } from '../../components/FeaturePicker'
@@ -93,6 +94,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [error, setError] = useState('')
   /** Localized server `fieldErrors` by field key, shown under their input (BUG-062). */
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
+  const compact = useIsCompact()
 
   const ALLOWED_TYPES = ['image/png', 'image/jpeg', 'application/pdf']
   const MAX_FILE_SIZE = 20 * 1024 * 1024
@@ -350,15 +352,17 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const sectionTitle = 'text-[18px] font-bold tracking-tight text-(--v2-ink)'
 
   return (
-    <div className="v2-newproject mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 py-6 sm:px-8">
-      <div className="flex flex-col gap-3">
-        <button type="button" onClick={leave} className="inline-flex min-h-[44px] items-center self-start text-[13px] font-semibold text-(--v2-bluetext) hover:underline">
+    <div className="v2-newproject v2-page mx-auto flex w-full max-w-[760px] flex-col gap-6 px-4 py-6 sm:px-8 compact:gap-[18px]">
+      <div className={compact ? 'sr-only' : 'flex flex-col gap-3'}>
+        {!compact && <button type="button" onClick={leave} className="inline-flex min-h-[44px] items-center self-start text-[13px] font-semibold text-(--v2-bluetext) hover:underline">
           {t('common.backToProjects')}
-        </button>
+        </button>}
         <h2 className="m-0 text-[28px] font-bold leading-tight tracking-tight text-(--v2-ink)">{t('newp_extra.heading')}</h2>
       </div>
 
-      <Stepper steps={steps} current={step} label={t('newProject.stepperLabel')} />
+      <div className="v2-steps-all">
+        <Stepper steps={steps} current={step} label={t('newProject.stepperLabel')} />
+      </div>
 
       <Card padded className="flex flex-col gap-6">
         {/* Step 0: Entity */}
@@ -588,7 +592,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                           <span className="min-w-0 flex-1 truncate text-[13px] text-(--v2-ink)">{file.name}</span>
                           <span className="flex-none text-[12px] text-(--v2-ink3)">{formatSize(file.size)}</span>
                           <button type="button" aria-label={`× ${file.name}`} onClick={(e) => { e.stopPropagation(); removeFile(idx) }}
-                            className="flex-none px-1 text-[18px] leading-none text-(--v2-ink3) hover:text-(--v2-ink)">×</button>
+                            className="flex-none px-1 text-[18px] leading-none text-(--v2-ink3) hover:text-(--v2-ink) compact:size-11">×</button>
                         </div>
                       ))}
                     </div>
@@ -689,7 +693,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       </Card>
 
       <Dialog open={confirmLeave} onClose={() => setConfirmLeave(false)} title={t('newProject.cancelTitle')} labelledBy="newp-leave-title">
-        <div className="flex flex-col gap-4 p-6">
+        <div className="flex flex-col gap-4 p-6 compact:p-0">
           <h2 id="newp-leave-title" className="m-0 text-[18px] font-bold text-(--v2-ink)">{t('newProject.cancelTitle')}</h2>
           <p className="m-0 text-[14px] leading-relaxed text-(--v2-ink2)">{t('newProject.cancelBody')}</p>
           <div className="flex justify-end gap-2.5">
