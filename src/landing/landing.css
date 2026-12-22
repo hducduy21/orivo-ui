@@ -1,9 +1,9 @@
-/* Landing page (UI v2). Everything is scoped under .lp3. */
+/* Shared public pages (home, company): nav, footer, company content. Scoped under .lp3. */
 .lp3 {
   background: #05070f;
   color: #f3f4f6;
   font-family: var(--font-sans);
-  overflow-x: hidden;
+  overflow-x: clip;
   line-height: 1.5;
 }
 .lp3 * {
@@ -37,38 +37,11 @@
 .lp3 .muted {
   color: #9ca3af;
 }
-.lp3 .sec-h {
-  font-size: 56px;
-  line-height: 1.05;
-  font-weight: 800;
-  letter-spacing: -0.04em;
-}
-.lp3 .row-head {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: flex-end;
-  gap: 24px;
-  margin-bottom: 48px;
-}
-.lp3 .row-head p {
-  margin: 0;
-  flex: 1 1 380px;
-  font-size: 17px;
-  line-height: 1.5;
-}
 .lp3 .glass {
   border-radius: 22px;
   padding: 26px;
   background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0.015));
   border: 1px solid rgba(255, 255, 255, 0.1);
-}
-.lp3 .light {
-  background: #f4f6fb;
-  color: #111827;
-}
-.lp3 .light a {
-  color: #0a4acc;
 }
 /* nav */
 .lp3-nav {
@@ -124,150 +97,6 @@
   background: #5c82ff;
   box-shadow: 0 0 10px #2e5cff;
 }
-.phone {
-  transform: rotateX(12deg) rotateY(-24deg) rotateZ(3deg);
-}
-.mcard {
-  transform: rotateX(14deg) rotateY(-24deg);
-}
-.ring {
-  transform: rotateX(72deg);
-}
-.ic {
-  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
-  transform: rotateX(-24deg) rotateY(-36deg);
-}
-.tilt:hover .ic {
-  transform: rotateX(-24deg) rotateY(-216deg);
-}
-.tilt {
-  transition:
-    transform 0.4s,
-    box-shadow 0.4s;
-}
-.tilt:hover {
-  transform: perspective(900px) rotateX(6deg) rotateY(-8deg) translateZ(30px);
-  box-shadow: 0 30px 70px rgba(11, 95, 255, 0.28);
-}
-.hero-visual {
-  flex: 1 1 520px;
-  min-width: 0;
-  height: 660px;
-  position: relative;
-  perspective: 1400px;
-}
-@keyframes lp-spin {
-  to {
-    transform: rotateY(360deg);
-  }
-}
-@keyframes lp-float {
-  50% {
-    transform: translateY(-16px);
-  }
-}
-@keyframes lp-cue {
-  50% {
-    transform: translateY(8px);
-    opacity: 0.4;
-  }
-}
-@keyframes lp-turn {
-  from {
-    transform: rotateX(16deg) rotateY(-32deg) rotateZ(4deg);
-  }
-  to {
-    transform: rotateX(4deg) rotateY(30deg) rotateZ(-3deg) translateY(90px) scale(0.9);
-  }
-}
-@keyframes lp-mcard {
-  from {
-    transform: rotateX(14deg) rotateY(0);
-  }
-  to {
-    transform: rotateX(14deg) rotateY(360deg);
-  }
-}
-@keyframes lp-ring {
-  to {
-    transform: rotateX(72deg) rotateZ(360deg);
-  }
-}
-@keyframes lp-marquee {
-  to {
-    transform: translateX(-50%);
-  }
-}
-@keyframes lp-rise {
-  from {
-    opacity: 0;
-    transform: perspective(1100px) rotateX(32deg) translateY(90px) scale(0.94);
-  }
-}
-@keyframes lp-flip {
-  from {
-    opacity: 0;
-    transform: perspective(1000px) rotateY(75deg) translateZ(-140px);
-  }
-}
-@keyframes lp-flat {
-  from {
-    opacity: 0.15;
-    transform: perspective(1400px) rotateX(52deg) translateY(180px) scale(0.86);
-  }
-}
-.lp3 .globe-in {
-  animation: lp-spin 36s linear infinite;
-}
-.lp3 .bob {
-  animation: lp-float 6s ease-in-out infinite;
-}
-.lp3 .marq {
-  animation: lp-marquee 40s linear infinite;
-}
-.lp3 .ring {
-  animation: lp-ring 26s linear infinite;
-}
-.lp3 .cue {
-  animation: lp-cue 1.8s ease-in-out infinite;
-}
-.lp3 .mcard {
-  animation: lp-mcard 14s linear infinite;
-}
-@supports (animation-timeline: view()) {
-  .lp3 .phone {
-    animation: lp-turn linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 900px;
-  }
-  .lp3 .rv {
-    animation: lp-rise linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 30%;
-  }
-  .lp3 .fl {
-    animation: lp-flip linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 35%;
-  }
-  .lp3 .wall {
-    animation: lp-flat linear both;
-    animation-timeline: view();
-    animation-range: entry 0% cover 45%;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .lp3 * {
-    animation: none !important;
-    transition: none !important;
-  }
-}
-/* why us grid */
-.lp3-why-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-}
 /* footer */
 .lp3-ft {
   padding: 56px 24px 40px;
@@ -317,19 +146,6 @@
   }
   .lp3-nav .lp3-actions button {
     white-space: nowrap;
-  }
-  .lp3 .hero-visual {
-    height: 520px;
-    transform: scale(0.8);
-  }
-  .lp3 .sec-h {
-    font-size: clamp(30px, 8vw, 44px);
-  }
-  .lp3 .big-h {
-    font-size: clamp(40px, 11vw, 64px) !important;
-  }
-  .lp3-why-grid {
-    grid-template-columns: minmax(0, 1fr);
   }
   .lp3-ft {
     padding: 40px 20px 28px;

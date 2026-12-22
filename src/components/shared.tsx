@@ -200,27 +200,6 @@ export function OrivoLockup({ dark = false, height = 28 }: { dark?: boolean; hei
   return <img src={src} alt="Orivo" height={height} className="block w-auto" style={{ height }} />
 }
 
-// ── Tech Logo placeholders ─────────────────────────────────────────────────
-
-export function TechLogo({ name, mono = false }: { name: string; mono?: boolean }) {
-  const c = mono ? 'currentColor' : '#0B5FFF'
-  const glyphs: Record<string, ReactNode> = {
-    'Next.js': <svg width="20" height="20" viewBox="0 0 20 20"><circle cx="10" cy="10" r="9" fill="none" stroke={c} strokeWidth="1.5" /><path d="M6 5v10M6 5l8 10" stroke={c} strokeWidth="1.5" /></svg>,
-    'React': <svg width="22" height="20" viewBox="0 0 22 20"><circle cx="11" cy="10" r="2" fill={c} /><ellipse cx="11" cy="10" rx="9" ry="3.5" fill="none" stroke={c} strokeWidth="1" /><ellipse cx="11" cy="10" rx="9" ry="3.5" fill="none" stroke={c} strokeWidth="1" transform="rotate(60 11 10)" /><ellipse cx="11" cy="10" rx="9" ry="3.5" fill="none" stroke={c} strokeWidth="1" transform="rotate(120 11 10)" /></svg>,
-    'Vercel': <svg width="20" height="18" viewBox="0 0 20 18"><path d="M10 2l9 14H1z" fill={c} /></svg>,
-    'Tailwind': <svg width="22" height="14" viewBox="0 0 22 14"><path d="M6 0c-3 0-5 1.5-6 4.5 1.5-2 3.2-2.7 5-2.3 1 .3 1.8 1 2.6 1.9C9 5.6 10.5 7 13 7c3 0 5-1.5 6-4.5-1.5 2-3.2 2.7-5 2.3-1-.3-1.8-1-2.6-1.9C10 1.4 8.5 0 6 0zM-1 7c0 0 2-1.5 5-1.5 2.5 0 4 1.4 5.4 2.9.8.9 1.6 1.6 2.6 1.9 1.8.4 3.5-.3 5-2.3-1 3-3 4.5-6 4.5-2.5 0-4-1.4-5.4-2.9-.8-.9-1.6-1.6-2.6-1.9-1.8-.4-3.5.3-5 2.3" fill={c} transform="translate(2 0)" /></svg>,
-    'Supabase': <svg width="20" height="22" viewBox="0 0 20 22"><path d="M11 1v9h8z" fill={c} opacity=".6" /><path d="M9 21v-9H1z" fill={c} /></svg>,
-    'Stripe': <svg width="22" height="14" viewBox="0 0 22 14"><path d="M9 9c0 1.5 1.3 2.5 3 2.5s3-1 3-2.5-1.3-2-3-2.5C9.5 6 8 5 8 3.5S9.5 1 11 1c2 0 3 1 3 2" fill="none" stroke={c} strokeWidth="1.8" strokeLinecap="round" /></svg>,
-    'Postgres': <svg width="20" height="20" viewBox="0 0 20 20"><ellipse cx="10" cy="10" rx="9" ry="6" fill="none" stroke={c} strokeWidth="1.5" /><ellipse cx="10" cy="10" rx="9" ry="3" fill="none" stroke={c} strokeWidth="1" /></svg>,
-  }
-  return (
-    <div style={{ display: 'inline-flex', alignItems: 'center', gap: 8, opacity: .85, color: mono ? 'inherit' : 'var(--ink-700)' }}>
-      {glyphs[name]}
-      <span style={{ fontWeight: 600, fontSize: 15, letterSpacing: '-0.01em' }}>{name}</span>
-    </div>
-  )
-}
-
 // ── Pill ────────────────────────────────────────────────────────────────────
 
 export function Pill({ children, dark = false, dot = false, style }: { children: ReactNode; dark?: boolean; dot?: boolean; style?: CSSProperties }) {

@@ -72,6 +72,16 @@ export function HomeHeader({
         <div id="hm-menu" className="hm-menu">
           {links}
           {account}
+          <button
+            type="button"
+            className="hm-cta"
+            onClick={() => {
+              setOpen(false)
+              onStart()
+            }}
+          >
+            {c.start}
+          </button>
         </div>
       )}
     </header>

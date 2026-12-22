@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Routes, Route, Navigate, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
-import { LandingPage } from './landing/LandingPage'
+import { HomePage } from './landing/home/HomePage'
 import { ScreenSignIn } from './app/screens/SignIn'
 import { ScreenDashboard } from './app/screens/Dashboard'
 import { ScreenProjects, ScreenProjectDetail } from './app/screens/Projects'
@@ -87,10 +87,14 @@ function deriveAdminRoute(pathname: string): AdminRouteKey {
   return 'dashboard'
 }
 
+// US-107 replaces this with the lead call; until then the card must not report success.
+const submitLeadUnavailable = () => Promise.reject(new Error('lead submission not available'))
+
 function LandingRoute({ lang, setLang }: { lang: Lang; setLang: (l: AppLang) => void }) {
-  const navigate = useNavigate()
+  const { session } = useAuth()
   usePageMeta({ ...LANDING_META[lang], path: '/', lang })
-  return <LandingPage lang={lang} setLang={setLang} onOpenApp={() => navigate('/login')} />
+  const dashboardPath = session ? (session.role === 'ADMIN' ? '/admin/dashboard' : '/app/dashboard') : undefined
+  return <HomePage lang={lang} setLang={setLang} dashboardPath={dashboardPath} onSubmitLead={submitLeadUnavailable} />
 }
 
 function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {

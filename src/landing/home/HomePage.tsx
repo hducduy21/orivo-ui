@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { AppLang } from '../../data/i18n'
 import type { Lang } from '../../data/copy'
 import { HOME_COPY } from './homeCopy'
@@ -6,6 +7,9 @@ import { HomeHeader } from './HomeHeader'
 import { Hero } from './Hero'
 import { PortalSection } from './PortalSection'
 import { ProcessSection } from './ProcessSection'
+import { WhySection } from './WhySection'
+import { FinalCta } from './FinalCta'
+import { LandingFooter } from '../LandingFooter'
 import { focusStarter } from './focusStarter'
 import '../landing.css'
 import './home.css'
@@ -27,6 +31,13 @@ export function HomePage({
   onStartInApp,
 }: HomePageProps) {
   const c = HOME_COPY[lang]
+  const start = onStartInApp ?? focusStarter
+
+  // Links such as `/#quy-trinh` from other pages: the section only exists after render.
+  useEffect(() => {
+    const id = window.location.hash.slice(1)
+    if (id) document.getElementById(id)?.scrollIntoView?.()
+  }, [])
   return (
     <div className="lp3 hm">
       <HomeHeader
@@ -34,13 +45,16 @@ export function HomePage({
         lang={lang}
         setLang={setLang}
         dashboardPath={dashboardPath}
-        onStart={onStartInApp ?? focusStarter}
+        onStart={start}
       />
       <main>
         <Hero c={c} onSubmit={onSubmitLead} onRedirect={onStartInApp} />
         <PortalSection c={c.portal} />
         <ProcessSection c={c.process} />
+        <WhySection c={c.why} />
+        <FinalCta c={c.final} onStart={start} />
       </main>
+      <LandingFooter lang={lang} onLanding />
     </div>
   )
 }
