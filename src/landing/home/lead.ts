@@ -1,4 +1,4 @@
-import type { ProjectTimeline, ProjectType } from '../../api/types'
+import type { CustomerCountry, ProjectTimeline, ProjectType } from '../../api/types'
 import { isValidAccountPhone, isValidEmail } from '../../data/authRules'
 
 /** What the starter card hands to `onSubmit` (SD-epic-11 design §2). */
@@ -8,6 +8,8 @@ export interface LeadSubmission {
   timeline: ProjectTimeline
   email: string
   phone: string
+  /** US-127: the server derives the lead currency from it. */
+  country: CustomerCountry
   /** Honeypot: real visitors leave it empty (US-107). */
   referralNote: string
 }

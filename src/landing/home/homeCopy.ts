@@ -1,5 +1,5 @@
 import type { Lang } from '../../data/copy'
-import type { ProjectTimeline, ProjectType } from '../../api/types'
+import type { CustomerCountry, ProjectTimeline, ProjectType } from '../../api/types'
 
 const ICON = {
   doc: 'M14 3H6a2 2 0 00-2 2v14a2 2 0 002 2h12a2 2 0 002-2V9zM14 3v6h6M8 17c2-3 3 1 5-2s2 1 3 0',
@@ -58,6 +58,8 @@ export interface StarterCopy {
   emailPlaceholder: string
   phone: string
   phonePlaceholder: string
+  country: string
+  countries: Record<CustomerCountry, string>
   submit: string
   sending: string
   noCommit: string
@@ -206,6 +208,8 @@ const vi: HomeCopy = {
     emailPlaceholder: 'ban@congty.vn',
     phone: 'Số điện thoại',
     phonePlaceholder: '09xx xxx xxx',
+    country: 'Quốc gia',
+    countries: { VIETNAM: 'Việt Nam', GLOBAL: 'Quốc tế' },
     submit: 'Gửi dự án →',
     sending: 'Đang gửi…',
     noCommit: 'Không cam kết cho đến khi ký hợp đồng.',
@@ -401,6 +405,8 @@ const en: HomeCopy = {
     emailPlaceholder: 'you@company.com',
     phone: 'Phone number',
     phonePlaceholder: '09xx xxx xxx',
+    country: 'Country',
+    countries: { VIETNAM: 'Vietnamese', GLOBAL: 'Global' },
     submit: 'Send project →',
     sending: 'Sending…',
     noCommit: 'No commitment until you sign a contract.',

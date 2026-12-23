@@ -12,7 +12,10 @@ import type { TFn } from '../../data/i18n'
 import { BUDGET_MAX, cleanFeatures, isBudgetOutOfRange, localizeProjectFieldErrors, maxLengthOf, projectFieldErrors, stepOfField } from '../../data/projectLimits'
 import { isEntityPositionTooLong } from '../../data/entityPosition'
 import { isValidPhone } from '../../data/utils'
-import { PROJECT_CURRENCIES, amountToInput, formatMoneyInput, invalidAmountKey, parseMoneyInput, type ProjectCurrency } from '../../data/money'
+import { PROJECT_CURRENCIES, formatMoneyInput, invalidAmountKey, parseMoneyInput, switchInputCurrency, type ProjectCurrency } from '../../data/money'
+import { currencyForCountry } from '../../data/country'
+import { useUserProfile } from '../../auth/UserProfileContext'
+import { getSession } from '../../auth/session'
 import { currencyErrorText } from '../../data/currencyErrors'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
 import { isValidEmail } from '../../data/authRules'
@@ -73,7 +76,10 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [timeline, setTimeline] = useState<TimelineKey | ''>('')
   const [type, setType] = useState<ProjectType | ''>('')
   const [budget, setBudget] = useState('')
-  const [currency, setCurrency] = useState<ProjectCurrency>('VND')
+  // US-127: the country default until the customer picks a currency.
+  const [currencyChoice, setCurrency] = useState<ProjectCurrency | null>(null)
+  const { profile } = useUserProfile()
+  const currency = currencyChoice ?? currencyForCountry(profile?.country ?? getSession()?.country)
   const [showDetails, setShowDetails] = useState(false)
 
   // Step 2 — detailed (skippable)
@@ -230,14 +236,6 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       setStep((s) => (s - 1) as Step)
       scrollToTop()
     }
-  }
-
-  /** VND has no decimals, so those of a valid amount are dropped when switching to it. */
-  function budgetIn(next: ProjectCurrency): string {
-    const amount = parseMoneyInput(budget, currency)
-    if (next === 'VND' && amount !== undefined && !Number.isNaN(amount))
-      return amountToInput(Math.trunc(amount))
-    return formatMoneyInput(budget, next)
   }
 
   async function handleSubmit() {
@@ -535,7 +533,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                     clear('budgetCurrency')
                     const next = e.target.value as ProjectCurrency
                     setCurrency(next)
-                    setBudget(budgetIn(next))
+                    setBudget(switchInputCurrency(budget, currency, next))
                   }}>
                   {PROJECT_CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
                 </select>

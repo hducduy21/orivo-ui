@@ -135,6 +135,17 @@ export function formatMoneyInput(
   return /^\d*$/.test(inserted) && pattern.test(ungrouped) ? group(ungrouped) : text
 }
 
+/**
+ * The input text after the currency changes (no conversion). VND has no decimals, so those of a
+ * valid amount are dropped when switching to it.
+ */
+export function switchInputCurrency(text: string, from: string, to: string): string {
+  const amount = parseMoneyInput(text, from)
+  if (to === 'VND' && amount !== undefined && !Number.isNaN(amount))
+    return amountToInput(Math.trunc(amount))
+  return formatMoneyInput(text, to)
+}
+
 /** `undefined` for an empty input, NaN for text that is not an amount in this currency. */
 export function parseMoneyInput(
   value: string,

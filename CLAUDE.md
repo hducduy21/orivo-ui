@@ -32,6 +32,9 @@ src/data/           i18n.ts (vi default, en), copy.ts, mock.ts, utils.ts
 ```
 New code: prefer small feature-oriented components; do not grow the large screen files further.
 
+## Customer country (epic-14, US-126/127)
+`CustomerCountry` = `VIETNAM` | `GLOBAL`; helpers in `src/data/country.ts` (default currency, preselection from UI language). It lives in the session (`AuthContext.updateCountry` after a Settings change) and drives the default UI language when the visitor chose none. A GLOBAL invite hint (`src/data/inviteCountry.ts`, tab only) defaults invite/sign-in/register to English and Global. `register`/Google send `language` only for an explicit stored choice. A currency the user picked (or a stored lead currency) is never changed by a country change; `PUT /api/admin/leads` must always send `budgetCurrency`.
+
 ## Routing and auth
 - Public: `/`, `/company`, `/project-invite`, `/login`, `/register`, `/auth/callback` (Google OAuth code flow). `/app/*` is wrapped by `ProtectedRoute`, `/admin/*` by `AdminRoute` (role ADMIN).
 - Session `{token, refreshToken, user}` lives in `localStorage` key `orivo_session` (`src/auth/session.ts`). Role checks are client-side only; the backend is the authority.

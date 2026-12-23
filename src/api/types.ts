@@ -96,6 +96,7 @@ export interface UserProfileResponse {
   companyName: string | null
   displayTitle: string | null
   role: UserRole
+  country?: CustomerCountry
   avatarHue: number
   /** Null when the user has no avatar: do not request GET /api/users/{id}/avatar (BUG-049). */
   avatarUrl: string | null
@@ -139,6 +140,8 @@ export interface ProjectSummaryResponse {
   dueDate: string | null
   leadName: string | null
   customerName: string
+  /** US-127: owner's country when the project was created. */
+  country?: CustomerCountry
   createdAt: string
 }
 
@@ -494,6 +497,7 @@ export interface UpdateProfileRequest {
   phone?: string
   companyName?: string
   displayTitle?: string
+  country?: CustomerCountry
 }
 
 export interface AdminActivityEntry {
@@ -543,6 +547,7 @@ export interface ClientSummaryResponse {
   fullName: string
   email: string
   companyName: string | null
+  country?: CustomerCountry
   avatarHue: number
   createdAt: string
   projectCount: number
@@ -727,6 +732,7 @@ export interface WebsiteLeadRequest {
   timeline?: ProjectTimeline | null
   email: string
   phone: string
+  country?: CustomerCountry
   referralNote?: string | null
 }
 
@@ -745,6 +751,7 @@ export interface ProjectLeadRequest {
   type: ProjectType
   description?: string | null
   timeline?: ProjectTimeline | null
+  country?: CustomerCountry
   budget?: number | null
   budgetCurrency?: ProjectCurrency | null
   currentWebsiteUrl?: string | null
@@ -810,6 +817,7 @@ export interface ProjectLeadSummary {
   linkState: ProjectLeadLinkState
   projectId?: string | null
   createdAt: string
+  country?: CustomerCountry
 }
 
 export interface ProjectLeadPage {
@@ -827,6 +835,7 @@ export interface ProjectInviteProject {
   timeline?: ProjectTimeline | null
   budget?: number | null
   budgetCurrency: ProjectCurrency
+  country?: CustomerCountry
   features: string[]
   featureSpecs: FeatureSpec[]
   nonFunctional: NonFunctionalRequirement[]

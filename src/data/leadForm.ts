@@ -1,4 +1,10 @@
-import type { ProjectLeadDetail, ProjectLeadRequest, ProjectType, ProjectLinks } from '../api/types'
+import type {
+  CustomerCountry,
+  ProjectLeadDetail,
+  ProjectLeadRequest,
+  ProjectType,
+  ProjectLinks,
+} from '../api/types'
 import { isValidAccountPhone, isValidEmail } from './authRules'
 import { amountToInput, invalidAmountKey, parseMoneyInput, type ProjectCurrency } from './money'
 import { BUDGET_MAX, cleanFeatures, isBudgetOutOfRange } from './projectLimits'
@@ -43,6 +49,9 @@ export type LeadFormState = Record<LeadTextKey, string> & {
   nda: boolean
   budget: string
   budgetCurrency: ProjectCurrency
+  country: CustomerCountry
+  /** A currency the admin chose (or a stored one) is never changed by the country (US-127). */
+  currencyTouched: boolean
   features: string[]
   featureSpecs: SpecDraft[]
   nonFunctional: SpecDraft[]
@@ -59,6 +68,8 @@ export function emptyLeadForm(): LeadFormState {
     nda: false,
     budget: '',
     budgetCurrency: 'VND',
+    country: 'VIETNAM',
+    currencyTouched: false,
     features: [],
     featureSpecs: [],
     nonFunctional: [],
@@ -76,6 +87,8 @@ export function leadToForm(lead: ProjectLeadDetail): LeadFormState {
   form.nda = lead.nda
   form.budget = lead.budget == null ? '' : amountToInput(lead.budget)
   form.budgetCurrency = lead.budgetCurrency
+  form.country = lead.country ?? 'VIETNAM'
+  form.currencyTouched = true
   form.features = lead.features
   form.featureSpecs = toDrafts('featureSpecs', lead.featureSpecs)
   form.nonFunctional = toDrafts('nonFunctional', lead.nonFunctional)
@@ -99,6 +112,7 @@ export function formToRequest(form: LeadFormState): ProjectLeadRequest {
     timeline: form.timeline || null,
     budget: budget === undefined || Number.isNaN(budget) ? null : budget,
     budgetCurrency: form.budgetCurrency,
+    country: form.country,
     contractType: form.contractType || null,
     nda: form.nda,
     features: cleanFeatures(form.features),
@@ -164,6 +178,10 @@ export function localizeLeadErrors(
     else if (key === 'contactPhone' || key === 'entityPhone') message = 'phone'
     else if (key === 'entityEmail') message = 'email'
     else if (['name', 'type', 'description', 'entityAddress'].includes(key)) message = key
+    else if (key === 'country') {
+      out[key] = t('projectErrors.field.country')
+      continue
+    }
     out[key] = t(`leads.errors.${message}`)
   }
   return out

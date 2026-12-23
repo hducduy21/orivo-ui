@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Routes, Route, Navigate, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { HomePage } from './landing/home/HomePage'
 import { ScreenSignIn } from './app/screens/SignIn'
@@ -43,6 +43,7 @@ import { ChatWidgetProvider } from './components/ChatWidgetContext'
 import { useAsync } from './hooks/useAsync'
 import { useUnreadCount } from './hooks/useUnreadCount'
 import { useUiLanguage } from './hooks/useUiLanguage'
+import { INVITE_FLOW_PATHS, readInviteGlobal, storeInviteGlobal } from './data/inviteCountry'
 import { userApi } from './api/user'
 import { ProjectInvitePage } from './invite/ProjectInvitePage'
 import { publicLeadsApi } from './api/leads'
@@ -51,6 +52,7 @@ import { makeT } from './data/i18n'
 import { CompanyPage } from './landing/pages/CompanyPage'
 import type { AppLang } from './data/i18n'
 import type { Lang } from './data/copy'
+import type { CustomerCountry } from './api/types'
 
 type RouteKey = 'dashboard' | 'projects' | 'project-detail' | 'contract' | 'cr-new' | 'cr-detail' | 'new' | 'payments' | 'notifications' | 'settings'
 
@@ -127,7 +129,7 @@ function takeSessionNotice(): string | null {
   }
 }
 
-function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
+function LoginRoute({ lang, setLang, globalInvite }: { lang: AppLang; setLang: (l: AppLang) => void; globalInvite: boolean }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { session } = useAuth()
@@ -142,15 +144,15 @@ function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) =>
   const notice = takeSessionNotice()
   const sessionExpired = notice === '1'
   const accountNotice = notice === 'ACCOUNT_BANNED' || notice === 'ACCOUNT_DISABLED' ? notice : undefined
-  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(returnTo ?? postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} />
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(returnTo ?? postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} globalInvite={globalInvite} />
 }
 
-function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
+function RegisterRoute({ lang, setLang, globalInvite }: { lang: AppLang; setLang: (l: AppLang) => void; globalInvite: boolean }) {
   const navigate = useNavigate()
   const { session } = useAuth()
   const returnTo = peekReturnTo()
   if (session) return <Navigate to={returnTo ?? '/app'} replace />
-  return <ScreenRegister t={makeT(lang)} lang={lang} setLang={setLang} onRegister={() => navigate(returnTo ?? '/app')} />
+  return <ScreenRegister t={makeT(lang)} lang={lang} setLang={setLang} globalInvite={globalInvite} onRegister={() => navigate(returnTo ?? '/app')} />
 }
 
 function AppShell({ dark, setDark, lang, setLang }: {
@@ -304,7 +306,15 @@ function AdminShell({ dark, setDark, lang, setLang }: {
 function AppRoutes() {
   const [dark, setDark] = useState(false)
   const { session } = useAuth()
-  const [lang, setLang] = useUiLanguage(session?.country)
+  const { pathname } = useLocation()
+  // US-127: the invite of a GLOBAL lead defaults the pages around it to English and "Global".
+  const [inviteGlobal, setInviteGlobal] = useState(readInviteGlobal)
+  const onLeadCountry = useCallback((country: CustomerCountry) => {
+    storeInviteGlobal(country === 'GLOBAL')
+    setInviteGlobal(country === 'GLOBAL')
+  }, [])
+  const globalInvite = inviteGlobal && INVITE_FLOW_PATHS.includes(pathname)
+  const [lang, setLang] = useUiLanguage(session?.country ?? (globalInvite ? 'GLOBAL' : undefined))
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
@@ -319,9 +329,9 @@ function AppRoutes() {
         <Route path="/about" element={<Navigate to="/company#about" replace />} />
         <Route path="/team" element={<Navigate to="/company#team" replace />} />
         <Route path="/careers" element={<Navigate to="/company#careers" replace />} />
-        <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
-        <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
-        <Route path="/project-invite" element={<ProjectInvitePage lang={lang} setLang={setLang} />} />
+        <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} globalInvite={globalInvite} />} />
+        <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} globalInvite={globalInvite} />} />
+        <Route path="/project-invite" element={<ProjectInvitePage lang={lang} setLang={setLang} onLeadCountry={onLeadCountry} />} />
         <Route path="/auth/callback" element={<GoogleCallback />} />
         <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
         <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />

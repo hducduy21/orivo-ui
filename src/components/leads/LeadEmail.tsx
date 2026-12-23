@@ -23,7 +23,9 @@ export function LeadEmail({
   onConflict: (err: unknown) => boolean
 }) {
   const [open, setOpen] = useState(false)
-  const [language, setLanguage] = useState<'vi' | 'en'>('vi')
+  // US-127: a GLOBAL lead preselects English until the admin picks a language.
+  const [chosenLanguage, setLanguage] = useState<'vi' | 'en' | null>(null)
+  const language = chosenLanguage ?? (lead.country === 'GLOBAL' ? 'en' : 'vi')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
 

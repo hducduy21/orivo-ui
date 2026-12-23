@@ -10,7 +10,12 @@ const c = HOME_COPY.vi.starter
 function setup(onSubmit = vi.fn().mockResolvedValue(undefined), onRedirect?: () => void) {
   render(
     <MemoryRouter>
-      <StarterCard c={c} onSubmit={onSubmit} onRedirect={onRedirect} />
+      <StarterCard
+        c={c}
+        defaultCountry="VIETNAM"
+        onSubmit={onSubmit}
+        onRedirect={onRedirect}
+      />
     </MemoryRouter>,
   )
   return onSubmit
@@ -76,6 +81,7 @@ describe('StarterCard', () => {
       timeline: 'ORIVO_ESTIMATE',
       email: 'a@b.vn',
       phone: '0901 234 567',
+      country: 'VIETNAM',
       referralNote: '',
     })
     click(c.restart)

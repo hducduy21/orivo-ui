@@ -483,7 +483,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
             {p.status === 'ACTIVE' && <span style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.statuses.${p.status}`)}</span>}
           </div>
           <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 6 }}>
-            {p.code} · {p.customerName} · {t('admin.projectDetail.createdOn', { date: fullDate(p.createdAt) })}
+            {p.code} · {p.customerName} · {t(`country.${p.country ?? 'VIETNAM'}`)} · {t('admin.projectDetail.createdOn', { date: fullDate(p.createdAt) })}
           </div>
         </div>
       </div>

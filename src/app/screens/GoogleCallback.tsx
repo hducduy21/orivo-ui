@@ -4,7 +4,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { getSession } from '../../auth/session'
 import { takePostLoginPath, postLoginTarget } from '../../auth/postLogin'
 import { peekReturnTo } from '../../auth/returnTo'
-import { PRIVACY_POLICY_NOT_ACCEPTED, takeGoogleConsent } from '../../auth/googleConsent'
+import { PRIVACY_POLICY_NOT_ACCEPTED, takeGoogleConsent, takeGoogleSignup } from '../../auth/googleConsent'
 
 const REDIRECT_URI = `${window.location.origin}/auth/callback`
 
@@ -22,12 +22,13 @@ export function GoogleCallback() {
     const error = searchParams.get('error')
 
     const consent = takeGoogleConsent()
+    const preferences = takeGoogleSignup()
     if (error || !code) {
       navigate('/login?error=google_cancelled', { replace: true })
       return
     }
 
-    loginWithGoogle(code, REDIRECT_URI, consent).then((result) => {
+    loginWithGoogle(code, REDIRECT_URI, consent, preferences).then((result) => {
       if (result.success) {
         const from = takePostLoginPath()
         navigate(peekReturnTo() ?? postLoginTarget(from, getSession()?.role), { replace: true })

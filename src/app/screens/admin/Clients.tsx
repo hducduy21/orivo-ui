@@ -44,6 +44,9 @@ export function ScreenAdminClients({ t }: { t: TFn }) {
                   <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 2 }}>
                     {c.companyName ? c.companyName + ' · ' : ''}{t('admin.clients.since')} {formatDate(c.createdAt)}
                   </div>
+                  <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 2 }}>
+                    {t('country.label')}: {t(`country.${c.country ?? 'VIETNAM'}`)}
+                  </div>
                 </div>
               </div>
 

@@ -9,6 +9,14 @@ export type AppLang = 'en' | 'vi'
 const APP_I18N = {
   en: {
     leads: leadsEn,
+    country: {
+      label: 'Country',
+      VIETNAM: 'Vietnamese',
+      GLOBAL: 'Global',
+      registerHint: 'Sets your default currency and language.',
+      googleHint: 'Used only if Google sign-in creates a new account.',
+      settingsHint: 'Affects new projects only.',
+    },
     lifecycle: lifecycleEn,
     pause: pauseEn,
     projectCancel: projectCancelEn,
@@ -32,6 +40,7 @@ const APP_I18N = {
         type: 'Choose a product type.',
         budget: 'Budget must be between 0 and 9,999,999,999.99 with at most 2 decimals.',
         budgetCurrency: 'Choose VND or USD.',
+        country: 'Choose Vietnamese or Global.',
         currentWebsiteUrl: 'Website URL must be at most 2048 characters.',
         styleDescription: 'Style description must be at most 5,000 characters.',
         styleReferenceUrl: 'Reference URL must be at most 2048 characters.',
@@ -1724,6 +1733,14 @@ const APP_I18N = {
 
   vi: {
     leads: leadsVi,
+    country: {
+      label: 'Quốc gia',
+      VIETNAM: 'Việt Nam',
+      GLOBAL: 'Quốc tế',
+      registerHint: 'Quyết định đơn vị tiền tệ và ngôn ngữ mặc định của bạn.',
+      googleHint: 'Chỉ dùng khi đăng nhập Google tạo tài khoản mới.',
+      settingsHint: 'Chỉ áp dụng cho dự án mới.',
+    },
     lifecycle: lifecycleVi,
     pause: pauseVi,
     projectCancel: projectCancelVi,
@@ -1747,6 +1764,7 @@ const APP_I18N = {
         type: 'Chọn loại sản phẩm.',
         budget: 'Ngân sách từ 0 đến 9.999.999.999,99, tối đa 2 chữ số thập phân.',
         budgetCurrency: 'Chọn VND hoặc USD.',
+        country: 'Chọn Việt Nam hoặc Quốc tế.',
         currentWebsiteUrl: 'URL website tối đa 2048 ký tự.',
         styleDescription: 'Mô tả phong cách tối đa 5.000 ký tự.',
         styleReferenceUrl: 'URL tham khảo tối đa 2048 ký tự.',
