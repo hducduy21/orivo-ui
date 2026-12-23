@@ -1,10 +1,12 @@
 import { leadsEn, leadsVi } from './leadsI18n'
+import { lifecycleEn, lifecycleVi } from './lifecycleI18n'
 
 export type AppLang = 'en' | 'vi'
 
 const APP_I18N = {
   en: {
     leads: leadsEn,
+    lifecycle: lifecycleEn,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Please check the highlighted fields.',
@@ -1672,6 +1674,7 @@ const APP_I18N = {
 
   vi: {
     leads: leadsVi,
+    lifecycle: lifecycleVi,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Vui lòng kiểm tra các trường được đánh dấu.',

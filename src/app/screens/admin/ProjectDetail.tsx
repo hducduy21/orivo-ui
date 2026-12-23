@@ -23,6 +23,8 @@ import { ProjectSpecList } from '../../../components/ProjectSpecList'
 import { ChangeRequestsPanel } from '../../../components/projectDetail/ChangeRequestsPanel'
 import { ContractDocumentsPanel } from '../../../components/projectDetail/contract/ContractDocumentsPanel'
 import { AdminProgressUpload } from '../../../components/projectDetail/AdminProgressUpload'
+import { AdminLifecycleActions } from '../../../components/projectDetail/AdminLifecycleActions'
+import { handoverInvoiceText, lifecycleErrorText } from '../../../data/lifecycle'
 import { ProjectInvoices } from '../../../components/invoices/ProjectInvoices'
 import { ProjectDetailTabs } from '../../../components/projectDetail/ProjectDetailTabs'
 import { defaultTabFor } from '../../../components/projectDetail/tabs'
@@ -328,7 +330,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
     }
   }
 
-  async function runAction(action: () => Promise<unknown>, onDone?: () => void, toErrorText?: (err: unknown) => string) {
+  async function runAction(action: () => Promise<unknown>, onDone?: () => void, toErrorText?: (err: unknown) => string, reloadOnError = false) {
     setBusy(true)
     setMessage(null)
     try {
@@ -337,9 +339,18 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
       refreshAll()
     } catch (err) {
       setMessage({ ok: false, text: toErrorText ? toErrorText(err) : errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
+      // The page was out of date: show what the server has now, keeping the message.
+      if (reloadOnError) refreshAll()
     } finally {
       setBusy(false)
     }
+  }
+
+  function advanceStage() {
+    const question = t('admin.projects.advanceStageConfirm', { name: p.name })
+    // Only BUILD -> HANDOVER bills the balance.
+    const invoice = p.step === 'BUILD' ? handoverInvoiceText(p, t) : null
+    if (window.confirm(invoice ? `${question}\n\n${invoice}` : question)) runAction(() => adminApi.advanceStage(p.id))
   }
 
   async function openReference(refId: string) {
@@ -489,12 +500,13 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                 {t('projectTabs.open', { tab: t(`projectTabs.${actionTab}`) })}
               </button>
             )}
-            {canAdvanceStage(p.step) && (
-              <button disabled={busy} style={{ ...smallBtn, opacity: busy ? 0.6 : 1 }}
-                onClick={() => { if (window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) runAction(() => adminApi.advanceStage(p.id)) }}>
+            {p.status === 'ACTIVE' && canAdvanceStage(p.step) && (
+              <button disabled={busy} style={{ ...smallBtn, opacity: busy ? 0.6 : 1 }} onClick={advanceStage}>
                 {t('admin.projects.advanceStage')} →
               </button>
             )}
+            <AdminLifecycleActions project={p} t={t} busy={busy}
+              onRun={(action) => runAction(action, undefined, (err) => lifecycleErrorText(err, t), true)} />
           </div>
         </div>
         <StagePipeline stage={idx} status={p.status} t={t} />
@@ -600,7 +612,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
           </SectionCard>
 
           <SectionCard title={t('invoicePaid.projectTitle')}>
-            <ProjectInvoices key={p.id} projectCode={p.code} version={`${p.step}|${p.paid}|${p.crPaid ?? 0}`} onPaid={refreshAll} t={t} />
+            <ProjectInvoices key={p.id} projectCode={p.code} version={`${p.step}|${p.paid}|${p.crPaid ?? 0}|${p.projectBalance?.issued ?? false}`} onPaid={refreshAll} t={t} />
           </SectionCard>
 
           <SectionCard title={t('admin.projectDetail.sec_files')}>

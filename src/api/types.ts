@@ -227,7 +227,15 @@ export interface NonFunctionalRequirement {
   testMethod?: string | null
 }
 
+export interface ProjectBalance {
+  /** Price minus the project deposit invoice; null without a price, <= 0 = nothing to bill. */
+  amount: number | null
+  issued: boolean
+}
+
 export interface ProjectDetailResponse extends ProjectSummaryResponse {
+  /** Admins only (US-122); null for customers. */
+  projectBalance?: ProjectBalance | null
   description: string
   targetLaunch: string | null
   audience: string | null

@@ -9,6 +9,7 @@ import { canAdvanceStage, stageFromStep } from '../../../data/projectStep'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import { leadErrorMessage } from '../../../data/leadErrors'
+import { PROJECT_BALANCE_DUE_DAYS } from '../../../data/lifecycle'
 import { STAGE_FILTERS, parseStageFilter } from '../../../data/stageFilter'
 import type { ProjectSummaryResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
@@ -72,7 +73,10 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
   const cols = 'minmax(0,1fr) 160px 110px minmax(110px,150px) 120px 210px'
 
   async function handleAdvanceStage(p: ProjectSummaryResponse) {
-    if (!window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) return
+    const question = t('admin.projects.advanceStageConfirm', { name: p.name })
+    // The list has no balance amount; the project page states it.
+    const invoice = p.step === 'BUILD' ? t('lifecycle.handoverInvoiceUnknown', { days: PROJECT_BALANCE_DUE_DAYS }) : null
+    if (!window.confirm(invoice ? `${question}\n\n${invoice}` : question)) return
     setAdvanceError('')
     setBusyId(p.id)
     try {
