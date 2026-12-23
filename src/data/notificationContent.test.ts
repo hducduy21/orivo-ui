@@ -50,6 +50,7 @@ const PARAMS: Record<NotificationType, Record<string, string>> = {
   ADMIN_CR_VERIFICATION_REQUIRED: { crCode: 'CR-01', changeRequestId: 'c1' },
   CR_IDENTITY_VERIFIED: { crCode: 'CR-01', changeRequestId: 'c1' },
   ADMIN_PAYMENT_AFTER_CANCEL: invoice,
+  INVOICE_VOIDED: { ...invoice, reason: 'Wrong points' },
   ADMIN_TRANSFER_REPORTED: {
     ...invoice,
     customerName: 'An',
@@ -158,6 +159,7 @@ describe('notificationTarget', () => {
     ADMIN_CR_VERIFICATION_REQUIRED: '/admin/projects/p1/change-requests/c1',
     CR_IDENTITY_VERIFIED: '/app/projects/p1/change-requests/c1',
     ADMIN_PAYMENT_AFTER_CANCEL: '/admin/payments',
+    INVOICE_VOIDED: '/app/payments',
   }
 
   it.each(TYPES)('opens the page for %s', (type) => {

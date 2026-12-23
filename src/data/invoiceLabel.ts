@@ -8,3 +8,9 @@ export function invoiceTypeLabel(
 ): string {
   return changeRequestCode ? `${crLabel} · ${changeRequestCode}` : label
 }
+
+/** Key of an invoice kind under `pay.*` and `admin.payments.*`. */
+export function invoiceKindKey(kind: string): 'typeDeposit' | 'typeFinal' | 'typePeriod' {
+  if (kind === 'DEPOSIT') return 'typeDeposit'
+  return kind === 'PERIOD' ? 'typePeriod' : 'typeFinal'
+}

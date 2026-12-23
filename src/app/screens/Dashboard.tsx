@@ -111,7 +111,8 @@ function DashboardContent({ t }: { t: TFn }) {
 
   const waiting = new Set(
     (invoicesState.data ?? [])
-      .filter((i) => i.status === 'AWAITING_CONFIRMATION')
+      // Nothing to pay either on a voided invoice (US-140).
+      .filter((i) => i.status === 'AWAITING_CONFIRMATION' || i.status === 'CANCELLED')
       .map((i) => i.id),
   )
   const items = deriveActionItems(projects, notifications, documentsState.data ?? {}, waiting)

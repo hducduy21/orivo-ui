@@ -1,12 +1,14 @@
 import { adminApi } from '../../api/admin'
 import { useAsync } from '../../hooks/useAsync'
 import type { TFn } from '../../data/i18n'
-import { invoiceTypeLabel } from '../../data/invoiceLabel'
+import { invoiceKindKey, invoiceTypeLabel } from '../../data/invoiceLabel'
 import { formatMoney } from '../../data/money'
 import { INVOICE_STATUS_KEYS, isPaidAfterCancel } from '../../data/invoiceStatus'
 import { paidMethodLabel } from '../../data/paymentMethod'
 import { LoadError } from '../LoadError'
 import { MarkAsPaidButton } from './MarkAsPaidButton'
+import { PeriodInvoiceDetails } from './PeriodInvoiceDetails'
+import { VoidInvoiceButton } from './VoidInvoiceButton'
 import { RejectTransferButton } from './RejectTransferButton'
 import { TransferClaimInfo } from './TransferClaimInfo'
 
@@ -40,8 +42,7 @@ export function ProjectInvoices({ projectCode, version, onPaid, t }: Props) {
     onPaid()
   }
 
-  const kindLabel = ({ kind }: { kind: string }) =>
-    t(`admin.payments.${kind === 'DEPOSIT' ? 'typeDeposit' : 'typeFinal'}`)
+  const kindLabel = ({ kind }: { kind: string }) => t(`admin.payments.${invoiceKindKey(kind)}`)
 
   return (
     <ul className="m-0 flex list-none flex-col gap-2 p-0">
@@ -58,6 +59,7 @@ export function ProjectInvoices({ projectCode, version, onPaid, t }: Props) {
               {paidMethodLabel(invoice, t) ??
                 t(`admin.payments.${INVOICE_STATUS_KEYS[invoice.status]}`)}
             </div>
+            <PeriodInvoiceDetails invoice={invoice} t={t} />
             <TransferClaimInfo invoice={invoice} t={t} />
             {isPaidAfterCancel(invoice) && (
               <div className="text-[12px] font-semibold text-red-600">
@@ -78,6 +80,7 @@ export function ProjectInvoices({ projectCode, version, onPaid, t }: Props) {
               t={t}
             />
             <RejectTransferButton invoice={invoice} onChanged={changed} t={t} />
+            <VoidInvoiceButton invoice={invoice} onChanged={changed} t={t} />
           </div>
         </li>
       ))}

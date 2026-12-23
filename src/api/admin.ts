@@ -1,6 +1,6 @@
 import { apiClient } from './client'
 import type {
-  SetPointRateRequest, ApiResult, ProjectStage, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse, OrivoSignRequest, IdentityVerificationRequest } from './types'
+  SetPointRateRequest, ApiResult, ProjectStage, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse, OrivoSignRequest, IdentityVerificationRequest, PeriodInvoiceRequest } from './types'
 
 export const adminApi = {
   dashboard: () =>
@@ -88,6 +88,17 @@ export const adminApi = {
   rejectTransfer: (id: string, reason: string) =>
     apiClient
       .post<ApiResult<InvoiceResponse>>(`/api/admin/invoices/${id}/transfer-rejection`, { reason })
+      .then((r) => r.data),
+
+  /** Invoices delivered story points; a used `requestId` returns the first invoice (US-140). */
+  createPeriodInvoice: (projectId: string, body: PeriodInvoiceRequest) =>
+    apiClient
+      .post<ApiResult<InvoiceResponse>>(`/api/admin/projects/${projectId}/period-invoices`, body)
+      .then((r) => r.data),
+
+  voidInvoice: (id: string, reason: string) =>
+    apiClient
+      .post<ApiResult<InvoiceResponse>>(`/api/admin/invoices/${id}/void`, { reason })
       .then((r) => r.data),
 
   updateProject: (id: string, body: AdminUpdateProjectRequest) =>

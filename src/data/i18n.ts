@@ -5,6 +5,7 @@ import { projectCancelEn, projectCancelVi } from './cancelI18n'
 import { signCodeEn, signCodeVi } from './signCodeI18n'
 import { swiftEn, swiftVi } from './swiftI18n'
 import { continuousEn, continuousVi } from './continuousI18n'
+import { periodEn, periodVi } from './periodInvoiceI18n'
 
 export type AppLang = 'en' | 'vi'
 
@@ -13,6 +14,7 @@ const APP_I18N = {
     leads: leadsEn,
     swift: swiftEn,
     continuous: continuousEn,
+    period: periodEn,
     country: {
       label: 'Country',
       VIETNAM: 'Vietnamese',
@@ -672,6 +674,7 @@ const APP_I18N = {
       typeDeposit: 'Deposit (50%)',
       typeCrDeposit: 'Deposit',
       typeFinal: 'Final balance',
+      typePeriod: 'Story points',
       upcomingPayments: 'Upcoming payments',
       noUpcoming: 'No upcoming payments',
       paymentMethodLabel: 'Payment method',
@@ -769,7 +772,7 @@ const APP_I18N = {
       lang: 'en',
       stage: { HANDOVER: 'Handover' },
       status: { COMPLETED: 'completed', CANCELLED: 'cancelled', PAUSED: 'paused', ACTIVE: 'resumed' },
-      invoiceKind: { DEPOSIT: 'Deposit', FINAL_BALANCE: 'Final balance' },
+      invoiceKind: { DEPOSIT: 'Deposit', FINAL_BALANCE: 'Final balance', PERIOD: 'Story points' },
       type: {
         PRICE_ESTIMATED: {
           title: 'Your price estimate is ready',
@@ -787,6 +790,7 @@ const APP_I18N = {
         STAGE_ADVANCED: { title: 'Project stage changed', body: 'The project moved to the {stage} stage.' },
         PROJECT_STATUS_CHANGED: { title: 'Project status changed', body: 'The project is now {status}.', bodyReason: 'The project is now {status}. Reason: {reason}' },
         INVOICE_CREATED: { title: 'New invoice {invoice}', body: '{kind}: {amount}, due {date}.' },
+        INVOICE_VOIDED: { title: 'Invoice {invoice} cancelled', body: 'Invoice {invoice} ({amount}) was cancelled. You do not have to pay it.', bodyReason: 'Invoice {invoice} ({amount}) was cancelled. Reason: {reason}' },
         PAYMENT_RECEIVED: { title: 'Payment received', body: 'Invoice {invoice}: {amount} has been paid.' },
         INVOICE_DUE_SOON: {
           title: 'Invoice due soon',
@@ -1371,6 +1375,7 @@ const APP_I18N = {
         col_actions: 'Actions',
         typeDeposit: 'Deposit',
         typeFinal: 'Final balance',
+        typePeriod: 'Story points',
         statusPending: 'Pending',
         statusOverdue: 'Overdue',
         statusPaid: 'Paid',
@@ -1774,6 +1779,7 @@ const APP_I18N = {
     leads: leadsVi,
     swift: swiftVi,
     continuous: continuousVi,
+    period: periodVi,
     country: {
       label: 'Quốc gia',
       VIETNAM: 'Việt Nam',
@@ -2433,6 +2439,7 @@ const APP_I18N = {
       typeDeposit: 'Đặt cọc (50%)',
       typeCrDeposit: 'Đặt cọc',
       typeFinal: 'Số dư cuối',
+      typePeriod: 'Story point theo kỳ',
       upcomingPayments: 'Thanh toán sắp tới',
       noUpcoming: 'Không có thanh toán sắp tới',
       paymentMethodLabel: 'Phương thức thanh toán',
@@ -2530,7 +2537,7 @@ const APP_I18N = {
       lang: 'vi',
       stage: { HANDOVER: 'Bàn giao' },
       status: { COMPLETED: 'hoàn thành', CANCELLED: 'bị huỷ', PAUSED: 'tạm dừng', ACTIVE: 'được tiếp tục' },
-      invoiceKind: { DEPOSIT: 'Tiền đặt cọc', FINAL_BALANCE: 'Thanh toán cuối' },
+      invoiceKind: { DEPOSIT: 'Tiền đặt cọc', FINAL_BALANCE: 'Thanh toán cuối', PERIOD: 'Story point theo kỳ' },
       type: {
         PRICE_ESTIMATED: {
           title: 'Báo giá đã sẵn sàng',
@@ -2547,6 +2554,7 @@ const APP_I18N = {
         STAGE_ADVANCED: { title: 'Dự án chuyển giai đoạn', body: 'Dự án đã chuyển sang giai đoạn {stage}.' },
         PROJECT_STATUS_CHANGED: { title: 'Trạng thái dự án thay đổi', body: 'Dự án hiện đã {status}.', bodyReason: 'Dự án hiện đã {status}. Lý do: {reason}' },
         INVOICE_CREATED: { title: 'Hoá đơn mới {invoice}', body: '{kind}: {amount}, hạn thanh toán {date}.' },
+        INVOICE_VOIDED: { title: 'Hoá đơn {invoice} đã bị huỷ', body: 'Hoá đơn {invoice} ({amount}) đã bị huỷ. Bạn không cần thanh toán.', bodyReason: 'Hoá đơn {invoice} ({amount}) đã bị huỷ. Lý do: {reason}' },
         PAYMENT_RECEIVED: { title: 'Đã nhận thanh toán', body: 'Hoá đơn {invoice}: {amount} đã được thanh toán.' },
         INVOICE_DUE_SOON: {
           title: 'Hoá đơn sắp đến hạn',
@@ -3129,6 +3137,7 @@ const APP_I18N = {
         col_actions: 'Hành động',
         typeDeposit: 'Đặt cọc',
         typeFinal: 'Số dư cuối',
+        typePeriod: 'Story point theo kỳ',
         statusPending: 'Chờ thanh toán',
         statusOverdue: 'Trễ hạn',
         statusPaid: 'Đã thanh toán',

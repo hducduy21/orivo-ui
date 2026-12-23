@@ -22,6 +22,7 @@ const DESTINATION: Record<NotificationType, Destination> = {
   PAYMENT_RECEIVED: 'customerPayments',
   INVOICE_DUE_SOON: 'customerPayments',
   INVOICE_OVERDUE: 'customerPayments',
+  INVOICE_VOIDED: 'customerPayments',
   ADMIN_PROJECT_CREATED: 'adminProject',
   ADMIN_LEAD_CREATED: 'adminLead',
   ADMIN_LEAD_CLAIMED: 'adminProject',

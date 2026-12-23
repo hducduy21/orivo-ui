@@ -33,6 +33,8 @@ import { AdminCancelledNote } from '../../../components/projectDetail/AdminCance
 import { isPaused, isPausedError } from '../../../data/projectPause'
 import { handoverInvoiceText, lifecycleErrorText } from '../../../data/lifecycle'
 import { ProjectInvoices } from '../../../components/invoices/ProjectInvoices'
+import { BillingSummary } from '../../../components/invoices/BillingSummary'
+import { PeriodInvoiceButton } from '../../../components/invoices/PeriodInvoiceButton'
 import { ProjectDetailTabs } from '../../../components/projectDetail/ProjectDetailTabs'
 import { defaultTabFor } from '../../../components/projectDetail/tabs'
 import { useProjectTab } from '../../../components/projectDetail/useProjectTab'
@@ -617,7 +619,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                   {continuous ? (
                     <>
                       <span style={{ color: 'var(--app-ink2)' }}>{t('continuous.rateLabel')}</span><span data-testid="point-rate" style={{ textAlign: 'right', fontWeight: 600 }}>{rateText(p.pointRate, currency, t)}</span>
-                      {ownPaid(p) > 0 && (
+                      {!p.billing && ownPaid(p) > 0 && (
                         <>
                           <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(ownPaid(p), currency)}</span>
                         </>
@@ -661,7 +663,17 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
           </SectionCard>
 
           <SectionCard title={t('invoicePaid.projectTitle')}>
-            <ProjectInvoices key={p.id} projectCode={p.code} version={`${p.step}|${p.paid}|${p.crPaid ?? 0}|${p.projectBalance?.issued ?? false}|${p.status}`} onPaid={refreshAll} t={t} />
+            {continuous && p.billing && (
+              <div className="mb-3">
+                <BillingSummary billing={p.billing} currency={currency} t={t} />
+              </div>
+            )}
+            {continuous && p.status === 'ACTIVE' && p.step === 'BUILD' && p.pointRate != null && (
+              <div className="mb-3">
+                <PeriodInvoiceButton key={p.id} projectId={p.id} pointRate={p.pointRate} currency={currency} onCreated={refreshAll} t={t} />
+              </div>
+            )}
+            <ProjectInvoices key={p.id} projectCode={p.code} version={`${p.step}|${p.paid}|${p.crPaid ?? 0}|${p.projectBalance?.issued ?? false}|${p.status}|${p.billing?.invoiceCount ?? 0}|${p.billing?.billedAmount ?? 0}`} onPaid={refreshAll} t={t} />
           </SectionCard>
 
           <SectionCard title={t('admin.projectDetail.sec_files')}>

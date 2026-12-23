@@ -1,4 +1,5 @@
 import { useRef, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import type { ProjectDetailResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 import { depositOf, formatMoney } from '../../../data/money'
@@ -8,6 +9,7 @@ import { canDecidePrice, priceStateOf, stageFromStep } from '../../../data/proje
 import { relativeTime } from '../../../data/utils'
 import { ActivityChanges } from '../../ActivityChanges'
 import { EntitySummary } from '../../EntitySummary'
+import { BillingSummary } from '../../invoices/BillingSummary'
 import { ProjectSpecList } from '../../ProjectSpecList'
 import { Ico } from '../../shared'
 import { Avatar, Card, ProgressBar } from '../../ui'
@@ -203,7 +205,17 @@ function PaymentCard({ project: p, t }: { project: ProjectDetailResponse; t: TFn
           {rateText(p.pointRate, p.currency, t)}
         </div>
         <p className="mt-2 mb-0 text-v2-sm leading-normal text-v2-ink2">{t('continuous.billingRule')}</p>
-        {ownPaid(p) > 0 && (
+        {p.billing && (
+          <div className="mt-3 border-t border-v2-fill pt-2.5">
+            <BillingSummary billing={p.billing} currency={p.currency} t={t} />
+            {p.billing.invoiceCount > 0 && (
+              <Link to="/app/payments" className="mt-2 inline-block text-v2-sm font-semibold text-v2-blue">
+                {t('period.billing.view')}
+              </Link>
+            )}
+          </div>
+        )}
+        {!p.billing && ownPaid(p) > 0 && (
           <div className="mt-3 flex justify-between gap-3 border-t border-v2-fill pt-2.5 text-v2-sm">
             <span className="text-v2-ink3">{t('projectDetail.metricPaid')}</span>
             <span className="v2-num font-semibold text-v2-ink">{formatMoney(ownPaid(p), p.currency)}</span>

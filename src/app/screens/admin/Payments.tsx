@@ -9,7 +9,9 @@ import { useState } from 'react'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import { formatDate } from '../../../data/utils'
-import { invoiceTypeLabel } from '../../../data/invoiceLabel'
+import { invoiceKindKey, invoiceTypeLabel } from '../../../data/invoiceLabel'
+import { PeriodInvoiceDetails } from '../../../components/invoices/PeriodInvoiceDetails'
+import { VoidInvoiceButton } from '../../../components/invoices/VoidInvoiceButton'
 import { formatMoney, formatTotals, sumByCurrency } from '../../../data/money'
 import type { InvoiceResponse, InvoiceStatus } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
@@ -40,7 +42,7 @@ function Section({ t, title, rows, onChanged }: {
   }
 
   function getKindLabel(kind: string): string {
-    return kind === 'DEPOSIT' ? t('admin.payments.typeDeposit') : t('admin.payments.typeFinal')
+    return t(`admin.payments.${invoiceKindKey(kind)}`)
   }
 
   return (
@@ -68,6 +70,7 @@ function Section({ t, title, rows, onChanged }: {
               <div style={{ minWidth: 0 }}>
                 <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--app-ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{iv.projectName}</div>
                 <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 2 }}><span style={{ fontFamily: 'var(--font-mono)', fontSize: 11 }}>{iv.invoiceNumber}</span></div>
+                <PeriodInvoiceDetails invoice={iv} t={t} />
               </div>
               <div style={{ fontSize: 12.5, color: 'var(--app-ink)' }}>{invoiceTypeLabel(iv, getKindLabel(iv.kind), getKindLabel(iv.kind))}</div>
               <div style={{ fontSize: 12.5, color: 'var(--app-ink2)' }}>{formatDate(iv.paidAt ?? iv.dueAt ?? iv.createdAt)}</div>
@@ -90,6 +93,9 @@ function Section({ t, title, rows, onChanged }: {
                     <RejectTransferButton invoice={iv} onChanged={onChanged} t={t} />
                   </div>
                 )}
+                <div className="mt-1.5 empty:hidden">
+                  <VoidInvoiceButton invoice={iv} onChanged={onChanged} t={t} />
+                </div>
                 {iv.status === 'PAID' && (
                   <span className="text-xs text-(--app-ink2)">{paidMethodLabel(iv, t)}</span>
                 )}

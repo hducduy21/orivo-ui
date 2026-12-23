@@ -43,7 +43,7 @@ export type ProjectStep =
   | 'BUILD'
   | 'HANDOVER'
 export type PriceDecision = 'CONFIRMED' | 'RE_ESTIMATE'
-export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
+export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE' | 'PERIOD'
 export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED' | 'AWAITING_CONFIRMATION'
 export type NotificationKind = 'BUILD' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
 export type UserRole = 'ADMIN' | 'CUSTOMER'
@@ -62,6 +62,7 @@ export type NotificationType =
   | 'PAYMENT_RECEIVED'
   | 'INVOICE_DUE_SOON'
   | 'INVOICE_OVERDUE'
+  | 'INVOICE_VOIDED'
   | 'ADMIN_PROJECT_CREATED'
   | 'ADMIN_PRICE_CONFIRMED'
   | 'ADMIN_RE_ESTIMATE_REQUESTED'
@@ -280,6 +281,8 @@ export interface ProjectBalance {
 }
 
 export interface ProjectDetailResponse extends ProjectSummaryResponse {
+  /** Owner and admins (US-140); null for Fixed Price. */
+  billing?: ProjectBilling | null
   /** Rate per story point of a CONTINUOUS project; null until the first rate (US-137). */
   pointRate?: number | null
   /** Admins only: suggested first rate, null once one was sent. */
@@ -397,9 +400,47 @@ export interface ProjectLinks {
   boardLink?: string | null
 }
 
+/** What a PERIOD invoice bills (US-140); amount = storyPoints x pointRate. */
+export interface InvoicePeriod {
+  start: string
+  end: string
+  storyPoints: number
+  pointRate: number
+  note?: string | null
+}
+
+/** Totals of the non-cancelled period invoices of a CONTINUOUS project (US-140). */
+export interface ProjectBilling {
+  invoiceCount: number
+  pointsBilled: number
+  billedAmount: number
+  paidAmount: number
+  outstandingAmount: number
+}
+
+export interface PeriodInvoiceRequest {
+  /** One per opened form, reused on every retry. */
+  requestId: string
+  periodStart: string
+  periodEnd: string
+  storyPoints: number
+  note?: string | null
+  acceptOverlap?: boolean
+}
+
+/** `data` of 409 PERIOD_OVERLAP. */
+export interface PeriodOverlapData {
+  invoices?: { invoiceNumber: string; periodStart: string; periodEnd: string }[]
+}
+
 export interface InvoiceResponse {
   id: string
   invoiceNumber: string
+  projectId?: string
+  /** Set for kind PERIOD only (US-140). */
+  period?: InvoicePeriod | null
+  /** Why a period invoice was voided, shown to the customer (US-140). */
+  cancelReason?: string | null
   projectName: string
   projectCode: string
   customerName?: string | null

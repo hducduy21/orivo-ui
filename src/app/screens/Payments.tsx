@@ -9,7 +9,8 @@ import { useAsync } from '../../hooks/useAsync'
 import { useIsCompact } from '../../hooks/useIsCompact'
 import { invoicesApi } from '../../api/invoices'
 import { formatUiDateValue } from '../../data/utils'
-import { invoiceTypeLabel } from '../../data/invoiceLabel'
+import { PeriodInvoiceDetails } from '../../components/invoices/PeriodInvoiceDetails'
+import { invoiceKindKey, invoiceTypeLabel } from '../../data/invoiceLabel'
 import { INVOICE_STATUS_KEYS, returnReason } from '../../data/invoiceStatus'
 import { SwiftModal } from '../../components/payments/SwiftModal'
 import { currencyRows, formatMoney } from '../../data/money'
@@ -76,7 +77,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
   const unpaidCount = stats?.upcomingCount ?? 0
 
   function typeLabel(inv: InvoiceResponse): string {
-    const label = inv.kind === 'DEPOSIT' ? t('pay.typeDeposit') : t('pay.typeFinal')
+    const label = t(`pay.${invoiceKindKey(inv.kind)}`)
     const crLabel = inv.kind === 'DEPOSIT' ? t('pay.typeCrDeposit') : label
     return invoiceTypeLabel(inv, label, crLabel)
   }
@@ -157,6 +158,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                 <div className="min-w-[200px] flex-1 wrap-anywhere compact:col-start-1 compact:min-w-0">
                   <div className="font-semibold text-v2-ink">{inv.projectName}</div>
                   <div className="text-v2-sm text-v2-ink3">{typeLabel(inv)}</div>
+                  <PeriodInvoiceDetails invoice={inv} t={t} />
                   <ReturnReason invoice={inv} t={t} />
                 </div>
                 <span className="text-v2-sm text-v2-ink3 compact:col-start-1">
@@ -218,6 +220,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                     <span className="v2-mono">{inv.invoiceNumber}</span>,{' '}
                     {formatUiDateValue(inv.paidAt ?? inv.createdAt, t)}
                   </div>
+                  <PeriodInvoiceDetails invoice={inv} t={t} />
                   <ReturnReason invoice={inv} t={t} />
                 </div>
                 <div className="flex max-w-[55%] flex-col items-end gap-1.5 text-right">
@@ -256,7 +259,10 @@ export function ScreenPayments({ t }: { t: TFn }) {
                   </th>
                   <td>{inv.projectName}</td>
                   <td>{formatUiDateValue(inv.paidAt ?? inv.createdAt, t)}</td>
-                  <td>{typeLabel(inv)}</td>
+                  <td>
+                    {typeLabel(inv)}
+                    <PeriodInvoiceDetails invoice={inv} t={t} />
+                  </td>
                   <td className="text-right font-bold tabular-nums">
                     {formatMoney(inv.amount, inv.currency)}
                   </td>
