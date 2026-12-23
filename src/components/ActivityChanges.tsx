@@ -17,7 +17,7 @@ function humanize(field: string): string {
 
 function formatValue(field: string, value: string | null, t: TFn, currency?: string): string {
   if (value == null || value === '') return t('activity.empty')
-  if ((field === 'price' || field === 'budget') && !Number.isNaN(Number(value))) {
+  if ((field === 'price' || field === 'budget' || field === 'pointRate') && !Number.isNaN(Number(value))) {
     return formatMoney(Number(value), currency)
   }
   if (field === 'step') return stepLabel(value, t)

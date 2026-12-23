@@ -98,6 +98,7 @@ export function ContractWorkspace({
                   projectId={projectId}
                   price={p?.price}
                   currency={p?.currency}
+                  continuous={p?.contractType === 'CONTINUOUS'}
                 />
               ) : (
                 <OwnerPanel

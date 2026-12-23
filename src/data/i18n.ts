@@ -4,6 +4,7 @@ import { pauseEn, pauseVi } from './pauseI18n'
 import { projectCancelEn, projectCancelVi } from './cancelI18n'
 import { signCodeEn, signCodeVi } from './signCodeI18n'
 import { swiftEn, swiftVi } from './swiftI18n'
+import { continuousEn, continuousVi } from './continuousI18n'
 
 export type AppLang = 'en' | 'vi'
 
@@ -11,6 +12,7 @@ const APP_I18N = {
   en: {
     leads: leadsEn,
     swift: swiftEn,
+    continuous: continuousEn,
     country: {
       label: 'Country',
       VIETNAM: 'Vietnamese',
@@ -775,6 +777,11 @@ const APP_I18N = {
           body: '{amount}, development time {days} days. Waiting for your confirmation.',
           bodyOne: '{amount}, development time {days} day. Waiting for your confirmation.',
         },
+        POINT_RATE_PROPOSED: {
+          title: 'Your rate per point is ready',
+          titleRevision: 'Your rate per point was updated',
+          body: '{amount} per story point. Waiting for your confirmation.',
+        },
         CONTRACT_READY: { title: 'Your contract is ready', body: 'Confirm your signer information for contract {contract}. You can sign after your identity is verified.' },
         CONTRACT_SIGNED: { title: 'Orivo signed the contract', body: 'Contract {contract} is signed. The project moved to Build.' },
         STAGE_ADVANCED: { title: 'Project stage changed', body: 'The project moved to the {stage} stage.' },
@@ -795,6 +802,8 @@ const APP_I18N = {
         ADMIN_PROJECT_CREATED: { title: 'New project', body: 'A customer created a new project.' },
         ADMIN_PRICE_CONFIRMED: { title: 'Customer confirmed the price', body: 'The estimate of {amount} was confirmed.' },
         ADMIN_RE_ESTIMATE_REQUESTED: { title: 'Customer asked for a new estimate', body: 'A new estimate was requested for {amount}.' },
+        ADMIN_POINT_RATE_CONFIRMED: { title: 'Customer confirmed the rate', body: 'The rate of {amount} per story point was confirmed.' },
+        ADMIN_POINT_RATE_RE_ESTIMATE_REQUESTED: { title: 'Customer asked for a new rate', body: 'A new rate was requested instead of {amount} per story point.' },
         ADMIN_IDENTITY_VERIFICATION_REQUIRED: { title: 'Identity verification needed', body: 'Contract {contract} is waiting for you to verify the customer\'s identity.' },
         IDENTITY_VERIFIED: { title: 'Your identity is verified', body: 'You can now sign contract {contract}.' },
         SIGNING_PROCESS_CHANGED: {
@@ -1104,6 +1113,13 @@ const APP_I18N = {
       contractTypeLabel: 'Preferred contract type',
       suitableLabel: 'Suitable when:',
       contracts: {
+        CONTINUOUS: {
+          l: 'Continuous development', sublabel: 'Pay per story point', badge: '',
+          desc: 'Agree on a rate per story point. Delivered points are invoiced period by period.',
+          pro: 'Change priorities freely and pay only for what is delivered',
+          con: 'No fixed total price',
+          suitable: 'Evolving products, ongoing feature development',
+        },
         FIXED_PRICE: {
           l: 'Fixed Price', sublabel: 'Fixed cost', badge: 'Most popular',
           desc: 'Agree on a single price for the entire project upfront.',
@@ -1757,6 +1773,7 @@ const APP_I18N = {
   vi: {
     leads: leadsVi,
     swift: swiftVi,
+    continuous: continuousVi,
     country: {
       label: 'Quốc gia',
       VIETNAM: 'Việt Nam',
@@ -2520,6 +2537,11 @@ const APP_I18N = {
           titleRevision: 'Báo giá đã được cập nhật',
           body: '{amount}, thời gian phát triển {days} ngày. Đang chờ bạn xác nhận.',
         },
+        POINT_RATE_PROPOSED: {
+          title: 'Đơn giá mỗi point đã sẵn sàng',
+          titleRevision: 'Đơn giá mỗi point đã được cập nhật',
+          body: '{amount} mỗi story point. Đang chờ bạn xác nhận.',
+        },
         CONTRACT_READY: { title: 'Hợp đồng đã sẵn sàng', body: 'Hãy xác nhận thông tin người ký cho hợp đồng {contract}. Bạn có thể ký sau khi danh tính được xác minh.' },
         CONTRACT_SIGNED: { title: 'Orivo đã ký hợp đồng', body: 'Hợp đồng {contract} đã ký xong. Dự án chuyển sang giai đoạn Build.' },
         STAGE_ADVANCED: { title: 'Dự án chuyển giai đoạn', body: 'Dự án đã chuyển sang giai đoạn {stage}.' },
@@ -2538,6 +2560,8 @@ const APP_I18N = {
         ADMIN_PROJECT_CREATED: { title: 'Dự án mới', body: 'Khách hàng vừa tạo một dự án mới.' },
         ADMIN_PRICE_CONFIRMED: { title: 'Khách hàng đã xác nhận báo giá', body: 'Báo giá {amount} đã được xác nhận.' },
         ADMIN_RE_ESTIMATE_REQUESTED: { title: 'Khách hàng yêu cầu báo giá lại', body: 'Yêu cầu báo giá lại cho mức {amount}.' },
+        ADMIN_POINT_RATE_CONFIRMED: { title: 'Khách hàng đã xác nhận đơn giá', body: 'Đơn giá {amount} mỗi story point đã được xác nhận.' },
+        ADMIN_POINT_RATE_RE_ESTIMATE_REQUESTED: { title: 'Khách hàng yêu cầu đơn giá mới', body: 'Khách hàng yêu cầu đơn giá khác thay cho {amount} mỗi story point.' },
         ADMIN_IDENTITY_VERIFICATION_REQUIRED: { title: 'Cần xác minh danh tính', body: 'Hợp đồng {contract} đang chờ bạn xác minh danh tính khách hàng.' },
         IDENTITY_VERIFIED: { title: 'Danh tính của bạn đã được xác minh', body: 'Bạn có thể ký hợp đồng {contract}.' },
         SIGNING_PROCESS_CHANGED: {
@@ -2847,6 +2871,13 @@ const APP_I18N = {
       contractTypeLabel: 'Hợp đồng mong muốn',
       suitableLabel: 'Phù hợp khi:',
       contracts: {
+        CONTINUOUS: {
+          l: 'Phát triển liên tục', sublabel: 'Trả theo story point', badge: '',
+          desc: 'Thống nhất đơn giá mỗi story point. Point đã bàn giao được xuất hóa đơn theo từng kỳ.',
+          pro: 'Đổi ưu tiên linh hoạt, chỉ trả cho phần đã bàn giao',
+          con: 'Không có tổng giá cố định',
+          suitable: 'Sản phẩm thay đổi liên tục, phát triển tính năng dài hạn',
+        },
         FIXED_PRICE: {
           l: 'Fixed Price', sublabel: 'Giá cố định', badge: 'Phổ biến nhất',
           desc: 'Thỏa thuận một mức giá duy nhất cho toàn bộ dự án ngay từ đầu.',

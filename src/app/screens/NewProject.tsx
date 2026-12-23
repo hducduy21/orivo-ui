@@ -17,7 +17,7 @@ import { currencyForCountry } from '../../data/country'
 import { useUserProfile } from '../../auth/UserProfileContext'
 import { getSession } from '../../auth/session'
 import { currencyErrorText } from '../../data/currencyErrors'
-import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
+import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, SELECTABLE_CONTRACT_KEYS, type EntityTypeKey, type TimelineKey } from '../../data/projectOptions'
 import { isValidEmail } from '../../data/authRules'
 
 type Step = 0 | 1 | 2 | 3
@@ -94,7 +94,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Step 3 — collab
-  const [contractType, setContractType] = useState<ContractKey | ''>('')
+  const [contractType, setContractType] = useState<(typeof SELECTABLE_CONTRACT_KEYS)[number]>('FIXED_PRICE')
   const [nda, setNda] = useState(false)
 
   const [submitting, setSubmitting] = useState(false)
@@ -147,9 +147,6 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       if (!desc.trim()) return t('newp_extra.errorRequired')
       if (!timeline) return t('newp_extra.errorTimeline')
       if (!type) return t('newp_extra.errorProductType')
-    }
-    if (s === 3) {
-      if (!contractType) return t('newp_extra.errorContractType')
     }
     return ''
   }
@@ -284,7 +281,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           ...(styleDescription ? { styleDescription } : {}),
           ...(styleReferenceUrl ? { styleReferenceUrl } : {}),
           ...(expectedUsers ? { expectedUsers } : {}),
-          ...(contractType ? { contractType: contractType as 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER' } : {}),
+          contractType,
           nda,
         },
         refFiles.length > 0 ? refFiles : undefined,
@@ -345,7 +342,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const dirty =
     !!(entityType || entityName || entityAddress || entityPhone || entityEmail || entityTaxId ||
       entityTimezone || entityUserPosition || name || desc || timeline || type || budget ||
-      currentWebsiteUrl || styleDescription || styleReferenceUrl || expectedUsers || contractType) ||
+      currentWebsiteUrl || styleDescription || styleReferenceUrl || expectedUsers || contractType !== 'FIXED_PRICE') ||
     features.length > 0 || refFiles.length > 0 || nda
 
   function leave() {
@@ -635,14 +632,13 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             <div className="v2-field">
               <div id="newp-label-contractType" className="v2-label">{t('newp_extra.contractTypeLabel')}{req}</div>
               <div {...groupProps('contractType')} className="flex flex-col gap-3">
-                {CONTRACT_KEYS.map((ck) => {
-                  const disabled = ck !== 'FIXED_PRICE'
+                {SELECTABLE_CONTRACT_KEYS.map((ck) => {
                   const selected = contractType === ck
                   const badge = t(`newp_extra.contracts.${ck}.badge`)
                   return (
-                    <button key={ck} type="button" aria-pressed={selected} disabled={disabled}
-                      onClick={() => { if (!disabled) { setContractType(ck); clear('contractType') } }}
-                      className={`flex gap-3.5 rounded-xl border px-4 py-4 text-left transition-colors ${disabled ? 'cursor-not-allowed border-(--v2-line) bg-(--v2-fill) opacity-60' : selected ? 'border-(--v2-blue) bg-(--v2-bluebg) ring-1 ring-(--v2-blue)' : 'border-(--v2-line2) bg-(--v2-surface) hover:bg-(--v2-fill)'}`}>
+                    <button key={ck} type="button" aria-pressed={selected}
+                      onClick={() => { setContractType(ck); clear('contractType') }}
+                      className={`flex gap-3.5 rounded-xl border px-4 py-4 text-left transition-colors ${selected ? 'border-(--v2-blue) bg-(--v2-bluebg) ring-1 ring-(--v2-blue)' : 'border-(--v2-line2) bg-(--v2-surface) hover:bg-(--v2-fill)'}`}>
                       <span aria-hidden="true" className={`mt-0.5 flex size-[18px] flex-none items-center justify-center rounded-full border-2 ${selected ? 'border-(--v2-blue)' : 'border-(--v2-line2)'}`}>
                         {selected && <span className="size-2 rounded-full bg-(--v2-blue)" />}
                       </span>
@@ -651,7 +647,6 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                           <span className="text-[15px] font-bold text-(--v2-ink)">{t(`newp_extra.contracts.${ck}.l`)}</span>
                           <span className="text-[12px] text-(--v2-ink3)">— {t(`newp_extra.contracts.${ck}.sublabel`)}</span>
                           {badge && <Pill tone="blue">{badge}</Pill>}
-                          {disabled && <Pill tone="gray">{t('newProject.comingSoon')}</Pill>}
                         </span>
                         <span className="mb-2.5 block text-[13px] leading-relaxed text-(--v2-ink2)">{t(`newp_extra.contracts.${ck}.desc`)}</span>
                         <span className="mb-2 flex flex-col gap-1 text-[13px] text-(--v2-ink2)">
@@ -666,6 +661,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   )
                 })}
               </div>
+              <p className="m-0 mt-1 text-[13px] text-(--v2-ink3)">{t('continuous.modelHint')}</p>
               {err('contractType')}
             </div>
 
@@ -687,7 +683,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             {error && <div role="alert" className={alertBox}>{error}</div>}
 
             <div className="text-[12px] leading-relaxed text-(--v2-ink2)">
-              {t('newp_extra.terms')} {t('newp_extra.termsLink')}. {t('newp_extra.termsDeposit')}
+              {t('newp_extra.terms')} {t('newp_extra.termsLink')}. {contractType === 'CONTINUOUS' ? t('continuous.terms') : t('newp_extra.termsDeposit')}
             </div>
           </div>
         )}

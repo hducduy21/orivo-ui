@@ -10,12 +10,14 @@ import { isValidEmail } from '../../../data/authRules'
 import { currencyErrorText } from '../../../data/currencyErrors'
 import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText, isContractField } from '../../../data/contractLock'
 import { PriceForm } from '../../../components/PriceForm'
+import { PointRateForm } from '../../../components/PointRateForm'
+import { continuousErrorText, isContinuous, rateText } from '../../../data/continuous'
 import { MoneyInput } from '../../../components/MoneyInput'
 import { invalidAmountKey } from '../../../data/money'
 import { cleanFeatures, fieldErrorsText, localizeProjectFieldErrors, maxLengthOf, projectFieldErrors } from '../../../data/projectLimits'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
 import { canAdvanceStage, canSetPrice, priceStateOf, stageFromStep, projectStepLabel } from '../../../data/projectStep'
-import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
+import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, SELECTABLE_CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
 import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
 import { GenerateContractAction } from '../../../components/GenerateContractAction'
@@ -169,7 +171,7 @@ function errorMessage(err: unknown, fallback: string, t: TFn): string {
   const message = axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message : undefined
   const details = fieldErrorsText(projectFieldErrors(err))
   if (details) return `${message ?? fallback}\n${details}`
-  return currencyErrorText(message, t) ?? contractLockErrorText(message, t) ?? message ?? fallback
+  return continuousErrorText(err, t) ?? currencyErrorText(message, t) ?? contractLockErrorText(message, t) ?? message ?? fallback
 }
 
 const inputStyle: CSSProperties = {
@@ -426,7 +428,9 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
         return (
           <select id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value || null)} style={{ ...inputStyle, appearance: 'auto' }}>
             {!f.required && offersEmpty(f.key) && <option value="">—</option>}
-            {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {f.options
+              ?.filter((o) => f.key !== 'contractType' || o.value === flatProject(p)[f.key] || (SELECTABLE_CONTRACT_KEYS as readonly string[]).includes(o.value))
+              .map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         )
       case 'bool':
@@ -467,6 +471,9 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
   const outstanding = p.price != null ? Math.max(p.price - ownPaid(p), 0) : null
   const priceConfirmed = priceStateOf(p) === 'CONFIRMED'
   const canEstimate = !locked && !cancelled && canSetPrice(p)
+  const continuous = isContinuous(p)
+  /** The model may only be changed during requirement analysis (US-137). */
+  const modelFixed = p.step !== 'REQUIREMENT_ANALYSIS'
   // Where the admin has something to do at this step.
   const actionTab = canEstimate || defaultTabFor(p.step) === 'contract' ? defaultTabFor(p.step) : null
 
@@ -563,7 +570,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
             <SectionCard key={s.titleKey} title={t(`admin.projectDetail.${s.titleKey}`)}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px 20px' }}>
                 {s.fields.filter((f) => !isHidden(f.key)).map((f) => {
-                  const inEdit = editing && !f.readOnly && !isLocked(f.key)
+                  const inEdit = editing && !f.readOnly && !isLocked(f.key) && !(f.key === 'contractType' && modelFixed)
                   // The feature picker is a group of controls, so it has no single input to label.
                   const Label = inEdit && f.kind !== 'features' ? 'label' : 'div'
                   return (
@@ -598,7 +605,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
 
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-                  <div style={{ ...labelStyle, marginBottom: 0 }}>{t('admin.projectDetail.f_price')}</div>
+                  <div style={{ ...labelStyle, marginBottom: 0 }}>{t(continuous ? 'continuous.rateLabel' : 'admin.projectDetail.f_price')}</div>
                   <span style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{projectStepLabel(p, t)}</span>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', marginBottom: canEstimate ? 12 : 0 }}>
@@ -607,7 +614,20 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                       <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_price')}</span><span style={{ textAlign: 'right', fontWeight: 600 }}>{formatMoney(p.price, currency)}</span>
                     </>
                   )}
-                  <span style={{ color: 'var(--app-ink2)' }}>{t('contractLock.days')}</span><span data-testid="development-days" style={{ textAlign: 'right' }}>{p.developmentDays ?? empty}</span>
+                  {continuous ? (
+                    <>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('continuous.rateLabel')}</span><span data-testid="point-rate" style={{ textAlign: 'right', fontWeight: 600 }}>{rateText(p.pointRate, currency, t)}</span>
+                      {ownPaid(p) > 0 && (
+                        <>
+                          <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(ownPaid(p), currency)}</span>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('contractLock.days')}</span><span data-testid="development-days" style={{ textAlign: 'right' }}>{p.developmentDays ?? empty}</span>
+                    </>
+                  )}
                   {p.price != null && priceConfirmed && (
                     <>
                       <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(ownPaid(p), currency)}</span>
@@ -626,9 +646,14 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                 </div>
                 {canEstimate && (
                   <fieldset disabled={paused} className="m-0 min-w-0 border-0 p-0">
-                    <PriceForm key={p.id} currency={currency} price={p.price} developmentDays={p.developmentDays} busy={busy} t={t}
-                      onSubmit={(price, days, reset) => runAction(() => adminApi.setPrice(p.id, price, days), reset)} />
-                    <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{t('admin.projectDetail.priceNote')}</div>
+                    {continuous ? (
+                      <PointRateForm key={p.id} currency={currency} pointRate={p.pointRate} defaultPointRate={p.defaultPointRate} busy={busy} t={t}
+                        onSubmit={(rate, reset) => runAction(() => adminApi.setPointRate(p.id, rate), reset)} />
+                    ) : (
+                      <PriceForm key={p.id} currency={currency} price={p.price} developmentDays={p.developmentDays} busy={busy} t={t}
+                        onSubmit={(price, days, reset) => runAction(() => adminApi.setPrice(p.id, price, days), reset)} />
+                    )}
+                    <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{t(continuous ? 'continuous.admin.note' : 'admin.projectDetail.priceNote')}</div>
                   </fieldset>
                 )}
               </div>

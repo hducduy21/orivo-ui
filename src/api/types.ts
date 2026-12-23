@@ -17,7 +17,7 @@ export type ProjectDomain =
 export type ProjectMarket = 'B2B' | 'B2C' | 'B2B2C' | 'D2C' | 'INTERNAL'
 export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
 export type ProjectTimeline = 'URGENT' | 'ORIVO_ESTIMATE' | 'LONG_TERM'
-export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
+export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER' | 'CONTINUOUS'
 
 /** Never a response field (US-67): derived from `step` with `stageFromStep`; also the admin filter value. */
 export type ProjectStage = 'REQUIREMENTS' | 'CONFIRM' | 'BUILD' | 'HANDOVER'
@@ -52,6 +52,7 @@ export type NotificationType =
   | 'ADMIN_LEAD_CREATED'
   | 'ADMIN_LEAD_CLAIMED'
   | 'PRICE_ESTIMATED'
+  | 'POINT_RATE_PROPOSED'
   | 'CONTRACT_READY'
   | 'CONTRACT_SIGNED'
   | 'SIGNING_PROCESS_CHANGED'
@@ -64,6 +65,8 @@ export type NotificationType =
   | 'ADMIN_PROJECT_CREATED'
   | 'ADMIN_PRICE_CONFIRMED'
   | 'ADMIN_RE_ESTIMATE_REQUESTED'
+  | 'ADMIN_POINT_RATE_CONFIRMED'
+  | 'ADMIN_POINT_RATE_RE_ESTIMATE_REQUESTED'
   | 'ADMIN_IDENTITY_VERIFICATION_REQUIRED'
   | 'IDENTITY_VERIFIED'
   | 'ADMIN_CUSTOMER_SIGNED'
@@ -122,6 +125,8 @@ export interface NotificationPreferenceResponse {
 }
 
 export interface ProjectSummaryResponse {
+  /** Null on older projects = FIXED_PRICE (US-137). */
+  contractType?: ProjectContractType | null
   id: string
   code: string
   name: string
@@ -275,6 +280,10 @@ export interface ProjectBalance {
 }
 
 export interface ProjectDetailResponse extends ProjectSummaryResponse {
+  /** Rate per story point of a CONTINUOUS project; null until the first rate (US-137). */
+  pointRate?: number | null
+  /** Admins only: suggested first rate, null once one was sent. */
+  defaultPointRate?: number | null
   /** Null when no status change was recorded. After a resume it holds the resume reason. */
   statusInfo?: ProjectStatusInfo | null
   /** Admins only (US-123); null for customers. */
@@ -310,7 +319,6 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   styleReferenceUrl?: string | null
   expectedUsers?: string | null
   // Collab
-  contractType?: ProjectContractType | null
   nda?: boolean | null
   /** Set with the price; null on older rows. */
   developmentDays?: number | null
@@ -607,6 +615,10 @@ export interface ClientSummaryResponse {
   projects: ClientProjectSummary[]
 }
 
+export interface SetPointRateRequest {
+  pointRate: number
+}
+
 export interface SetPriceRequest {
   price: number
   developmentDays: number
@@ -614,6 +626,8 @@ export interface SetPriceRequest {
 
 export interface PriceConfirmationRequest {
   status: PriceDecision
+  /** The rate shown to the customer; required to confirm a CONTINUOUS project (US-137). */
+  pointRate?: number
 }
 
 export interface NotificationPreferenceRequest {
@@ -807,7 +821,7 @@ export interface ProjectLeadRequest {
   styleDescription?: string | null
   styleReferenceUrl?: string | null
   expectedUsers?: string | null
-  contractType?: 'FIXED_PRICE' | null
+  contractType?: 'FIXED_PRICE' | 'CONTINUOUS' | null
   nda?: boolean | null
   features?: string[] | null
   featureSpecs?: FeatureSpec[] | null

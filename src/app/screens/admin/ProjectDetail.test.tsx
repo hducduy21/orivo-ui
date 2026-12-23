@@ -16,6 +16,7 @@ vi.mock('../../../api/admin', () => ({
   adminApi: {
     updateProject: vi.fn(),
     setPrice: vi.fn(),
+    setPointRate: vi.fn(),
     assignLead: vi.fn(),
     invoices: vi.fn(async () => ({ success: true, message: '', data: [] })),
   },
@@ -524,5 +525,70 @@ describe('ScreenAdminProjectDetail tabs (US-60)', () => {
     expect(await screen.findByText(t('progressUpload.empty'))).toBeTruthy()
     fireEvent.click(screen.getByRole('tab', { name: t('projectTabs.info') }))
     expect(screen.getByDisplayValue('Draft name')).toBeTruthy()
+  })
+})
+
+describe('ScreenAdminProjectDetail continuous development (US-137)', () => {
+  const continuous = {
+    ...project,
+    contractType: 'CONTINUOUS',
+    currency: 'VND',
+    step: 'CONFIRM_PRICE_ESTIMATING',
+    defaultPointRate: 52000,
+  } as ProjectDetailResponse
+  const renderScreen = () =>
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.get).mockResolvedValue({ success: true, message: '', data: continuous })
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+    vi.mocked(adminApi.invoices).mockResolvedValue({ success: true, message: '', data: [] })
+    vi.mocked(adminApi.setPointRate).mockResolvedValue({ success: true, message: '', data: continuous })
+  })
+  afterEach(cleanup)
+
+  it('sends the prefilled rate, with no price or development time inputs', async () => {
+    renderScreen()
+    const input = await screen.findByLabelText<HTMLInputElement>(`${t('continuous.admin.inputLabel')} *`)
+    expect(input.value).toBe('52.000')
+    expect(screen.queryByLabelText(`${t('contractLock.daysInput')} *`)).toBeNull()
+    expect(screen.queryByTestId('development-days')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: t('continuous.admin.send') }))
+    await waitFor(() => expect(adminApi.setPointRate).toHaveBeenCalledWith('p1', 52000))
+  })
+
+  it('blocks a rate of 0 and a VND fraction', async () => {
+    renderScreen()
+    const input = await screen.findByLabelText(`${t('continuous.admin.inputLabel')} *`)
+    const send = screen.getByRole<HTMLButtonElement>('button', { name: t('continuous.admin.send') })
+    fireEvent.change(input, { target: { value: '0' } })
+    expect(send.disabled).toBe(true)
+    fireEvent.change(input, { target: { value: '100.5' } })
+    expect(send.disabled).toBe(true)
+  })
+
+  it('does not offer the model for editing after requirement analysis', async () => {
+    renderScreen()
+    fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
+    expect(document.getElementById('field-contractType')).toBeNull()
+  })
+
+  it('offers Fixed Price and continuous at requirement analysis', async () => {
+    vi.mocked(projectsApi.get).mockResolvedValue({
+      success: true,
+      message: '',
+      data: { ...continuous, step: 'REQUIREMENT_ANALYSIS' },
+    })
+    renderScreen()
+    fireEvent.click(await screen.findByRole('button', { name: t('admin.projectDetail.edit') }))
+    const select = document.getElementById('field-contractType') as HTMLSelectElement
+    expect([...select.options].map((o) => o.value)).toEqual(['FIXED_PRICE', 'CONTINUOUS'])
   })
 })

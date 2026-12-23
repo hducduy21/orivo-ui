@@ -3,6 +3,7 @@ import type { ProjectDetailResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 import { canCreateChangeRequest } from '../../../data/changeRequest'
 import { formatMoney } from '../../../data/money'
+import { isContinuous, rateText } from '../../../data/continuous'
 import { stageFromStep } from '../../../data/projectStep'
 import { formatDate, getTypeLabel } from '../../../data/utils'
 import { Button, Pill } from '../../ui'
@@ -28,7 +29,10 @@ export function ProjectHeader({
   const stage = stageFromStep(p.step)
   const active = p.status === 'ACTIVE'
   const subtitle =
-    getTypeLabel(p.type, t) + (p.price != null ? ' · ' + formatMoney(p.price, p.currency) : '')
+    getTypeLabel(p.type, t) +
+    (isContinuous(p)
+      ? p.pointRate != null ? ' · ' + rateText(p.pointRate, p.currency, t) : ''
+      : p.price != null ? ' · ' + formatMoney(p.price, p.currency) : '')
   return (
     <header className="mb-5 compact:mb-[18px] flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0 compact:w-full">

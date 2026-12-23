@@ -88,8 +88,8 @@ export const projectsApi = {
       .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/contract/customer-sign`, data)
       .then((r) => r.data),
 
-  submitPriceDecision: (id: string, status: PriceConfirmationRequest['status']) =>
+  submitPriceDecision: (id: string, status: PriceConfirmationRequest['status'], pointRate?: number) =>
     apiClient
-      .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/price-confirmation`, { status } satisfies PriceConfirmationRequest)
+      .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/price-confirmation`, (pointRate === undefined ? { status } : { status, pointRate }) satisfies PriceConfirmationRequest)
       .then((r) => r.data),
 }

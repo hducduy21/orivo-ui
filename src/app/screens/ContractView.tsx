@@ -9,6 +9,7 @@ import { ContractWorkspace } from '../../components/projectDetail/ContractWorksp
 import { isAccessDenied } from '../../data/accessDenied'
 import type { TFn } from '../../data/i18n'
 import { formatMoney } from '../../data/money'
+import { isContinuous, rateText } from '../../data/continuous'
 import { useAsync } from '../../hooks/useAsync'
 import { useIsCompact } from '../../hooks/useIsCompact'
 
@@ -35,6 +36,7 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
       p?.contract?.number,
       p?.name && t('sign.subtitleProject', { name: p.name }),
       p?.price != null && t('sign.subtitleValue', { value: formatMoney(p.price, p.currency) }),
+      p && isContinuous(p) && p.pointRate != null && rateText(p.pointRate, p.currency, t),
     ]
       .filter(Boolean)
       .join(', ')

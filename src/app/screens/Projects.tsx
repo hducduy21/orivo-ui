@@ -28,6 +28,7 @@ import { ProgressPanel } from '../../components/projectDetail/ProgressPanel'
 import { ProjectDetailTabs } from '../../components/projectDetail/ProjectDetailTabs'
 import { useProjectTab } from '../../components/projectDetail/useProjectTab'
 import { formatMoney } from '../../data/money'
+import { continuousErrorText, isContinuous } from '../../data/continuous'
 import { isPaused, isPausedError } from '../../data/projectPause'
 import type { TFn } from '../../data/i18n'
 
@@ -91,7 +92,9 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
     setPriceError('')
     setSubmittingPrice(true)
     try {
-      const result = await projectsApi.submitPriceDecision(p.id, status)
+      const result = isContinuous(p) && status === 'CONFIRMED' && p.pointRate != null
+        ? await projectsApi.submitPriceDecision(p.id, status, p.pointRate)
+        : await projectsApi.submitPriceDecision(p.id, status)
       if (result.success) {
         refetchProject()
         if (status === 'CONFIRMED') select('contract')
@@ -102,7 +105,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
         refetchProject()
         return
       }
-      setPriceError(axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? t('common.saveFailed') : t('common.saveFailed'))
+      setPriceError(continuousErrorText(err, t) ?? (axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? t('common.saveFailed') : t('common.saveFailed')))
       // 409: the step moved on elsewhere (e.g. another tab), so reload it.
       if (axios.isAxiosError(err) && err.response?.status === 409) refetchProject()
     } finally {
@@ -118,13 +121,20 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
         !!p.identityVerifiedAt,
       )
     : null
-  const bannerTitle = banner
+  const continuous = isContinuous(p)
+  const rate = p.pointRate != null ? formatMoney(p.pointRate, p.currency) : '—'
+  const rateBanner = continuous && banner?.key === 'CONFIRM_PRICE_WAITING_CONFIRMATION'
+  const bannerTitle = rateBanner
+    ? t('continuous.banner.title', { rate })
+    : banner
     ? t(`projectDetail.banner.${banner.key}.${banner.key === 'APPENDICES' && appendices > 1 ? 'titleMany' : 'title'}`, {
         price: p.price != null ? formatMoney(p.price, p.currency) : '—',
         n: appendices,
       })
     : ''
-  const bannerDesc = banner
+  const bannerDesc = rateBanner
+    ? t('continuous.billingRule')
+    : banner
     ? t(`projectDetail.banner.${banner.key}.${banner.key === 'CONFIRM_PRICE_WAITING_CONFIRMATION' && p.developmentDays == null ? 'descNoDays' : 'desc'}`, {
         days: p.developmentDays ?? 0,
       })
@@ -174,6 +184,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
         kind={decision}
         price={p.price != null ? formatMoney(p.price, p.currency) : '—'}
         busy={submittingPrice}
+        message={continuous ? (decision === 'RE_ESTIMATE' ? t('continuous.reEstimateDialog') : t('continuous.confirmDialog', { rate })) : undefined}
         onConfirm={() => decision && handlePriceDecision(decision)}
         onClose={() => setDecision(null)}
       />

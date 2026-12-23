@@ -398,7 +398,7 @@ describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('shows the non-fixed contract cards disabled with the coming-soon pill', () => {
+  const toCollaboration = () => {
     fillEntity('')
     type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
@@ -406,7 +406,28 @@ describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
     click(t('newp.types.website.l'))
     click(t('common.continue'))
     click(t('newp_extra.skipStep'))
-    expect(screen.getAllByText(t('newProject.comingSoon'))).toHaveLength(2)
+  }
+
+  it('offers Fixed Price (preselected) and continuous development (US-137)', () => {
+    vi.mocked(projectsApi.create).mockResolvedValue({ success: false, message: 'no', data: null })
+    toCollaboration()
+    const card = (key: string) =>
+      screen.getByRole('button', { name: (n) => n.includes(t(`newp_extra.contracts.${key}.l`)) })
+    expect(card('FIXED_PRICE').getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByText(t('newp_extra.contracts.RETAINER.l'))).toBeNull()
+    expect(screen.getByText(t('continuous.modelHint'))).toBeTruthy()
+    click(t('newp_extra.placeOrder'))
+    expect(sent().contractType).toBe('FIXED_PRICE')
+  })
+
+  it('sends CONTINUOUS and drops the deposit sentence (US-137)', () => {
+    vi.mocked(projectsApi.create).mockResolvedValue({ success: false, message: 'no', data: null })
+    toCollaboration()
+    click(t('newp_extra.contracts.CONTINUOUS.l'))
+    expect(document.body.textContent).toContain(t('continuous.terms'))
+    expect(document.body.textContent).not.toContain(t('newp_extra.termsDeposit'))
+    click(t('newp_extra.placeOrder'))
+    expect(sent().contractType).toBe('CONTINUOUS')
   })
 })
 

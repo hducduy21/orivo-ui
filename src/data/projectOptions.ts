@@ -9,7 +9,9 @@ export type EntityTypeKey = typeof ENTITY_TYPE_KEYS[number]
 export const TIMELINE_KEYS = ['URGENT', 'ORIVO_ESTIMATE', 'LONG_TERM'] as const
 export type TimelineKey = typeof TIMELINE_KEYS[number]
 
-export const CONTRACT_KEYS = ['FIXED_PRICE', 'TIME_MATERIAL', 'RETAINER'] as const
+export const CONTRACT_KEYS = ['FIXED_PRICE', 'CONTINUOUS', 'TIME_MATERIAL', 'RETAINER'] as const
+/** The models a project can be given; the others only label stored values (US-137). */
+export const SELECTABLE_CONTRACT_KEYS = ['FIXED_PRICE', 'CONTINUOUS'] as const
 export type ContractKey = typeof CONTRACT_KEYS[number]
 
 /** Preset features, grouped for the picker. Values are i18n keys under `newp.featuresList`. */

@@ -7,6 +7,7 @@ export function PriceDecisionDialog({
   kind,
   price,
   busy,
+  message,
   onConfirm,
   onClose,
 }: {
@@ -14,6 +15,8 @@ export function PriceDecisionDialog({
   kind: 'CONFIRMED' | 'RE_ESTIMATE' | null
   price: string
   busy: boolean
+  /** Replaces the Fixed Price wording (continuous projects, US-137). */
+  message?: string
   onConfirm: () => void
   onClose: () => void
 }) {
@@ -27,7 +30,7 @@ export function PriceDecisionDialog({
       )}
     >
       <p className="mt-0">
-        {reEstimate ? t('detail.reEstimateConfirm') : t('detail.confirmPriceConfirm', { price })}
+        {message ?? (reEstimate ? t('detail.reEstimateConfirm') : t('detail.confirmPriceConfirm', { price }))}
       </p>
       <div className="flex flex-wrap justify-end gap-2">
         <button type="button" className="v2-btn v2-btn-secondary" onClick={onClose}>

@@ -45,7 +45,7 @@ export type LeadFormState = Record<LeadTextKey, string> & {
   type: ProjectType | ''
   timeline: '' | 'URGENT' | 'ORIVO_ESTIMATE' | 'LONG_TERM'
   entityType: string
-  contractType: '' | 'FIXED_PRICE'
+  contractType: 'FIXED_PRICE' | 'CONTINUOUS'
   nda: boolean
   budget: string
   budgetCurrency: ProjectCurrency
@@ -64,7 +64,7 @@ export function emptyLeadForm(): LeadFormState {
     type: '',
     timeline: '',
     entityType: '',
-    contractType: '',
+    contractType: 'FIXED_PRICE',
     nda: false,
     budget: '',
     budgetCurrency: 'VND',
@@ -83,7 +83,7 @@ export function leadToForm(lead: ProjectLeadDetail): LeadFormState {
   form.type = lead.type
   form.timeline = lead.timeline ?? ''
   form.entityType = lead.entityType ?? ''
-  form.contractType = lead.contractType === 'FIXED_PRICE' ? 'FIXED_PRICE' : ''
+  form.contractType = lead.contractType === 'CONTINUOUS' ? 'CONTINUOUS' : 'FIXED_PRICE'
   form.nda = lead.nda
   form.budget = lead.budget == null ? '' : amountToInput(lead.budget)
   form.budgetCurrency = lead.budgetCurrency
@@ -113,7 +113,7 @@ export function formToRequest(form: LeadFormState): ProjectLeadRequest {
     budget: budget === undefined || Number.isNaN(budget) ? null : budget,
     budgetCurrency: form.budgetCurrency,
     country: form.country,
-    contractType: form.contractType || null,
+    contractType: form.contractType,
     nda: form.nda,
     features: cleanFeatures(form.features),
     featureSpecs: toPayload(

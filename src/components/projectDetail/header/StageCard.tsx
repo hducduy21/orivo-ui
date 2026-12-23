@@ -1,6 +1,7 @@
 import type { ContractDocument, ProjectDetailResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 import { formatMoney } from '../../../data/money'
+import { isContinuous, rateText } from '../../../data/continuous'
 import { ownPaid, paidPercent } from '../../../data/projectBalance'
 import { signedContracts } from '../../../data/projectBanner'
 import { displayProgress, stageFromStep, projectStepLabel, addsToStageLabel } from '../../../data/projectStep'
@@ -93,19 +94,28 @@ export function StageCard({
         )}
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-3 border-t border-(--v2-line) pt-4 compact:grid compact:grid-cols-2 compact:gap-x-4">
-        <Metric id="metric-value" label={t('projectDetail.metricValue')} value={money(p.price)} />
-        <Metric
-          id="metric-paid"
-          label={t('projectDetail.metricPaid')}
-          value={`${money(ownPaid(p))} (${Math.round(paidPercent(p))}%)`}
-        />
-        <Metric
-          id="metric-days"
-          label={t('projectDetail.metricDays')}
-          value={
-            p.developmentDays != null ? t('projectDetail.daysUnit', { n: p.developmentDays }) : '—'
-          }
-        />
+        {isContinuous(p) ? (
+          <>
+            <Metric id="metric-rate" label={t('continuous.rateLabel')} value={rateText(p.pointRate, p.currency, t)} />
+            <Metric id="metric-paid" label={t('projectDetail.metricPaid')} value={money(ownPaid(p))} />
+          </>
+        ) : (
+          <>
+            <Metric id="metric-value" label={t('projectDetail.metricValue')} value={money(p.price)} />
+            <Metric
+              id="metric-paid"
+              label={t('projectDetail.metricPaid')}
+              value={`${money(ownPaid(p))} (${Math.round(paidPercent(p))}%)`}
+            />
+            <Metric
+              id="metric-days"
+              label={t('projectDetail.metricDays')}
+              value={
+                p.developmentDays != null ? t('projectDetail.daysUnit', { n: p.developmentDays }) : '—'
+              }
+            />
+          </>
+        )}
         <Metric
           id="metric-contracts"
           label={t('projectDetail.metricContracts')}

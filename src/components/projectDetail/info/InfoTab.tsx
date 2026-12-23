@@ -2,6 +2,7 @@ import { useRef, type ReactNode } from 'react'
 import type { ProjectDetailResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 import { depositOf, formatMoney } from '../../../data/money'
+import { isContinuous, rateText } from '../../../data/continuous'
 import { ownPaid, paidPercent } from '../../../data/projectBalance'
 import { canDecidePrice, priceStateOf, stageFromStep } from '../../../data/projectStep'
 import { relativeTime } from '../../../data/utils'
@@ -185,6 +186,31 @@ function PaymentCard({ project: p, t }: { project: ProjectDetailResponse; t: TFn
   const deposit = p.price != null ? depositOf(p.price, p.currency) : null
   // US-125: nothing is due on a cancelled project, so only what was paid is shown.
   const cancelled = p.status === 'CANCELLED'
+  // US-137: a rate per point, no total price, deposit or balance.
+  if (isContinuous(p))
+    return (
+      <Card padded>
+        <h3 className={`${H2} mb-3.5`}>{t('detail.payment')}</h3>
+        {!cancelled && priceState !== 'CONFIRMED' && (
+          <p className="mt-0 mb-3.5 text-v2-sm leading-normal text-v2-ink">
+            {t(`continuous.priceStatus.${priceState}`)}
+          </p>
+        )}
+        <div className="text-v2-xs font-semibold tracking-wider text-v2-ink3 uppercase">
+          {t('continuous.rateLabel')}
+        </div>
+        <div data-testid="point-rate" className="v2-num text-[22px] font-bold tracking-tight text-v2-ink">
+          {rateText(p.pointRate, p.currency, t)}
+        </div>
+        <p className="mt-2 mb-0 text-v2-sm leading-normal text-v2-ink2">{t('continuous.billingRule')}</p>
+        {ownPaid(p) > 0 && (
+          <div className="mt-3 flex justify-between gap-3 border-t border-v2-fill pt-2.5 text-v2-sm">
+            <span className="text-v2-ink3">{t('projectDetail.metricPaid')}</span>
+            <span className="v2-num font-semibold text-v2-ink">{formatMoney(ownPaid(p), p.currency)}</span>
+          </div>
+        )}
+      </Card>
+    )
   return (
     <Card padded>
       <h3 className={`${H2} mb-3.5`}>{t('detail.payment')}</h3>

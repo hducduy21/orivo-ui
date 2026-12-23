@@ -1,5 +1,6 @@
 import { apiClient } from './client'
-import type { ApiResult, ProjectStage, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse, OrivoSignRequest, IdentityVerificationRequest } from './types'
+import type {
+  SetPointRateRequest, ApiResult, ProjectStage, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse, OrivoSignRequest, IdentityVerificationRequest } from './types'
 
 export const adminApi = {
   dashboard: () =>
@@ -92,6 +93,13 @@ export const adminApi = {
   updateProject: (id: string, body: AdminUpdateProjectRequest) =>
     apiClient
       .patch<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}`, body)
+      .then((r) => r.data),
+
+  setPointRate: (id: string, pointRate: number) =>
+    apiClient
+      .patch<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/point-rate`, {
+        pointRate,
+      } satisfies SetPointRateRequest)
       .then((r) => r.data),
 
   setPrice: (id: string, price: number, developmentDays: number) =>

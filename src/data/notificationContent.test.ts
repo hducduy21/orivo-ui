@@ -19,6 +19,9 @@ const invoice = { ...amount, invoiceNumber: 'INV-1', dueDate: '2026-12-20' }
 
 const PARAMS: Record<NotificationType, Record<string, string>> = {
   PRICE_ESTIMATED: { ...amount, developmentDays: '30', revision: 'false' },
+  POINT_RATE_PROPOSED: { amount: '2.00', currency: 'USD', revision: 'false' },
+  ADMIN_POINT_RATE_CONFIRMED: amount,
+  ADMIN_POINT_RATE_RE_ESTIMATE_REQUESTED: amount,
   CONTRACT_READY: { contractNumber: 'C-1' },
   CONTRACT_SIGNED: { contractNumber: 'C-1' },
   SIGNING_PROCESS_CHANGED: { contractNumber: 'C-1' },
@@ -122,6 +125,9 @@ describe('notificationTarget', () => {
   const EXPECTED: Record<NotificationType, string> = {
     PRICE_ESTIMATED: '/app/projects/p1',
     CONTRACT_READY: '/app/projects/p1',
+    POINT_RATE_PROPOSED: '/app/projects/p1',
+    ADMIN_POINT_RATE_CONFIRMED: '/admin/projects/p1',
+    ADMIN_POINT_RATE_RE_ESTIMATE_REQUESTED: '/admin/projects/p1',
     CONTRACT_SIGNED: '/app/projects/p1',
     SIGNING_PROCESS_CHANGED: '/app/projects/p1',
     STAGE_ADVANCED: '/app/projects/p1',

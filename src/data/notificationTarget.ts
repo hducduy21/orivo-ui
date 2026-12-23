@@ -11,6 +11,7 @@ type Destination =
 
 const DESTINATION: Record<NotificationType, Destination> = {
   PRICE_ESTIMATED: 'customerProject',
+  POINT_RATE_PROPOSED: 'customerProject',
   CONTRACT_READY: 'customerProject',
   CONTRACT_SIGNED: 'customerProject',
   // Opens the CR when `params.changeRequestId` is set, else the project.
@@ -26,6 +27,8 @@ const DESTINATION: Record<NotificationType, Destination> = {
   ADMIN_LEAD_CLAIMED: 'adminProject',
   ADMIN_PRICE_CONFIRMED: 'adminProject',
   ADMIN_RE_ESTIMATE_REQUESTED: 'adminProject',
+  ADMIN_POINT_RATE_CONFIRMED: 'adminProject',
+  ADMIN_POINT_RATE_RE_ESTIMATE_REQUESTED: 'adminProject',
   ADMIN_CUSTOMER_SIGNED: 'adminProject',
   ADMIN_PAYMENT_RECEIVED: 'adminPayments',
   ADMIN_PAYMENT_AFTER_CANCEL: 'adminPayments',
