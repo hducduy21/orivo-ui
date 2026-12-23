@@ -32,7 +32,9 @@ describe('admin payments with cancelled invoices (US-125)', () => {
     })
     render(<ScreenAdminPayments t={t} />)
     expect(await screen.findByText('INV-1')).toBeTruthy()
-    expect(screen.getByText(t('admin.payments.statusCancelled'))).toBeTruthy()
+    expect(
+      screen.getByText(t('admin.payments.statusCancelled'), { selector: 'span' }),
+    ).toBeTruthy()
     expect(screen.getAllByText(t('admin.payments.paidAfterCancel'))).toHaveLength(1)
     expect(screen.queryByRole('button', { name: t('invoicePaid.action') })).toBeNull()
   })

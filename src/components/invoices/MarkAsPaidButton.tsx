@@ -1,15 +1,23 @@
 import axios from 'axios'
 import { useRef, useState } from 'react'
 import { adminApi } from '../../api/admin'
-import type { InvoiceStatus } from '../../api/types'
+import type { InvoiceSettlement, InvoiceStatus } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 import { errorCodeOf } from '../../data/authRules'
-import { isOpenInvoice } from '../../data/invoiceStatus'
+import { canMarkAsPaid } from '../../data/invoiceStatus'
 import { formatMoney } from '../../data/money'
+import { formatUiDateTime } from '../../data/utils'
 import { ActionDialog, primaryButton, secondaryButton } from '../changeRequests/ActionDialog'
 
 interface Props {
-  invoice: { id: string; invoiceNumber: string; amount: number; status: InvoiceStatus }
+  invoice: {
+    id: string
+    invoiceNumber: string
+    amount: number
+    status: InvoiceStatus
+    transferReportedAt?: string | null
+    settlement?: InvoiceSettlement | null
+  }
   currency: string | null | undefined
   project: string
   customer?: string | null
@@ -22,14 +30,15 @@ function isAlreadyPaid(err: unknown): boolean {
   return axios.isAxiosError(err) && err.response?.status === 409
 }
 
-/** Admin "Mark as paid" for a payment received outside the app (US-68). Nothing for PAID or CANCELLED rows. */
+/** Admin "Mark as paid" for a payment received outside the app (US-68). Nothing for PAID rows, or CANCELLED ones without a reported transfer. */
 export function MarkAsPaidButton({ invoice, currency, project, customer, onChanged, t }: Props) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
   const [failure, setFailure] = useState<'already' | 'cancelled' | 'error' | null>(null)
   const inFlight = useRef(false)
 
-  if (!isOpenInvoice(invoice)) return null
+  if (!canMarkAsPaid(invoice)) return null
+  const { transferReportedAt, settlement } = invoice
 
   function dismiss() {
     if (inFlight.current) return
@@ -62,6 +71,11 @@ export function MarkAsPaidButton({ invoice, currency, project, customer, onChang
     [t('invoicePaid.customer'), customer],
     [t('invoicePaid.amount'), formatMoney(invoice.amount, currency)],
   ]
+  if (transferReportedAt) {
+    if (settlement)
+      rows.push([t('swift.pay.amount'), formatMoney(settlement.amount, settlement.currency)])
+    rows.push([t('invoicePaid.swift'), formatUiDateTime(transferReportedAt, t)])
+  }
 
   return (
     <>
@@ -87,7 +101,9 @@ export function MarkAsPaidButton({ invoice, currency, project, customer, onChang
               ) : null,
             )}
           </dl>
-          <p className="m-0 text-left text-[13px] text-(--app-ink2)">{t('invoicePaid.warning')}</p>
+          <p className="m-0 text-left text-[13px] text-(--app-ink2)">
+            {t(transferReportedAt ? 'swift.admin.confirmWarning' : 'invoicePaid.warning')}
+          </p>
           {failure && (
             <div role="alert" className="text-left text-[13px] text-red-600">
               {t(

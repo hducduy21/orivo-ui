@@ -10,9 +10,11 @@ import { useIsCompact } from '../../hooks/useIsCompact'
 import { invoicesApi } from '../../api/invoices'
 import { formatUiDateValue } from '../../data/utils'
 import { invoiceTypeLabel } from '../../data/invoiceLabel'
-import { isOpenInvoice } from '../../data/invoiceStatus'
+import { INVOICE_STATUS_KEYS, returnReason } from '../../data/invoiceStatus'
+import { SwiftModal } from '../../components/payments/SwiftModal'
 import { currencyRows, formatMoney } from '../../data/money'
-import { canPayByPayOs } from '../../data/payment'
+import { payMethodOf } from '../../data/payment'
+import type { PayMethod } from '../../data/payment'
 import { dueSoonInvoices, isInvoiceOverdue } from '../../data/dueSoon'
 import type { InvoiceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
@@ -22,6 +24,16 @@ const STATUS_TONE: Record<string, PillTone> = {
   PENDING: 'amber',
   OVERDUE: 'red',
   CANCELLED: 'gray',
+  AWAITING_CONFIRMATION: 'blue',
+}
+
+function ReturnReason({ invoice, t }: { invoice: InvoiceResponse; t: TFn }) {
+  const reason = returnReason(invoice)
+  return reason ? (
+    <div className="whitespace-pre-wrap text-v2-xs text-v2-warn wrap-anywhere">
+      {t('swift.pay.returned', { reason })}
+    </div>
+  ) : null
 }
 
 function PaymentsSkeleton({ t }: { t: TFn }) {
@@ -51,7 +63,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
     error: statsError,
     refetch: refetchStats,
   } = useAsync(invoicesApi.stats)
-  const [payOsInvoiceId, setPayOsInvoiceId] = useState<string | null>(null)
+  const [payment, setPayment] = useState<{ id: string; method: PayMethod } | null>(null)
   const compact = useIsCompact()
 
   if ((loadingInvoices && invoices === null) || (loadingStats && stats === null))
@@ -69,16 +81,28 @@ export function ScreenPayments({ t }: { t: TFn }) {
     return invoiceTypeLabel(inv, label, crLabel)
   }
 
-  function statusLabel(status: string): string {
-    if (status === 'PAID') return t('pay.statusPaid')
-    if (status === 'PENDING') return t('pay.statusPending')
-    if (status === 'OVERDUE') return t('pay.statusOverdue')
-    if (status === 'CANCELLED') return t('pay.statusCancelled')
-    return status
+  function statusLabel(status: InvoiceResponse['status']): string {
+    return t(`pay.${INVOICE_STATUS_KEYS[status]}`)
+  }
+
+  function payButton(inv: InvoiceResponse, primary: boolean, className?: string) {
+    const method = payMethodOf(inv)
+    if (!method) return null
+    const label = t(method === 'swift' ? 'swift.pay.button' : primary ? 'pay.payNow' : 'pay.payBtn')
+    return (
+      <Button
+        className={className}
+        variant={primary ? undefined : 'secondary'}
+        aria-label={`${label} ${inv.invoiceNumber}`}
+        onClick={() => setPayment({ id: inv.id, method })}
+      >
+        {label}
+      </Button>
+    )
   }
 
   // Phones: the QR sheet names the invoice it pays.
-  const paying = list.find((inv) => inv.id === payOsInvoiceId)
+  const paying = list.find((inv) => inv.id === payment?.id)
 
   function handlePaid() {
     refetch()
@@ -133,6 +157,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                 <div className="min-w-[200px] flex-1 wrap-anywhere compact:col-start-1 compact:min-w-0">
                   <div className="font-semibold text-v2-ink">{inv.projectName}</div>
                   <div className="text-v2-sm text-v2-ink3">{typeLabel(inv)}</div>
+                  <ReturnReason invoice={inv} t={t} />
                 </div>
                 <span className="text-v2-sm text-v2-ink3 compact:col-start-1">
                   {inv.dueAt
@@ -147,14 +172,10 @@ export function ScreenPayments({ t }: { t: TFn }) {
                 <span className="min-w-[120px] text-right font-bold tabular-nums text-v2-ink wrap-anywhere compact:col-span-2 compact:col-start-1 compact:min-w-0 compact:text-left">
                   {formatMoney(inv.amount, inv.currency)}
                 </span>
-                {canPayByPayOs(inv) && (
-                  <Button
-                    className="compact:col-start-2 compact:row-start-1 compact:row-span-2 compact:self-center"
-                    aria-label={`${t('pay.payNow')} ${inv.invoiceNumber}`}
-                    onClick={() => setPayOsInvoiceId(inv.id)}
-                  >
-                    {t('pay.payNow')}
-                  </Button>
+                {payButton(
+                  inv,
+                  true,
+                  'compact:col-start-2 compact:row-start-1 compact:row-span-2 compact:self-center',
                 )}
               </li>
             ))}
@@ -192,21 +213,14 @@ export function ScreenPayments({ t }: { t: TFn }) {
                     <span className="v2-mono">{inv.invoiceNumber}</span>,{' '}
                     {formatUiDateValue(inv.paidAt ?? inv.createdAt, t)}
                   </div>
+                  <ReturnReason invoice={inv} t={t} />
                 </div>
                 <div className="flex max-w-[55%] flex-col items-end gap-1.5 text-right">
                   <b className="wrap-anywhere tabular-nums">
                     {formatMoney(inv.amount, inv.currency)}
                   </b>
                   <Pill tone={STATUS_TONE[inv.status] ?? 'gray'}>{statusLabel(inv.status)}</Pill>
-                  {isOpenInvoice(inv) && canPayByPayOs(inv) && (
-                    <Button
-                      variant="secondary"
-                      aria-label={`${t('pay.payBtn')} ${inv.invoiceNumber}`}
-                      onClick={() => setPayOsInvoiceId(inv.id)}
-                    >
-                      {t('pay.payBtn')}
-                    </Button>
-                  )}
+                  {payButton(inv, false)}
                 </div>
               </li>
             ))}
@@ -243,18 +257,9 @@ export function ScreenPayments({ t }: { t: TFn }) {
                   </td>
                   <td>
                     <Pill tone={STATUS_TONE[inv.status] ?? 'gray'}>{statusLabel(inv.status)}</Pill>
+                    <ReturnReason invoice={inv} t={t} />
                   </td>
-                  <td className="text-right">
-                    {isOpenInvoice(inv) && canPayByPayOs(inv) && (
-                      <Button
-                        variant="secondary"
-                        aria-label={`${t('pay.payBtn')} ${inv.invoiceNumber}`}
-                        onClick={() => setPayOsInvoiceId(inv.id)}
-                      >
-                        {t('pay.payBtn')}
-                      </Button>
-                    )}
-                  </td>
+                  <td className="text-right">{payButton(inv, false)}</td>
                 </tr>
               ))}
             </tbody>
@@ -262,9 +267,9 @@ export function ScreenPayments({ t }: { t: TFn }) {
         )}
       </Card>
 
-      {payOsInvoiceId && (
+      {payment?.method === 'payos' && (
         <PayOsModal
-          invoiceId={payOsInvoiceId}
+          invoiceId={payment.id}
           invoice={paying}
           summary={
             compact && paying
@@ -272,8 +277,19 @@ export function ScreenPayments({ t }: { t: TFn }) {
               : undefined
           }
           t={t}
-          onClose={() => setPayOsInvoiceId(null)}
+          onClose={() => setPayment(null)}
           onPaid={handlePaid}
+        />
+      )}
+      {payment?.method === 'swift' && paying && (
+        <SwiftModal
+          invoice={paying}
+          summary={
+            compact ? { project: paying.projectName, description: typeLabel(paying) } : undefined
+          }
+          t={t}
+          onClose={() => setPayment(null)}
+          onChanged={handlePaid}
         />
       )}
     </div>

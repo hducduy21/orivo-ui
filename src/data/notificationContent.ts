@@ -54,6 +54,9 @@ export function notificationText(n: NotificationResponse, t: TFn): NotificationT
     stage: label('stage', p.stage, t),
     status: label('status', p.status, t),
     reason: p.reason,
+    customer: p.customerName,
+    project: p.projectName,
+    payment: money(p.paymentAmount, p.paymentCurrency, t),
   }
   const vars: Record<string, string> = {}
   for (const [key, value] of Object.entries(values)) if (value) vars[key] = value

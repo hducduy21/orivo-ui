@@ -1,6 +1,6 @@
 import type { ContractDocument, InvoiceResponse, ProjectStep } from '../api/types'
 import { isAppendixToSign } from './contractDocuments'
-import { isOpenInvoice } from './invoiceStatus'
+import { isOpenInvoice, isUnpaidInvoice } from './invoiceStatus'
 
 export type BannerAction =
   | 'confirmPrice'
@@ -37,15 +37,22 @@ export function signedContracts(docs: ContractDocument[] | null | undefined): nu
   return (docs ?? []).filter((d) => d.status === 'FULLY_SIGNED').length
 }
 
-/** An unpaid invoice of the project: any at BUILD, only the final balance at HANDOVER (G3). */
+/**
+ * An unpaid invoice of the project: any at BUILD, only the final balance at HANDOVER (G3). One
+ * that can be paid comes before one waiting for confirmation (US-132).
+ */
 export function payableInvoice(
   step: ProjectStep,
   projectCode: string,
   invoices: InvoiceResponse[] | null | undefined,
 ): InvoiceResponse | null {
-  const open = (invoices ?? []).filter((i) => i.projectCode === projectCode && isOpenInvoice(i))
-  if (step === 'HANDOVER') return open.find((i) => i.kind === 'FINAL_BALANCE') ?? null
-  return open[0] ?? null
+  const unpaid = (invoices ?? []).filter(
+    (i) =>
+      i.projectCode === projectCode &&
+      isUnpaidInvoice(i) &&
+      (step !== 'HANDOVER' || i.kind === 'FINAL_BALANCE'),
+  )
+  return unpaid.find(isOpenInvoice) ?? unpaid[0] ?? null
 }
 
 /** The action banner of an ACTIVE project (US-78); null for other statuses (US-91). */
@@ -67,6 +74,8 @@ export function bannerFor(
       : { key: 'CONFIRM_SIGNER', needsAction: true, actions: ['confirmSigner'] }
   if (step === 'BUILD' && appendices > 0)
     return { key: 'APPENDICES', needsAction: true, actions: ['signAppendices'] }
+  if ((step === 'BUILD' || step === 'HANDOVER') && invoice?.status === 'AWAITING_CONFIRMATION')
+    return { key: 'PAY_WAITING', needsAction: false, actions: [] }
   if ((step === 'BUILD' || step === 'HANDOVER') && invoice)
     return {
       key: step === 'HANDOVER' ? 'PAY_FINAL' : 'PAY',

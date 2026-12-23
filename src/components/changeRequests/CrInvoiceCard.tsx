@@ -1,12 +1,12 @@
 import { Link } from 'react-router-dom'
 import type { ChangeRequestDetail, ChangeRequestInvoice } from '../../api/types'
 import type { TFn } from '../../data/i18n'
-import { isOpenInvoice } from '../../data/invoiceStatus'
+import { INVOICE_STATUS_KEYS, isOpenInvoice } from '../../data/invoiceStatus'
 import { formatMoney } from '../../data/money'
 import { paidMethodLabel } from '../../data/paymentMethod'
 import { parseServerDate } from '../../data/serverDate'
 import { formatUiDate } from '../../data/utils'
-import { MarkAsPaidButton } from '../invoices/MarkAsPaidButton'
+import { CrAdminInvoiceActions } from './CrAdminInvoiceActions'
 import { CrPayButton } from './CrPayButton'
 
 interface Props {
@@ -16,13 +16,6 @@ interface Props {
   area: 'app' | 'admin'
   onPaid: () => void
   t: TFn
-}
-
-const STATUS_KEYS = {
-  PENDING: 'statusPending',
-  PAID: 'statusPaid',
-  OVERDUE: 'statusOverdue',
-  CANCELLED: 'statusCancelled',
 }
 
 /** A CR's deposit or balance invoice: the owner pays it, an admin can mark it paid. */
@@ -52,7 +45,7 @@ export function CrInvoiceCard({ invoice, kind, cr, area, onPaid, t }: Props) {
           </>
         )}
         <dt className="text-(--app-ink2)">{t('cr.orivoSign.status')}</dt>
-        <dd className="m-0 text-right">{t(`pay.${STATUS_KEYS[invoice.status]}`)}</dd>
+        <dd className="m-0 text-right">{t(`pay.${INVOICE_STATUS_KEYS[invoice.status]}`)}</dd>
         {method && (
           <>
             <dt className="text-(--app-ink2)">{t('cr.invoices.method')}</dt>
@@ -62,14 +55,8 @@ export function CrInvoiceCard({ invoice, kind, cr, area, onPaid, t }: Props) {
       </dl>
       <div className="mt-2.5 flex flex-wrap items-center gap-3">
         {unpaid && area === 'app' && <CrPayButton invoiceId={invoice.id} onPaid={onPaid} t={t} />}
-        {unpaid && area === 'admin' && (
-          <MarkAsPaidButton
-            invoice={invoice}
-            currency={cr.currency}
-            project={`${cr.projectCode} "${cr.projectName}" · ${cr.code}`}
-            onChanged={onPaid}
-            t={t}
-          />
+        {area === 'admin' && (
+          <CrAdminInvoiceActions invoice={invoice} cr={cr} onChanged={onPaid} t={t} />
         )}
         <Link to={`/${area}/payments`} className="text-[13px] font-semibold text-(--blue-600)">
           {t('cr.orivoSign.payments')}

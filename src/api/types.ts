@@ -44,7 +44,7 @@ export type ProjectStep =
   | 'HANDOVER'
 export type PriceDecision = 'CONFIRMED' | 'RE_ESTIMATE'
 export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
-export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED'
+export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED' | 'AWAITING_CONFIRMATION'
 export type NotificationKind = 'BUILD' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
 export type UserRole = 'ADMIN' | 'CUSTOMER'
 export type EmailLanguage = 'vi' | 'en'
@@ -69,6 +69,8 @@ export type NotificationType =
   | 'ADMIN_CUSTOMER_SIGNED'
   | 'ADMIN_PAYMENT_RECEIVED'
   | 'ADMIN_PAYMENT_AFTER_CANCEL'
+  | 'ADMIN_TRANSFER_REPORTED'
+  | 'TRANSFER_NOT_RECEIVED'
   | 'ADMIN_CR_CREATED'
   | 'CR_REJECTED'
   | 'CR_PRICE_ESTIMATED'
@@ -410,6 +412,11 @@ export interface InvoiceResponse {
   cancelledAt?: string | null
   /** How it is or was paid (US-131); null when it cannot be paid online. Never calculated here. */
   settlement?: InvoiceSettlement | null
+  /** When the customer reported the SWIFT transfer (US-132). */
+  transferReportedAt?: string | null
+  /** Last report returned as not received (US-133); cleared by a new report. */
+  transferRejectedAt?: string | null
+  transferRejectionReason?: string | null
 }
 
 export interface InvoiceSettlement {
@@ -432,6 +439,11 @@ export interface SwiftDetails {
   swiftCode: string
   intermediaryBank?: string | null
   note?: string | null
+}
+
+export interface SwiftSettingsResponse {
+  configured: boolean
+  details?: SwiftDetails | null
 }
 
 export interface AdminSwiftSettingsResponse {

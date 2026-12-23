@@ -35,6 +35,9 @@ New code: prefer small feature-oriented components; do not grow the large screen
 ## Customer country (epic-14, US-126/127)
 `CustomerCountry` = `VIETNAM` | `GLOBAL`; helpers in `src/data/country.ts` (default currency, preselection from UI language). It lives in the session (`AuthContext.updateCountry` after a Settings change) and drives the default UI language when the visitor chose none. A GLOBAL invite hint (`src/data/inviteCountry.ts`, tab only) defaults invite/sign-in/register to English and Global. `register`/Google send `language` only for an explicit stored choice. A currency the user picked (or a stored lead currency) is never changed by a country change; `PUT /api/admin/leads` must always send `budgetCurrency`.
 
+## SWIFT payment (epic-15, US-132/133)
+`AWAITING_CONFIRMATION` is unpaid but not payable: use `data/invoiceStatus` (`isOpenInvoice` = can pay, `isUnpaidInvoice` = money not received, `canMarkAsPaid`) and `data/payment.payMethodOf`; never compare statuses inline. Amounts, currency and rate come from `InvoiceResponse.settlement`; nothing is converted on the client. `components/payments/SwiftModal` reads the bank details on every open. CR payloads carry no claim data, so CR cards read it from the invoice list.
+
 ## Routing and auth
 - Public: `/`, `/company`, `/project-invite`, `/login`, `/register`, `/auth/callback` (Google OAuth code flow). `/app/*` is wrapped by `ProtectedRoute`, `/admin/*` by `AdminRoute` (role ADMIN).
 - Session `{token, refreshToken, user}` lives in `localStorage` key `orivo_session` (`src/auth/session.ts`). Role checks are client-side only; the backend is the authority.

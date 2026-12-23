@@ -3,10 +3,12 @@ import { useAsync } from '../../hooks/useAsync'
 import type { TFn } from '../../data/i18n'
 import { invoiceTypeLabel } from '../../data/invoiceLabel'
 import { formatMoney } from '../../data/money'
-import { isPaidAfterCancel } from '../../data/invoiceStatus'
+import { INVOICE_STATUS_KEYS, isPaidAfterCancel } from '../../data/invoiceStatus'
 import { paidMethodLabel } from '../../data/paymentMethod'
 import { LoadError } from '../LoadError'
 import { MarkAsPaidButton } from './MarkAsPaidButton'
+import { RejectTransferButton } from './RejectTransferButton'
+import { TransferClaimInfo } from './TransferClaimInfo'
 
 interface Props {
   projectCode: string
@@ -14,13 +16,6 @@ interface Props {
   version: string
   onPaid: () => void
   t: TFn
-}
-
-const STATUS_KEYS = {
-  PENDING: 'statusPending',
-  PAID: 'statusPaid',
-  OVERDUE: 'statusOverdue',
-  CANCELLED: 'statusCancelled',
 }
 
 /** The invoices of one project on the admin project detail (US-68). */
@@ -60,8 +55,10 @@ export function ProjectInvoices({ projectCode, version, onPaid, t }: Props) {
             <div className="text-[12px] text-(--app-ink2)">
               {invoiceTypeLabel(invoice, kindLabel(invoice), kindLabel(invoice))}
               {' · '}
-              {paidMethodLabel(invoice, t) ?? t(`admin.payments.${STATUS_KEYS[invoice.status]}`)}
+              {paidMethodLabel(invoice, t) ??
+                t(`admin.payments.${INVOICE_STATUS_KEYS[invoice.status]}`)}
             </div>
+            <TransferClaimInfo invoice={invoice} t={t} />
             {isPaidAfterCancel(invoice) && (
               <div className="text-[12px] font-semibold text-red-600">
                 {t('admin.payments.paidAfterCancel')}
@@ -80,6 +77,7 @@ export function ProjectInvoices({ projectCode, version, onPaid, t }: Props) {
               onChanged={changed}
               t={t}
             />
+            <RejectTransferButton invoice={invoice} onChanged={changed} t={t} />
           </div>
         </li>
       ))}

@@ -29,6 +29,8 @@ const DESTINATION: Record<NotificationType, Destination> = {
   ADMIN_CUSTOMER_SIGNED: 'adminProject',
   ADMIN_PAYMENT_RECEIVED: 'adminPayments',
   ADMIN_PAYMENT_AFTER_CANCEL: 'adminPayments',
+  ADMIN_TRANSFER_REPORTED: 'adminPayments',
+  TRANSFER_NOT_RECEIVED: 'customerPayments',
   ADMIN_IDENTITY_VERIFICATION_REQUIRED: 'adminProject',
   IDENTITY_VERIFIED: 'customerProject',
   ADMIN_CR_VERIFICATION_REQUIRED: 'adminChangeRequest',

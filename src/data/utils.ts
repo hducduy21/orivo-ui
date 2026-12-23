@@ -94,6 +94,14 @@ export function formatUiDateValue(value: string | null | undefined, t: TFn): str
   return Number.isNaN(date.getTime()) ? value : formatUiDate(date, t)
 }
 
+/** Date and time of a server timestamp in the browser zone, per UI language. */
+export function formatUiDateTime(value: string, t: TFn): string {
+  const date = parseServerDate(value)
+  if (Number.isNaN(date.getTime())) return value
+  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(date)
+  return `${formatUiDate(date, t)} ${time}`
+}
+
 /** For date-only values (`YYYY-MM-DD`): includes the year and never shifts with the time zone. */
 export function formatCalendarDate(date: string | null | undefined): string {
   if (!date) return '—'

@@ -55,6 +55,17 @@ function DashboardContent({ t }: { t: TFn }) {
     { enabled: documentIds.length > 0 },
   )
 
+  // Only when an invoice is on the to-do list: one with a reported transfer offers no payment (US-132).
+  const hasInvoiceItem = deriveActionItems(
+    projectsState.data ?? [],
+    notifsState.data ?? [],
+  ).some((i) => i.kind === 'payInvoice')
+  const invoicesState = useAsync(
+    () => Promise.resolve().then(() => invoicesApi.list()),
+    [],
+    { enabled: hasInvoiceItem },
+  )
+
   if (projectsState.loading || notifsState.loading || (statsState.loading && statsState.data === null)) return <DashboardSkeleton t={t} />
 
   if (projectsState.error || !projectsState.data) {
@@ -98,7 +109,12 @@ function DashboardContent({ t }: { t: TFn }) {
     )
   }
 
-  const items = deriveActionItems(projects, notifications, documentsState.data ?? {})
+  const waiting = new Set(
+    (invoicesState.data ?? [])
+      .filter((i) => i.status === 'AWAITING_CONFIRMATION')
+      .map((i) => i.id),
+  )
+  const items = deriveActionItems(projects, notifications, documentsState.data ?? {}, waiting)
   const featured = pickFeatured(projects, items) ?? projects[0]
   const others = projects.filter((p) => p.id !== featured.id)
   const activeCount = projects.filter((p) => p.status === 'ACTIVE').length

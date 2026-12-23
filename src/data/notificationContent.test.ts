@@ -47,6 +47,14 @@ const PARAMS: Record<NotificationType, Record<string, string>> = {
   ADMIN_CR_VERIFICATION_REQUIRED: { crCode: 'CR-01', changeRequestId: 'c1' },
   CR_IDENTITY_VERIFIED: { crCode: 'CR-01', changeRequestId: 'c1' },
   ADMIN_PAYMENT_AFTER_CANCEL: invoice,
+  ADMIN_TRANSFER_REPORTED: {
+    ...invoice,
+    customerName: 'An',
+    projectName: 'Shop',
+    paymentAmount: '1923.08',
+    paymentCurrency: 'USD',
+  },
+  TRANSFER_NOT_RECEIVED: { ...invoice, reason: 'Nothing on the account' },
   CR_PRICE_ESTIMATED: {
     ...amount,
     crCode: 'CR-01',
@@ -129,6 +137,8 @@ describe('notificationTarget', () => {
     ADMIN_RE_ESTIMATE_REQUESTED: '/admin/projects/p1',
     ADMIN_CUSTOMER_SIGNED: '/admin/projects/p1',
     ADMIN_PAYMENT_RECEIVED: '/admin/payments',
+    ADMIN_TRANSFER_REPORTED: '/admin/payments',
+    TRANSFER_NOT_RECEIVED: '/app/payments',
     ADMIN_CR_CREATED: '/admin/projects/p1/change-requests/c1',
     CR_REJECTED: '/app/projects/p1/change-requests/c1',
     CR_PRICE_ESTIMATED: '/app/projects/p1/change-requests/c1',

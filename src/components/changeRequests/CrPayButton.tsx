@@ -2,8 +2,11 @@ import { useState } from 'react'
 import { invoicesApi } from '../../api/invoices'
 import { useAsync } from '../../hooks/useAsync'
 import type { TFn } from '../../data/i18n'
-import { canPayByPayOs } from '../../data/payment'
+import { returnReason } from '../../data/invoiceStatus'
+import { payMethodOf } from '../../data/payment'
+import type { PayMethod } from '../../data/payment'
 import { PayOsModal } from '../PayOsModal'
+import { SwiftModal } from '../payments/SwiftModal'
 
 /**
  * Pay action of a CR invoice. The CR payload has no payment quote, so it is read from the
@@ -18,7 +21,8 @@ export function CrPayButton({
   onPaid: () => void
   t: TFn
 }) {
-  const [paying, setPaying] = useState(false)
+  // The method is fixed when the dialog opens, so a reload cannot swap dialogs.
+  const [paying, setPaying] = useState<PayMethod | null>(null)
   const { data, error, refetch } = useAsync(invoicesApi.list)
   const invoice = data?.find((i) => i.id === invoiceId)
 
@@ -36,25 +40,41 @@ export function CrPayButton({
       </span>
     )
 
+  const method = payMethodOf(invoice)
+  const reason = returnReason(invoice)
+
+  function changed() {
+    refetch()
+    onPaid()
+  }
+
   return (
     <>
-      {canPayByPayOs(invoice) && (
+      {reason && (
+        <span role="status" className="w-full whitespace-pre-wrap text-[13px] wrap-anywhere">
+          {t('swift.pay.returned', { reason })}
+        </span>
+      )}
+      {method && (
         <button
           type="button"
-          onClick={() => setPaying(true)}
+          onClick={() => setPaying(method)}
           className="cursor-pointer rounded-md border-0 bg-(--blue-600) px-3 py-1.5 text-xs font-semibold text-white"
         >
-          {t('pay.payBtn')}
+          {t(method === 'swift' ? 'swift.pay.button' : 'pay.payBtn')}
         </button>
       )}
-      {paying && (
+      {paying === 'payos' && (
         <PayOsModal
           invoiceId={invoiceId}
           invoice={invoice}
           t={t}
-          onClose={() => setPaying(false)}
+          onClose={() => setPaying(null)}
           onPaid={onPaid}
         />
+      )}
+      {paying === 'swift' && invoice && (
+        <SwiftModal invoice={invoice} t={t} onClose={() => setPaying(null)} onChanged={changed} />
       )}
     </>
   )

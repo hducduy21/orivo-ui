@@ -36,6 +36,8 @@ export function deriveActionItems(
   projects: ProjectSummaryResponse[],
   notifications: NotificationResponse[],
   documents: Record<string, ContractDocument[]> = {},
+  /** Invoices with a reported transfer waiting: nothing to pay (US-132). */
+  waiting: ReadonlySet<string> = new Set(),
 ): ActionItem[] {
   const items: ActionItem[] = []
   const live = new Map(projects.filter((p) => p.status === 'ACTIVE').map((p) => [p.id, p]))
@@ -75,7 +77,11 @@ export function deriveActionItems(
     if (!project) continue
     if (INVOICE_OPEN.has(n.type)) {
       const key = n.invoiceId ?? n.id
-      if ((n.invoiceId && paid.has(n.invoiceId)) || seen.has(`inv-${key}`)) continue
+      if (
+        (n.invoiceId && (paid.has(n.invoiceId) || waiting.has(n.invoiceId))) ||
+        seen.has(`inv-${key}`)
+      )
+        continue
       seen.add(`inv-${key}`)
       items.push({
         id: `inv-${key}`,

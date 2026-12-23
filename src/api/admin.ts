@@ -83,6 +83,12 @@ export const adminApi = {
       .patch<ApiResult<InvoiceResponse>>(`/api/admin/invoices/${id}/confirm`)
       .then((r) => r.data),
 
+  /** Returns a reported SWIFT transfer as not received (US-133). */
+  rejectTransfer: (id: string, reason: string) =>
+    apiClient
+      .post<ApiResult<InvoiceResponse>>(`/api/admin/invoices/${id}/transfer-rejection`, { reason })
+      .then((r) => r.data),
+
   updateProject: (id: string, body: AdminUpdateProjectRequest) =>
     apiClient
       .patch<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}`, body)

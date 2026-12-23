@@ -176,7 +176,9 @@ describe('CR lifecycle (US-65)', () => {
     vi.mocked(invoicesApi.list).mockResolvedValue({
       success: true,
       message: '',
-      data: [{ id: 'i2', settlement: { method: 'PAYOS_QR' } } as InvoiceResponse],
+      data: [
+        { id: 'i2', status: 'PENDING', settlement: { method: 'PAYOS_QR' } } as InvoiceResponse,
+      ],
     })
     await renderAs('app')
     const deposit = screen.getByRole('region', { name: t('cr.invoices.deposit') })
