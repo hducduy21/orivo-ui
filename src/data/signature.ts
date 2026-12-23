@@ -32,7 +32,7 @@ export function toSignRequest(
   signature: string,
   agreed: boolean,
   place: string,
-): CustomerSignRequest {
+): Omit<CustomerSignRequest, 'otpCode'> {
   return {
     signatureImage: signature.replace(/^data:image\/png;base64,/, ''),
     agreed,

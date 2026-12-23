@@ -2,6 +2,7 @@ import { leadsEn, leadsVi } from './leadsI18n'
 import { lifecycleEn, lifecycleVi } from './lifecycleI18n'
 import { pauseEn, pauseVi } from './pauseI18n'
 import { projectCancelEn, projectCancelVi } from './cancelI18n'
+import { signCodeEn, signCodeVi } from './signCodeI18n'
 
 export type AppLang = 'en' | 'vi'
 
@@ -11,6 +12,7 @@ const APP_I18N = {
     lifecycle: lifecycleEn,
     pause: pauseEn,
     projectCancel: projectCancelEn,
+    signCode: signCodeEn,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Please check the highlighted fields.',
@@ -760,6 +762,11 @@ const APP_I18N = {
         ADMIN_PROJECT_CREATED: { title: 'New project', body: 'A customer created a new project.' },
         ADMIN_PRICE_CONFIRMED: { title: 'Customer confirmed the price', body: 'The estimate of {amount} was confirmed.' },
         ADMIN_RE_ESTIMATE_REQUESTED: { title: 'Customer asked for a new estimate', body: 'A new estimate was requested for {amount}.' },
+        SIGNING_PROCESS_CHANGED: {
+          title: 'Signing steps have changed',
+          body: 'Please confirm your signer information again for contract {contract} so it can be verified before you sign.',
+          bodyAppendix: 'The appendix of change request {code} was generated again. You can sign it after your identity is verified.',
+        },
         ADMIN_CUSTOMER_SIGNED: { title: 'Customer signed the contract', body: 'Contract {contract} is waiting for the Orivo signature.' },
         ADMIN_PAYMENT_RECEIVED: { title: 'Payment received', body: 'Invoice {invoice}: {amount}.' },
         ADMIN_LEAD_CREATED: { title: 'New project request', body: 'A visitor sent a project request from the website.' },
@@ -1710,6 +1717,7 @@ const APP_I18N = {
     lifecycle: lifecycleVi,
     pause: pauseVi,
     projectCancel: projectCancelVi,
+    signCode: signCodeVi,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Vui lòng kiểm tra các trường được đánh dấu.',
@@ -2456,6 +2464,11 @@ const APP_I18N = {
         ADMIN_PROJECT_CREATED: { title: 'Dự án mới', body: 'Khách hàng vừa tạo một dự án mới.' },
         ADMIN_PRICE_CONFIRMED: { title: 'Khách hàng đã xác nhận báo giá', body: 'Báo giá {amount} đã được xác nhận.' },
         ADMIN_RE_ESTIMATE_REQUESTED: { title: 'Khách hàng yêu cầu báo giá lại', body: 'Yêu cầu báo giá lại cho mức {amount}.' },
+        SIGNING_PROCESS_CHANGED: {
+          title: 'Quy trình ký đã thay đổi',
+          body: 'Vui lòng xác nhận lại thông tin người ký của hợp đồng {contract} để được xác minh trước khi ký.',
+          bodyAppendix: 'Phụ lục của yêu cầu thay đổi {code} đã được tạo lại. Bạn có thể ký sau khi danh tính được xác minh.',
+        },
         ADMIN_CUSTOMER_SIGNED: { title: 'Khách hàng đã ký hợp đồng', body: 'Hợp đồng {contract} đang chờ Orivo ký.' },
         ADMIN_PAYMENT_RECEIVED: { title: 'Đã nhận thanh toán', body: 'Hoá đơn {invoice}: {amount}.' },
         ADMIN_LEAD_CREATED: { title: 'Yêu cầu dự án mới', body: 'Một khách truy cập vừa gửi yêu cầu dự án từ trang chủ.' },

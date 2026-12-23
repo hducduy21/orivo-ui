@@ -21,6 +21,7 @@ const PARAMS: Record<NotificationType, Record<string, string>> = {
   PRICE_ESTIMATED: { ...amount, developmentDays: '30', revision: 'false' },
   CONTRACT_READY: { contractNumber: 'C-1' },
   CONTRACT_SIGNED: { contractNumber: 'C-1' },
+  SIGNING_PROCESS_CHANGED: { contractNumber: 'C-1' },
   STAGE_ADVANCED: { stage: 'HANDOVER' },
   PROJECT_STATUS_CHANGED: { status: 'COMPLETED' },
   INVOICE_CREATED: { ...invoice, invoiceKind: 'DEPOSIT' },
@@ -109,6 +110,7 @@ describe('notificationTarget', () => {
     PRICE_ESTIMATED: '/app/projects/p1',
     CONTRACT_READY: '/app/projects/p1',
     CONTRACT_SIGNED: '/app/projects/p1',
+    SIGNING_PROCESS_CHANGED: '/app/projects/p1',
     STAGE_ADVANCED: '/app/projects/p1',
     PROJECT_STATUS_CHANGED: '/app/projects/p1',
     INVOICE_CREATED: '/app/payments',
@@ -141,6 +143,14 @@ describe('notificationTarget', () => {
     expect(notificationText(n, makeT('vi')).title).toBe('Yêu cầu thay đổi mới CR-02')
     expect(notificationText(n, makeT('en')).body).toBe('A customer submitted change request CR-02.')
     expect(notificationTarget(n, 'admin')).toBe('/admin/projects/p1')
+  })
+
+  it('opens the CR of a changed appendix, else the project (SIGNING_PROCESS_CHANGED)', () => {
+    const params = { crCode: 'CR-01', changeRequestId: 'c1' }
+    const n = { ...base, type: 'SIGNING_PROCESS_CHANGED' as const, params }
+    expect(notificationTarget(n, 'app')).toBe('/app/projects/p1/change-requests/c1')
+    expect(notificationText(n, makeT('en')).body).toContain('change request CR-01')
+    expect(notificationText(n, makeT('vi')).body).toContain('CR-01')
   })
 
   it('handles old rows', () => {

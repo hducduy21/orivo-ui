@@ -1,13 +1,28 @@
 import { useId, useRef, useState } from 'react'
-import type { CustomerSignRequest } from '../api/types'
+import type { CustomerSignRequest, SignCodeResponse } from '../api/types'
+import { errorCodeOf } from '../data/authRules'
 import type { TFn } from '../data/i18n'
+import {
+  codeErrorText,
+  isDeadCode,
+  requestErrorText,
+  resendSeconds,
+  resendTime,
+  retryAfterOf,
+  isCoolingDown,
+  type CodeError,
+} from '../data/signCode'
 import { canSign, SIGN_PLACE_MAX, toSignRequest, validatePlace } from '../data/signature'
 import { Button, Checkbox, Input } from './ui'
+import { SignCodeDialog } from './sign/SignCodeDialog'
 import { SignaturePad } from './SignaturePad'
 
 export type SignOutcome =
   | { ok: true }
-  | { ok: false; error?: string; fieldErrors?: Record<string, string> }
+  | { ok: false; error?: string; fieldErrors?: Record<string, string>; codeError?: CodeError }
+
+/** The code the server holds for this document, as far as this form knows. */
+type SentCode = { maskedEmail: string | null; resendAt: number; dead: boolean }
 
 type Props = {
   /** False while the document cannot be signed yet. */
@@ -16,18 +31,25 @@ type Props = {
   agreeLabel: string
   /** Says why signing is not possible yet, while `ready` is false. */
   lockedHint?: string
-  /** Overrides the default "Sign" button text (e.g. "Sign the contract"). */
+  /** Overrides the default "Sign" text of the confirm button (e.g. "Sign the contract"). */
   submitLabel?: string
   /** The caller already shows a heading; keep the title for assistive tech only. */
   hideTitle?: boolean
   t: TFn
+  /** Emails a code for this document; rejects when it was not sent. */
+  onRequestCode: () => Promise<SignCodeResponse>
+  /** Return true when the refusal means the screen has moved on and is handled by the caller. */
+  onRequestRefused: (err: unknown) => boolean
+  /** The document behind the code may have changed: load it again. */
+  onReload: () => void
   /** Sends the signature; must resolve, not reject. */
   onSubmit: (request: CustomerSignRequest) => Promise<SignOutcome>
 }
 
 /**
- * Signature, agreement and place of signing (project contract and CR appendix). It may be rendered
- * inside another form, so it has none of its own and Enter must not submit the outer one.
+ * Signature, agreement and place of signing, then the emailed code (project contract and CR
+ * appendix). It may be rendered inside another form, so it has none of its own and Enter must not
+ * submit the outer one.
  */
 export function SigningForm({
   ready,
@@ -37,6 +59,9 @@ export function SigningForm({
   submitLabel,
   hideTitle = false,
   t,
+  onRequestCode,
+  onRequestRefused,
+  onReload,
   onSubmit,
 }: Props) {
   const id = useId()
@@ -48,6 +73,12 @@ export function SigningForm({
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
   const [signed, setSigned] = useState(false)
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState<SentCode | null>(null)
+  const [open, setOpen] = useState(false)
+  const [code, setCode] = useState('')
+  const [codeError, setCodeError] = useState('')
+  const [notice, setNotice] = useState('')
   // Blocks a second click that arrives before the button is re-rendered as disabled.
   const pending = useRef(false)
 
@@ -65,22 +96,108 @@ export function SigningForm({
     })
   }
 
+  const filled = canSign({ ready, signature, agreed, place })
+
+  function showCodeDialog(next: SentCode, message = '') {
+    setSent(next)
+    setCode('')
+    setCodeError('')
+    setNotice(message)
+    setOpen(true)
+  }
+
+  async function requestCode() {
+    if (pending.current) return
+    pending.current = true
+    setSending(true)
+    setError('')
+    setCodeError('')
+    setNotice('')
+    try {
+      const data = await onRequestCode()
+      showCodeDialog(
+        {
+          maskedEmail: data.maskedEmail,
+          resendAt: resendTime(resendSeconds(data.resendAvailableAt)),
+          dead: false,
+        },
+        open ? t('signCode.newSent') : '',
+      )
+    } catch (err) {
+      refused(err)
+    } finally {
+      pending.current = false
+      setSending(false)
+    }
+  }
+
+  function refused(err: unknown) {
+    const reason = errorCodeOf(err)
+    // Sent moments ago (e.g. before a page reload): that code can still be typed in.
+    if (reason === 'SIGN_CODE_COOLDOWN') {
+      const resendAt = resendTime(retryAfterOf(err))
+      setSent({ maskedEmail: sent?.maskedEmail ?? null, dead: sent?.dead ?? false, resendAt })
+      setNotice(t('signCode.recent'))
+      setOpen(true)
+      return
+    }
+    if (onRequestRefused(err)) {
+      setOpen(false)
+      setSent(null)
+      return
+    }
+    const text = requestErrorText(err, t)
+    const changed = reason === 'DOCUMENT_CHANGED' || reason === 'SIGN_CODE_VOID'
+    // A failed send or a changed document also voids the code sent before.
+    if (changed || reason === 'SIGN_CODE_SEND_FAILED')
+      setSent((prev) => prev && { ...prev, resendAt: 0, dead: true })
+    if (open) setCodeError(text)
+    else setError(text)
+    if (changed) onReload()
+  }
+
+  /** The form button: reopens the dialog while the sent code is fresh, else asks for a new one. */
+  function start() {
+    if (!filled) return
+    setServerErrors({})
+    if (sent && !sent.dead && isCoolingDown(sent.resendAt)) showCodeDialog(sent)
+    else void requestCode()
+  }
+
   async function sign() {
-    if (pending.current || !signature || !canSign({ ready, signature, agreed, place })) return
+    if (pending.current || !signature || !filled) return
     pending.current = true
     setBusy(true)
     setError('')
+    setCodeError('')
+    setNotice('')
     setServerErrors({})
-    const outcome = await onSubmit(toSignRequest(signature, agreed, place))
+    const outcome = await onSubmit({ ...toSignRequest(signature, agreed, place), otpCode: code })
     setBusy(false)
     if (outcome.ok) {
       // Stays locked: the document is signed even while the screen is still reloading.
       setSigned(true)
+      setOpen(false)
       return
     }
-    setError(outcome.error ?? '')
-    setServerErrors(outcome.fieldErrors ?? {})
     pending.current = false
+    const { codeError: refusal, fieldErrors = {}, error: message } = outcome
+    if (refusal) {
+      setCode('')
+      setCodeError(codeErrorText(refusal, t))
+      if (isDeadCode(refusal)) setSent((prev) => prev && { ...prev, dead: true })
+      if (refusal.code === 'SIGN_CODE_VOID') onReload()
+    } else if (Object.keys(fieldErrors).length > 0) {
+      setOpen(false)
+      setError(message ?? '')
+      setServerErrors(fieldErrors)
+    } else if (message) {
+      // The same code stays usable after a server failure.
+      setCodeError(message)
+    } else {
+      setOpen(false)
+      setSent(null)
+    }
   }
 
   const fieldError = (message: string | undefined, errorId?: string) =>
@@ -152,13 +269,35 @@ export function SigningForm({
       </div>
       {fieldError(error)}
       <Button
-        onClick={() => void sign()}
-        disabled={disabled || !canSign({ ready, signature, agreed, place })}
-        aria-busy={busy}
+        onClick={start}
+        disabled={disabled || sending || !filled}
+        aria-busy={sending}
         className="self-start"
       >
-        {busy ? t('contractView.sign.submitting') : (submitLabel ?? t('contractView.sign.submit'))}
+        {sending && !open ? t('signCode.sending') : t('signCode.send')}
       </Button>
+      {open && sent && !signed && (
+        <SignCodeDialog
+          t={t}
+          maskedEmail={sent.maskedEmail}
+          resendAt={sent.resendAt}
+          code={code}
+          error={codeError}
+          notice={notice}
+          dead={sent.dead}
+          ready={ready}
+          busy={busy}
+          sending={sending}
+          confirmLabel={submitLabel ?? t('contractView.sign.submit')}
+          onCode={(value) => {
+            setCode(value)
+            setCodeError('')
+          }}
+          onConfirm={() => void sign()}
+          onResend={() => void requestCode()}
+          onClose={() => setOpen(false)}
+        />
+      )}
     </div>
   )
 }

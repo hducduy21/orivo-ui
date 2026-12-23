@@ -10,6 +10,8 @@ export interface CrActionProps {
   onStart: () => void
   onUpdated: (cr: ChangeRequestDetail) => void
   onError: (err: unknown) => void
+  /** Loads the CR again without an error message. */
+  onReload?: () => void
 }
 
 /** Pending state of one CR mutation; resolves to whether it succeeded. */

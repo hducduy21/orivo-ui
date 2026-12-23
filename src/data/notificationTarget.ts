@@ -13,6 +13,8 @@ const DESTINATION: Record<NotificationType, Destination> = {
   PRICE_ESTIMATED: 'customerProject',
   CONTRACT_READY: 'customerProject',
   CONTRACT_SIGNED: 'customerProject',
+  // Opens the CR when `params.changeRequestId` is set, else the project.
+  SIGNING_PROCESS_CHANGED: 'customerChangeRequest',
   STAGE_ADVANCED: 'customerProject',
   PROJECT_STATUS_CHANGED: 'customerProject',
   INVOICE_CREATED: 'customerPayments',

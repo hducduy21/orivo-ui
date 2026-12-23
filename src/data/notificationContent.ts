@@ -66,6 +66,8 @@ export function notificationText(n: NotificationResponse, t: TFn): NotificationT
   if (p.daysLeft === '0') bodyKey = variant('body', 'Today')
   else if (days === '1') bodyKey = variant('body', 'One')
   if (p.reason) bodyKey = variant(bodyKey, 'Reason')
+  // A type shared by the contract and a CR appendix.
+  if (p.crCode) bodyKey = variant(bodyKey, 'Appendix')
 
   const title = t(`${base}.${titleKey}`, vars)
   const body = t(`${base}.${bodyKey}`, vars)

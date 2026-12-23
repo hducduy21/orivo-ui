@@ -15,6 +15,7 @@ vi.mock('../../api/projects', () => ({
     contract: vi.fn(),
     regenerateContract: vi.fn(),
     customerSign: vi.fn(),
+    requestSignCode: vi.fn(),
   },
 }))
 vi.mock('../../api/user', () => ({ userApi: { profile: vi.fn() } }))
@@ -165,7 +166,7 @@ describe('ScreenContractView', () => {
     expect(projectsApi.get).toHaveBeenCalledTimes(2)
     expect(screen.getByText(/Nguyen Van A, CCCD 001203004567\./)).toBeTruthy()
     expect(screen.queryByRole('img', { name: t('contractView.sign.canvas') })).toBeNull()
-    expect(screen.queryByRole('button', { name: t('sign.submitContract') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t('signCode.send') })).toBeNull()
 
     // Still editable before signing, without a re-verification warning.
     fireEvent.click(screen.getByRole('button', { name: t('sign.edit') }))
@@ -184,7 +185,7 @@ describe('ScreenContractView', () => {
     expect(await screen.findByText(t('sign.step', { n: 2 }))).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: t('sign.edit') }))
     expect(screen.getByRole('note').textContent).toBe(t('sign.reverifyWarning'))
-    expect(screen.queryByRole('button', { name: t('sign.submitContract') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t('signCode.send') })).toBeNull()
     type('address', '2 Tran Phu')
     fireEvent.click(button())
     expect(await screen.findByText(t('sign.waitingBody'))).toBeTruthy()
@@ -232,7 +233,7 @@ describe('ScreenContractView', () => {
     renderView()
     const canvas = await screen.findByRole('img', { name: t('contractView.sign.canvas') })
     const submit = () =>
-      screen.getByRole<HTMLButtonElement>('button', { name: t('sign.submitContract') })
+      screen.getByRole<HTMLButtonElement>('button', { name: t('signCode.send') })
     expect(submit().disabled).toBe(true)
     fireEvent.pointerDown(canvas, { pointerId: 1, button: 0, clientX: 5, clientY: 5 })
     fireEvent.pointerMove(canvas, { pointerId: 1, clientX: 40, clientY: 30 })
@@ -242,7 +243,20 @@ describe('ScreenContractView', () => {
     })
     fireEvent.click(screen.getByRole('checkbox'))
     expect(submit().disabled).toBe(false)
+    vi.mocked(projectsApi.requestSignCode).mockResolvedValue({
+      success: true,
+      message: '',
+      data: {
+        maskedEmail: 'n***@example.com',
+        expiresAt: '2030-01-01T00:10:00Z',
+        resendAvailableAt: '2030-01-01T00:01:00Z',
+      },
+    })
     fireEvent.click(submit())
+    fireEvent.change(await screen.findByLabelText(t('signCode.label')), {
+      target: { value: '048213' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: t('sign.submitContract') }))
     expect(await screen.findByText(t('sign.successTitle'))).toBeTruthy()
     expect(screen.getByText(/500\.000 VND/)).toBeTruthy()
     expect(screen.getByRole('link', { name: t('sign.payDeposit') }).getAttribute('href')).toBe(
@@ -312,7 +326,7 @@ describe('ScreenContractView', () => {
     expect((await screen.findByRole('note')).textContent).toBe(t('sign.confirmAgain'))
     expect(input('idNumber').value).toBe(signer.idNumber)
     expect(input('address').value).toBe(signer.address)
-    expect(screen.queryByRole('button', { name: t('sign.submitContract') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t('signCode.send') })).toBeNull()
     expect(button().disabled).toBe(false)
     fireEvent.click(button())
     expect(await screen.findByText(t('sign.waitingBody'))).toBeTruthy()
@@ -332,7 +346,7 @@ describe('ScreenContractView', () => {
       await screen.findByText(t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION')),
     ).toBeTruthy()
     expect(screen.queryByRole('form')).toBeNull()
-    expect(screen.queryByRole('button', { name: t('sign.submitContract') })).toBeNull()
+    expect(screen.queryByRole('button', { name: t('signCode.send') })).toBeNull()
     expect(screen.queryByRole('button', { name: /verify identity|xác minh danh tính/i })).toBeNull()
   })
 })

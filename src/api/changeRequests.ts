@@ -4,6 +4,7 @@ import type {
   ChangeRequestDetail,
   ChangeRequestSummary,
   CustomerSignRequest,
+  SignCodeResponse,
   IdentityVerificationRequest,
   OrivoSignRequest,
   PriceDecision,
@@ -97,6 +98,11 @@ export const changeRequestsApi = {
   appendix: (crId: string) =>
     apiClient
       .get<Blob>(`/api/change-requests/${crId}/appendix`, { responseType: 'blob' })
+      .then((r) => r.data),
+
+  requestSignCode: (crId: string) =>
+    apiClient
+      .post<ApiResult<SignCodeResponse>>(`/api/change-requests/${crId}/appendix/sign-code`)
       .then((r) => r.data),
 
   customerSign: (crId: string, data: CustomerSignRequest) =>

@@ -69,6 +69,10 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
     t,
     cr,
     reloading: loading,
+    onReload: () => {
+      refetch()
+      onChanged()
+    },
     onStart: () => setFailure(''),
     onUpdated: (next: ChangeRequestDetail) => {
       setUpdated({ base: data, cr: next })

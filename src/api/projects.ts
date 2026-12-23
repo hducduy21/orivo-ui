@@ -3,6 +3,7 @@ import type {
   ApiResult, ContractDocument, ProjectSummaryResponse, ProjectDetailResponse,
   ProjectActivityResponse, ProjectReferenceResponse, CreateProjectRequest,
   PriceConfirmationRequest, SignerInfoRequest, CustomerSignRequest,
+  SignCodeResponse,
 } from './types'
 
 export const projectsApi = {
@@ -75,6 +76,11 @@ export const projectsApi = {
   regenerateContract: (id: string, data: SignerInfoRequest) =>
     apiClient
       .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/contract/regenerate`, data)
+      .then((r) => r.data),
+
+  requestSignCode: (id: string) =>
+    apiClient
+      .post<ApiResult<SignCodeResponse>>(`/api/projects/${id}/contract/sign-code`)
       .then((r) => r.data),
 
   customerSign: (id: string, data: CustomerSignRequest) =>

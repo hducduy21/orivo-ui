@@ -94,6 +94,7 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
   const actions = {
     t,
     reloading: loading,
+    onReload: refetch,
     onStart: () => setFailure(null),
     onUpdated: (next: ChangeRequestDetail) => {
       setUpdated({ base: data, cr: next })

@@ -54,6 +54,7 @@ export type NotificationType =
   | 'PRICE_ESTIMATED'
   | 'CONTRACT_READY'
   | 'CONTRACT_SIGNED'
+  | 'SIGNING_PROCESS_CHANGED'
   | 'STAGE_ADVANCED'
   | 'PROJECT_STATUS_CHANGED'
   | 'INVOICE_CREATED'
@@ -188,6 +189,14 @@ export interface CustomerSignRequest {
   signatureImage: string
   agreed: boolean
   signPlace: string
+  /** Code emailed by the sign-code endpoint of the same document (US-119). */
+  otpCode: string
+}
+
+export interface SignCodeResponse {
+  maskedEmail: string
+  expiresAt: string
+  resendAvailableAt: string
 }
 
 /** Body of `POST /api/admin/projects/{id}/contract/orivo-sign`. */
