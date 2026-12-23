@@ -38,15 +38,15 @@ import { isAccessDenied } from '../../../data/accessDenied'
 import { adminApi } from '../../../api/admin'
 import { leadErrorMessage } from '../../../data/leadErrors'
 import { projectsApi } from '../../../api/projects'
-import type { AdminUpdateProjectRequest, ProjectDetailResponse, ProjectLinks, ProjectType } from '../../../api/types'
+import type { AdminUpdateProjectRequest, ProjectDetailResponse, ProjectLinks, ProjectStatus, ProjectType } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 
 /** The form edits links as flat fields; they are nested under `links` only when loading and saving. */
-type Draft = Omit<AdminUpdateProjectRequest, 'links'> & ProjectLinks
+type Draft = Omit<AdminUpdateProjectRequest, 'links'> & ProjectLinks & { status?: ProjectStatus }
 type FieldKey = keyof Draft
 type FieldKind = 'text' | 'textarea' | 'url' | 'email' | 'date' | 'money' | 'select' | 'bool' | 'features'
 type Option = { value: string; label: string }
-interface Field { key: FieldKey; kind: FieldKind; options?: Option[]; wide?: boolean; required?: boolean }
+interface Field { key: FieldKey; kind: FieldKind; options?: Option[]; wide?: boolean; required?: boolean; readOnly?: boolean }
 interface Section { titleKey: string; fields: Field[] }
 
 const PROJECT_TYPES: ProjectType[] = ['WEBSITE', 'TOOLS', 'BOT', 'SHEET_APP', 'MOBILE_APP', 'OTHER']
@@ -60,7 +60,8 @@ function buildSections(t: TFn): Section[] {
       fields: [
         { key: 'name', kind: 'text', required: true },
         { key: 'type', kind: 'select', required: true, options: opts(PROJECT_TYPES, (v) => getTypeLabel(v as ProjectType, t)) },
-        { key: 'status', kind: 'select', required: true, options: opts(STATUSES, (v) => t(`admin.projectDetail.statuses.${v}`)) },
+        // US-123: the status only changes through the lifecycle actions.
+        { key: 'status', kind: 'select', readOnly: true, options: opts(STATUSES, (v) => t(`admin.projectDetail.statuses.${v}`)) },
         { key: 'dueDate', kind: 'date' },
         { key: 'description', kind: 'textarea', wide: true },
       ],
@@ -258,7 +259,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
     const original = pickDraft(p, keys)
     const changes: Record<string, unknown> = {}
     for (const f of fields) {
-      if (isLocked(f.key)) continue
+      if (f.readOnly || isLocked(f.key)) continue
       const next = normalize(draft[f.key], f.kind)
       if (JSON.stringify(next) !== JSON.stringify(normalize(original[f.key], f.kind))) changes[f.key] = next
     }
@@ -543,7 +544,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
             <SectionCard key={s.titleKey} title={t(`admin.projectDetail.${s.titleKey}`)}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px 20px' }}>
                 {s.fields.filter((f) => !isHidden(f.key)).map((f) => {
-                  const inEdit = editing && !isLocked(f.key)
+                  const inEdit = editing && !f.readOnly && !isLocked(f.key)
                   // The feature picker is a group of controls, so it has no single input to label.
                   const Label = inEdit && f.kind !== 'features' ? 'label' : 'div'
                   return (

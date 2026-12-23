@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { adminApi } from '../../api/admin'
 import type { ProjectDetailResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
@@ -14,53 +14,96 @@ interface Props {
   onRun: (action: () => Promise<unknown>) => void
 }
 
-/** Admin actions of a project at HANDOVER: issue the balance invoice (US-122). */
-export function AdminLifecycleActions({ project: p, t, busy, onRun }: Props) {
-  const [pending, setPending] = useState(false)
+type Pending = 'issue' | 'complete'
 
-  if (p.step !== 'HANDOVER' || p.status !== 'ACTIVE') return null
+/** Admin actions of a project at HANDOVER: issue the balance invoice (US-122), complete (US-123). */
+export function AdminLifecycleActions({ project: p, t, busy, onRun }: Props) {
+  const [pending, setPending] = useState<Pending | null>(null)
+  const reasonId = useId()
+
+  if (p.step !== 'HANDOVER' || p.status === 'COMPLETED' || p.status === 'CANCELLED') return null
 
   const balance = p.projectBalance
-  const canIssue = balance != null && !balance.issued
+  const completion = p.completion
+  const canIssue = p.status === 'ACTIVE' && balance != null && !balance.issued
   const amount = balance?.amount
 
   function confirm() {
-    setPending(false)
-    onRun(() => adminApi.issueBalanceInvoice(p.id))
+    const action = pending
+    setPending(null)
+    onRun(() =>
+      action === 'issue' ? adminApi.issueBalanceInvoice(p.id) : adminApi.completeProject(p.id),
+    )
   }
 
   return (
-    <div className="flex flex-wrap justify-end gap-2">
-      {canIssue && (
-        <button
-          type="button"
-          className={secondaryButton}
-          disabled={busy}
-          onClick={() => setPending(true)}
+    <div className="flex flex-col items-end gap-1.5">
+      <div className="flex flex-wrap justify-end gap-2">
+        {canIssue && (
+          <button
+            type="button"
+            className={secondaryButton}
+            disabled={busy}
+            onClick={() => setPending('issue')}
+          >
+            {t('lifecycle.issue')}
+          </button>
+        )}
+        {completion && (
+          <button
+            type="button"
+            className={primaryButton}
+            disabled={busy || !completion.ready}
+            aria-describedby={reasonId}
+            onClick={() => setPending('complete')}
+          >
+            {t('lifecycle.complete')}
+          </button>
+        )}
+      </div>
+      {completion && (
+        <div
+          id={reasonId}
+          className={`text-right text-[12.5px] ${completion.ready ? 'font-semibold text-emerald-700' : 'text-(--app-ink2)'}`}
         >
-          {t('lifecycle.issue')}
-        </button>
+          {completion.ready
+            ? t('lifecycle.ready')
+            : completion.blocker && t(`lifecycle.blocker.${completion.blocker}`)}
+        </div>
       )}
 
       {pending && (
-        <ActionDialog title={t('lifecycle.issueTitle')} onDismiss={() => setPending(false)}>
+        <ActionDialog
+          title={
+            pending === 'issue'
+              ? t('lifecycle.issueTitle')
+              : t('lifecycle.completeTitle', { name: p.name })
+          }
+          onDismiss={() => setPending(null)}
+        >
           <p className="m-0 text-left text-[13.5px] text-(--app-ink2)">
-            {amount != null && amount > 0 && (
+            {pending === 'complete' ? (
+              t('lifecycle.completeText')
+            ) : (
               <>
-                {t('lifecycle.handoverInvoice', {
-                  amount: formatMoney(amount, currencyOf(p.currency ?? p.budgetCurrency)),
-                  days: PROJECT_BALANCE_DUE_DAYS,
-                })}{' '}
+                {amount != null && amount > 0 && (
+                  <>
+                    {t('lifecycle.handoverInvoice', {
+                      amount: formatMoney(amount, currencyOf(p.currency ?? p.budgetCurrency)),
+                      days: PROJECT_BALANCE_DUE_DAYS,
+                    })}{' '}
+                  </>
+                )}
+                {t('lifecycle.issueText')}
               </>
             )}
-            {t('lifecycle.issueText')}
           </p>
           <div className="flex justify-end gap-2">
-            <button type="button" className={secondaryButton} onClick={() => setPending(false)}>
+            <button type="button" className={secondaryButton} onClick={() => setPending(null)}>
               {t('lifecycle.back')}
             </button>
             <button type="button" className={primaryButton} onClick={confirm}>
-              {t('lifecycle.issue')}
+              {pending === 'issue' ? t('lifecycle.issue') : t('lifecycle.complete')}
             </button>
           </div>
         </ActionDialog>

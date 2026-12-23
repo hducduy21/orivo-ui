@@ -227,6 +227,17 @@ export interface NonFunctionalRequirement {
   testMethod?: string | null
 }
 
+export type ProjectCompletionBlocker =
+  | 'NOT_ACTIVE'
+  | 'NOT_AT_HANDOVER'
+  | 'BALANCE_NOT_ISSUED'
+  | 'INVOICES_NOT_PAID'
+
+export interface ProjectCompletion {
+  ready: boolean
+  blocker: ProjectCompletionBlocker | null
+}
+
 export interface ProjectBalance {
   /** Price minus the project deposit invoice; null without a price, <= 0 = nothing to bill. */
   amount: number | null
@@ -234,6 +245,8 @@ export interface ProjectBalance {
 }
 
 export interface ProjectDetailResponse extends ProjectSummaryResponse {
+  /** Admins only (US-123); null for customers. */
+  completion?: ProjectCompletion | null
   /** Admins only (US-122); null for customers. */
   projectBalance?: ProjectBalance | null
   description: string
@@ -286,7 +299,6 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
 export interface AdminUpdateProjectRequest {
   name?: string
   type?: ProjectType
-  status?: ProjectStatus
   description?: string
   dueDate?: string | null
   features?: string[]
