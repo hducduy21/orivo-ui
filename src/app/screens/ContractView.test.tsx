@@ -303,6 +303,28 @@ describe('ScreenContractView', () => {
     expect(screen.getByText(t('contractView.errorInvalidStep'))).toBeTruthy()
   })
 
+  it('asks to confirm information sent before the new order, prefilled, then waits (US-118)', async () => {
+    const after = waiting()
+    after.data.contract!.generatedAt = '2026-01-03T00:00:00Z'
+    vi.mocked(projectsApi.get).mockResolvedValueOnce(detail(true)).mockResolvedValue(after)
+    vi.mocked(projectsApi.regenerateContract).mockResolvedValue(after)
+    renderView()
+    expect((await screen.findByRole('note')).textContent).toBe(t('sign.confirmAgain'))
+    expect(input('idNumber').value).toBe(signer.idNumber)
+    expect(input('address').value).toBe(signer.address)
+    expect(screen.queryByRole('button', { name: t('sign.submitContract') })).toBeNull()
+    expect(button().disabled).toBe(false)
+    fireEvent.click(button())
+    expect(await screen.findByText(t('sign.waitingBody'))).toBeTruthy()
+    expect(projectsApi.regenerateContract).toHaveBeenCalledWith('p1', signer)
+  })
+
+  it('has no confirm-again prompt for a contract without signer information', async () => {
+    renderView()
+    await screen.findByRole('button', { name: t('sign.sendForVerification') })
+    expect(screen.queryByRole('note')).toBeNull()
+  })
+
   it('shows the waiting state on a later visit, with no sign action and no admin action', async () => {
     vi.mocked(projectsApi.get).mockResolvedValue(waiting())
     renderView()

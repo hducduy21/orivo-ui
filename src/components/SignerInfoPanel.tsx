@@ -79,6 +79,8 @@ export function SignerInfoPanel({
       : verified && contract?.signerInfoSubmittedAt
         ? 'sign'
         : 'form'
+  // US-118: information sent before the verify-first order, to be confirmed once more.
+  const confirmAgain = !verified && !awaiting && !!contract?.signerInfoSubmittedAt
 
   function stopEditing() {
     setEditing(false)
@@ -221,6 +223,11 @@ export function SignerInfoPanel({
         </h2>
         <p className="m-0 mt-1 text-v2-ink3">{t('sign.step1Hint')}</p>
       </div>
+      {confirmAgain && (
+        <div role="note" className={notice}>
+          {t('sign.confirmAgain')}
+        </div>
+      )}
       {verified && (
         <div role="note" className={notice}>
           {t('sign.reverifyWarning')}

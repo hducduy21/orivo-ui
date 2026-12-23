@@ -36,9 +36,7 @@ export function IdentityVerification({
 
   // BUG-075: the refetched record may no longer be awaiting; the error stays visible.
   // BUG-084: after later steps the verification stays visible as an audit trail.
-  const verified = verifiedAt ? (
-    <VerifiedRecord time={verifiedAt} record={record} t={t} />
-  ) : null
+  const verified = verifiedAt ? <VerifiedRecord time={verifiedAt} record={record} t={t} /> : null
 
   return (
     <>

@@ -131,7 +131,12 @@ export function IdentityVerifyDialog({ t, documentRevision, onSubmit, onClose }:
           </div>
         )}
         <div className="flex justify-end gap-2">
-          <button type="button" className={secondaryButton} disabled={busy} onClick={() => onClose()}>
+          <button
+            type="button"
+            className={secondaryButton}
+            disabled={busy}
+            onClick={() => onClose()}
+          >
             {t('contractView.identity.dismiss')}
           </button>
           <button type="submit" className={primaryButton} disabled={busy} aria-busy={busy}>

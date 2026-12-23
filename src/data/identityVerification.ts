@@ -1,7 +1,4 @@
-import type {
-  IdentityVerificationMethod,
-  ProjectDetailResponse,
-} from '../api/types'
+import type { IdentityVerificationMethod, ProjectDetailResponse } from '../api/types'
 import { errorCodeOf, fieldErrorsOf } from './authRules'
 import { textLength } from './changeRequest'
 import type { TFn } from './i18n'

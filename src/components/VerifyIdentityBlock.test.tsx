@@ -91,6 +91,17 @@ describe('VerifyIdentityBlock', () => {
     expect(container.textContent).toBe('')
   })
 
+  it('still offers verification for a contract signed before the new order', () => {
+    render(
+      <VerifyIdentityBlock
+        project={project({ contract: { number: 'FP-1', type: 'FIXED_PRICE', signPlace: 'Hue' } })}
+        t={t}
+        onUpdated={onUpdated}
+      />,
+    )
+    expect(btn().disabled).toBe(false)
+  })
+
   it('requires a method and a note before anything is sent', () => {
     render(<VerifyIdentityBlock project={project()} t={t} onUpdated={onUpdated} />)
     fireEvent.click(btn())
