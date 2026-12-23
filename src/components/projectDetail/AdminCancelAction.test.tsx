@@ -49,6 +49,20 @@ describe('AdminCancelAction', () => {
     },
   )
 
+  it.each([
+    ['a server error', axiosError(500, {})],
+    ['a network error', new Error('Network Error')],
+  ])('keeps the typed reason after %s', async (_name, error) => {
+    vi.mocked(adminApi.cancelProject).mockRejectedValue(error)
+    show('ACTIVE')
+    open()
+    type('customer stopped')
+    submit()
+    expect((await screen.findByRole('alert')).textContent).toBe(t('lifecycle.errors.generic'))
+    expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('customer stopped')
+    expect(onError).not.toHaveBeenCalled()
+  })
+
   it('closes and hands a refusal to the page', async () => {
     const error = axiosError(400, { code: 'INVALID_PROJECT_STATUS' })
     vi.mocked(adminApi.cancelProject).mockRejectedValue(error)

@@ -1,7 +1,9 @@
+import axios from 'axios'
 import { useId, useState } from 'react'
 import { errorCodeOf, fieldErrorsOf } from '../../data/authRules'
 import { textLength } from '../../data/changeRequest'
 import type { TFn } from '../../data/i18n'
+import { lifecycleErrorText } from '../../data/lifecycle'
 import { STATUS_REASON_MAX } from '../../data/projectPause'
 import { ActionDialog, primaryButton, secondaryButton } from '../changeRequests/ActionDialog'
 
@@ -14,9 +16,15 @@ interface Props {
   /** Sends the trimmed reason; rejects when the server refuses. */
   onSubmit: (reason: string) => Promise<unknown>
   onDone: () => void
-  /** A failure that is not about the reason: the dialog closes and the page shows it. */
+  /** A refusal that is not about the reason: the dialog closes and the page shows it. */
   onError: (err: unknown) => void
   onDismiss: () => void
+}
+
+/** A 4xx answer other than timeout or rate limit: sending the same request again cannot help. */
+function isRefusal(err: unknown): boolean {
+  const status = axios.isAxiosError(err) ? err.response?.status : undefined
+  return status !== undefined && status < 500 && status !== 408 && status !== 429
 }
 
 /** Confirmation of a project status action that needs a reason the customer sees (US-124). */
@@ -35,6 +43,7 @@ export function ProjectReasonDialog({
   const [reason, setReason] = useState('')
   const [touched, setTouched] = useState(false)
   const [serverError, setServerError] = useState('')
+  const [failure, setFailure] = useState('')
   const [busy, setBusy] = useState(false)
 
   const length = textLength(reason)
@@ -50,13 +59,22 @@ export function ProjectReasonDialog({
     setTouched(true)
     if (invalid || busy) return
     setBusy(true)
+    setFailure('')
     try {
       await onSubmit(reason.trim())
       onDone()
     } catch (err) {
       const field = errorCodeOf(err) === 'VALIDATION_ERROR' ? fieldErrorsOf(err).reason : undefined
-      if (!field) return onError(err)
-      setServerError(t(field.includes('at most') ? 'pause.reasonTooLong' : 'pause.reasonRequired'))
+      if (field) {
+        setServerError(
+          t(field.includes('at most') ? 'pause.reasonTooLong' : 'pause.reasonRequired'),
+        )
+      } else if (isRefusal(err)) {
+        return onError(err)
+      } else {
+        // Server or network failure: keep the typed reason so it can be sent again.
+        setFailure(lifecycleErrorText(err, t))
+      }
       setBusy(false)
     }
   }
@@ -98,6 +116,11 @@ export function ProjectReasonDialog({
             </div>
           )}
         </div>
+        {failure && (
+          <div role="alert" className="text-[12.5px] text-red-600">
+            {failure}
+          </div>
+        )}
         <div className="flex justify-end gap-2">
           <button type="button" className={secondaryButton} disabled={busy} onClick={onDismiss}>
             {t('pause.back')}

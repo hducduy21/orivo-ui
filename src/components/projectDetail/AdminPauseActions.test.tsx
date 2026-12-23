@@ -81,6 +81,29 @@ describe('AdminPauseActions', () => {
     expect(onError).not.toHaveBeenCalled()
   })
 
+  it.each([
+    ['pause', 'ACTIVE', 'pauseProject'],
+    ['resume', 'PAUSED', 'resumeProject'],
+  ] as const)(
+    'keeps the %s reason after a server failure and retries',
+    async (key, status, call) => {
+      vi.mocked(adminApi[call])
+        .mockRejectedValueOnce(axiosError(500, {}))
+        .mockResolvedValue({} as never)
+      show(status)
+      press(`pause.${key}`)
+      type('waiting for assets')
+      submit()
+      expect((await screen.findByRole('alert')).textContent).toBe(t('lifecycle.errors.generic'))
+      expect((screen.getByRole('textbox') as HTMLTextAreaElement).value).toBe('waiting for assets')
+      expect(onError).not.toHaveBeenCalled()
+      submit()
+      await waitFor(() => expect(onDone).toHaveBeenCalled())
+      expect(adminApi[call]).toHaveBeenLastCalledWith('p1', 'waiting for assets')
+      expect(screen.queryByRole('dialog')).toBeNull()
+    },
+  )
+
   it('closes and hands other failures to the page', async () => {
     const error = axiosError(400, { code: 'INVALID_PROJECT_STATUS' })
     vi.mocked(adminApi.pauseProject).mockRejectedValue(error)
