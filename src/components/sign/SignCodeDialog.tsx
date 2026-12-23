@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import type { TFn } from '../../data/i18n'
-import { normalizeCode, SIGN_CODE_LENGTH } from '../../data/signCode'
+import { codeInputProblem } from '../../data/signCode'
 import { Button, Dialog, Input } from '../ui'
 
 type Props = {
@@ -28,7 +28,10 @@ type Props = {
 export function SignCodeDialog(props: Props) {
   const { t, code, dead, ready, busy, sending } = props
   const title = useId()
-  const canConfirm = ready && !dead && !busy && !sending && code.length === SIGN_CODE_LENGTH
+  const problem = codeInputProblem(code)
+  const canConfirm = ready && !dead && !busy && !sending && problem === null
+  const invalid =
+    problem === 'digits' || problem === 'tooLong' ? t(`signCode.input.${problem}`) : ''
   const close = () => {
     if (!busy && !sending) props.onClose()
   }
@@ -52,7 +55,14 @@ export function SignCodeDialog(props: Props) {
           // Not `disabled`: focus must stay inside the dialog while it is sent.
           readOnly={busy}
           className="v2-mono text-center text-[22px] tracking-[0.4em]"
-          onChange={(e) => props.onCode(normalizeCode(e.target.value))}
+          error={invalid || undefined}
+          // Says why the confirm button is still disabled.
+          hint={
+            problem === 'incomplete' && !dead && !props.error
+              ? t('signCode.input.incomplete')
+              : undefined
+          }
+          onChange={(e) => props.onCode(e.target.value)}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
             e.preventDefault()

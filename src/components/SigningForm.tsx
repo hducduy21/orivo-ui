@@ -10,6 +10,7 @@ import {
   resendTime,
   retryAfterOf,
   isCoolingDown,
+  normalizeCode,
   type CodeError,
 } from '../data/signCode'
 import { canSign, SIGN_PLACE_MAX, toSignRequest, validatePlace } from '../data/signature'
@@ -97,6 +98,14 @@ export function SigningForm({
   }
 
   const filled = canSign({ ready, signature, agreed, place })
+  // Says why the send button is disabled; a locked form has its own hint.
+  const missing = disabled
+    ? []
+    : [
+        signature === null && 'signature',
+        placeCode !== null && 'place',
+        !agreed && 'agreement',
+      ].filter((item) => item !== false)
 
   function showCodeDialog(next: SentCode, message = '') {
     setSent(next)
@@ -172,7 +181,10 @@ export function SigningForm({
     setCodeError('')
     setNotice('')
     setServerErrors({})
-    const outcome = await onSubmit({ ...toSignRequest(signature, agreed, place), otpCode: code })
+    const outcome = await onSubmit({
+      ...toSignRequest(signature, agreed, place),
+      otpCode: normalizeCode(code),
+    })
     setBusy(false)
     if (outcome.ok) {
       // Stays locked: the document is signed even while the screen is still reloading.
@@ -268,10 +280,18 @@ export function SigningForm({
         {fieldError(serverErrors.agreed)}
       </div>
       {fieldError(error)}
+      {missing.length > 0 && (
+        <p id={`${id}-missing`} className="m-0 text-v2-sm text-v2-ink3">
+          {t('signCode.missing.intro', {
+            items: missing.map((item) => t(`signCode.missing.${item}`)).join(', '),
+          })}
+        </p>
+      )}
       <Button
         onClick={start}
         disabled={disabled || sending || !filled}
         aria-busy={sending}
+        aria-describedby={missing.length > 0 ? `${id}-missing` : undefined}
         className="self-start"
       >
         {sending && !open ? t('signCode.sending') : t('signCode.send')}

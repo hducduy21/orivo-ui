@@ -11,6 +11,17 @@ export const signCodeEn = {
   resend: 'Resend code',
   resendIn: 'Resend code in {n}s',
   cancel: 'Cancel',
+  missing: {
+    intro: 'To send the code: {items}.',
+    signature: 'draw your signature',
+    place: 'enter the place of signing',
+    agreement: 'tick the agreement box',
+  },
+  input: {
+    incomplete: 'Enter all 6 digits of the code.',
+    digits: 'The code has digits only.',
+    tooLong: 'The code has only 6 digits.',
+  },
   errors: {
     SIGN_CODE_INVALID: 'The code is wrong.',
     attempts: 'The code is wrong. Tries left: {n}.',
@@ -39,6 +50,17 @@ export const signCodeVi: typeof signCodeEn = {
   resend: 'Gửi lại mã',
   resendIn: 'Gửi lại mã sau {n}s',
   cancel: 'Huỷ',
+  missing: {
+    intro: 'Để gửi mã, hãy {items}.',
+    signature: 'vẽ chữ ký',
+    place: 'nhập nơi ký',
+    agreement: 'đánh dấu đồng ý điều khoản',
+  },
+  input: {
+    incomplete: 'Nhập đủ 6 chữ số của mã.',
+    digits: 'Mã chỉ gồm chữ số.',
+    tooLong: 'Mã chỉ có 6 chữ số.',
+  },
   errors: {
     SIGN_CODE_INVALID: 'Mã không đúng.',
     attempts: 'Mã không đúng. Số lần thử còn lại: {n}.',

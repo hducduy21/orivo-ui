@@ -7,9 +7,17 @@ import { parseServerDate } from './serverDate'
 export const SIGN_CODE_LENGTH = 6
 export const RESEND_SECONDS = 60
 
-/** Digits only, so a pasted "048 213" works. */
+/** The typed code without white space, so a pasted "048 213" works. Nothing else is dropped. */
 export function normalizeCode(value: string): string {
-  return value.replace(/\D/g, '').slice(0, SIGN_CODE_LENGTH)
+  return value.replace(/\s/g, '')
+}
+
+/** What is wrong with the typed code; `incomplete` is only a matter of typing on. */
+export function codeInputProblem(value: string): 'digits' | 'tooLong' | 'incomplete' | null {
+  const code = normalizeCode(value)
+  if (/\D/.test(code)) return 'digits'
+  if (code.length > SIGN_CODE_LENGTH) return 'tooLong'
+  return code.length < SIGN_CODE_LENGTH ? 'incomplete' : null
 }
 
 export type CodeError = { code: string; attemptsLeft?: number }

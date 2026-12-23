@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { codeErrorOf, isDeadCode, normalizeCode, resendSeconds, retryAfterOf } from './signCode'
+import {
+  codeErrorOf,
+  codeInputProblem,
+  isDeadCode,
+  normalizeCode,
+  resendSeconds,
+  retryAfterOf,
+} from './signCode'
 
 const failure = (code: string, data: unknown = null, headers: Record<string, string> = {}) => ({
   isAxiosError: true,
@@ -7,8 +14,13 @@ const failure = (code: string, data: unknown = null, headers: Record<string, str
 })
 
 describe('signCode', () => {
-  it('keeps six digits of what was typed or pasted', () => {
-    expect(normalizeCode(' 048 213-9')).toBe('048213')
+  it('drops only white space and names what is wrong with the rest (BUG-153)', () => {
+    expect(normalizeCode(' 048 213 ')).toBe('048213')
+    expect(codeInputProblem(' 048 213 ')).toBeNull()
+    expect(normalizeCode('048213-9')).toBe('048213-9')
+    expect(codeInputProblem('048-213')).toBe('digits')
+    expect(codeInputProblem('0482139')).toBe('tooLong')
+    expect(codeInputProblem('')).toBe('incomplete')
   })
 
   it('reads code refusals and leaves other failures alone', () => {

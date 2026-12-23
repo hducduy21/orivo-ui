@@ -140,8 +140,7 @@ describe('SigningControls', () => {
     expect(projectsApi.customerSign).not.toHaveBeenCalled()
 
     expect(confirmButton().disabled).toBe(true)
-    fireEvent.change(codeInput(), { target: { value: '048 213x9' } })
-    expect(codeInput().value).toBe('048213')
+    fireEvent.change(codeInput(), { target: { value: '048 213' } })
     fireEvent.keyDown(codeInput(), { key: 'Enter' })
     fireEvent.keyDown(codeInput(), { key: 'Enter' })
     await waitFor(() => expect(onSigned).toHaveBeenCalledTimes(1))
@@ -154,6 +153,42 @@ describe('SigningControls', () => {
     })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(sendButton().disabled).toBe(true)
+  })
+
+  it('says what is still missing before a code can be sent (BUG-153)', () => {
+    renderControls()
+    const reason = () =>
+      document.getElementById(sendButton().getAttribute('aria-describedby') ?? '')
+    const missing = (...items: string[]) =>
+      t('signCode.missing.intro', {
+        items: items.map((item) => t(`signCode.missing.${item}`)).join(', '),
+      })
+    expect(reason()?.textContent).toBe(missing('signature', 'place', 'agreement'))
+    draw()
+    fireEvent.click(agree())
+    fireEvent.change(place(), { target: { value: '   ' } })
+    expect(reason()?.textContent).toBe(missing('place'))
+    fireEvent.change(place(), { target: { value: 'Hue' } })
+    expect(reason()).toBeNull()
+  })
+
+  it.each([
+    ['12345', 'incomplete'],
+    ['      ', 'incomplete'],
+    ['12a456', 'digits'],
+    ['1234567', 'tooLong'],
+  ])('keeps the code %j as typed and says why it cannot be used (BUG-153)', async (value, key) => {
+    renderControls()
+    fill()
+    fireEvent.click(sendButton())
+    await screen.findByRole('dialog')
+    fireEvent.change(codeInput(), { target: { value } })
+    expect(codeInput().value).toBe(value)
+    expect(screen.getByText(t(`signCode.input.${key}`))).toBeTruthy()
+    expect(codeInput().getAttribute('aria-invalid')).toBe(key === 'incomplete' ? null : 'true')
+    expect(confirmButton().disabled).toBe(true)
+    fireEvent.keyDown(codeInput(), { key: 'Enter' })
+    expect(projectsApi.customerSign).not.toHaveBeenCalled()
   })
 
   it('counts down the resend and reopens the dialog without a second email', async () => {
