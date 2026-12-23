@@ -4,6 +4,7 @@ import type {
   ChangeRequestDetail,
   ChangeRequestSummary,
   CustomerSignRequest,
+  IdentityVerificationRequest,
   OrivoSignRequest,
   PriceDecision,
 } from './types'
@@ -105,11 +106,11 @@ export const changeRequestsApi = {
       >(`/api/change-requests/${crId}/appendix/customer-sign`, data)
       .then((r) => r.data),
 
-  verifyIdentity: (crId: string) =>
+  verifyIdentity: (crId: string, data: IdentityVerificationRequest) =>
     apiClient
       .post<
         ApiResult<ChangeRequestDetail>
-      >(`/api/admin/change-requests/${crId}/appendix/identity-verification`)
+      >(`/api/admin/change-requests/${crId}/appendix/identity-verification`, data)
       .then((r) => r.data),
 
   orivoSign: (crId: string, data: OrivoSignRequest) =>

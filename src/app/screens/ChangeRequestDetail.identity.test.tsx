@@ -42,6 +42,16 @@ const screenOf = (t: typeof en) => (
 const buttons = (t: typeof en) =>
   screen.queryAllByRole('button', { name: t('contractView.identity.button') })
 
+function submitDialog() {
+  fireEvent.change(screen.getByLabelText(`${en('contractView.identity.method')} *`), {
+    target: { value: 'OTHER' },
+  })
+  fireEvent.change(screen.getByLabelText(`${en('contractView.identity.note')} *`), {
+    target: { value: 'ok' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: en('contractView.identity.confirm') }))
+}
+
 describe('ScreenChangeRequestDetail identity verification (BUG-089)', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -65,10 +75,11 @@ describe('ScreenChangeRequestDetail identity verification (BUG-089)', () => {
     expect(buttons(vi_)).toHaveLength(0)
 
     fireEvent.click(buttons(en)[0])
+    submitDialog()
     await waitFor(() => expect(screen.getAllByRole('alert')).toHaveLength(1))
     expect(buttons(en)).toHaveLength(1)
 
-    fireEvent.click(buttons(en)[0])
+    fireEvent.click(screen.getByRole('button', { name: en('contractView.identity.confirm') }))
     await waitFor(() => expect(buttons(en)).toHaveLength(0))
     view.rerender(screenOf(vi_))
     view.rerender(screenOf(en))

@@ -44,6 +44,23 @@ export function prefillSigner(profile: UserProfileResponse): SignerForm {
   }
 }
 
+/** The information already in this contract wins over the profile. */
+export function initialSigner(
+  contract: ContractInfo | null | undefined,
+  profile: UserProfileResponse,
+): SignerForm {
+  const signer = contract?.signer
+  if (!signer) return prefillSigner(profile)
+  return {
+    name: signer.name ?? '',
+    idType: signer.idType ?? 'CCCD',
+    idNumber: signer.idNumber ?? '',
+    phone: signer.phone ?? '',
+    email: signer.email ?? '',
+    address: signer.address ?? '',
+  }
+}
+
 export function trimSigner(form: SignerForm): SignerForm {
   return {
     name: form.name.trim(),

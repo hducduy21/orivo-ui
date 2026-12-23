@@ -33,7 +33,7 @@ describe('bannerFor', () => {
       true,
       ['sign'],
     ],
-    ['CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION', 'CONTRACT_REVIEW', false, []],
+    ['CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION', 'CONTRACT_VERIFY', false, []],
     ['BUILD', 'BUILD', false, []],
     ['HANDOVER', 'HANDOVER', false, []],
   ] as [ProjectStep, string, boolean, string[]][])('%s', (step, key, needs, actions) => {

@@ -1,5 +1,5 @@
 import { apiClient } from './client'
-import type { ApiResult, ProjectStage, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse, OrivoSignRequest } from './types'
+import type { ApiResult, ProjectStage, ProjectSummaryResponse, ProjectDetailResponse, AdminUpdateProjectRequest, InvoiceResponse, AdminDashboardResponse, ClientSummaryResponse, OrivoSignRequest, IdentityVerificationRequest } from './types'
 
 export const adminApi = {
   dashboard: () =>
@@ -20,9 +20,12 @@ export const adminApi = {
       .get<ApiResult<ClientSummaryResponse[]>>('/api/admin/clients')
       .then((r) => r.data),
 
-  verifyIdentity: (id: string) =>
+  verifyIdentity: (id: string, data: IdentityVerificationRequest) =>
     apiClient
-      .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/contract/identity-verification`)
+      .post<ApiResult<ProjectDetailResponse>>(
+        `/api/admin/projects/${id}/contract/identity-verification`,
+        data,
+      )
       .then((r) => r.data),
 
   orivoSign: (id: string, data: OrivoSignRequest) =>

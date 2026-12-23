@@ -120,6 +120,13 @@ describe('Orivo signature of the appendix (US-30)', () => {
     expect(signButton()!.disabled).toBe(true)
 
     fireEvent.click(screen.getByRole('button', { name: t('contractView.identity.button') }))
+    fireEvent.change(screen.getByLabelText(`${t('contractView.identity.method')} *`), {
+      target: { value: 'VIDEO_CALL' },
+    })
+    fireEvent.change(screen.getByLabelText(`${t('contractView.identity.note')} *`), {
+      target: { value: 'ok' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: t('contractView.identity.confirm') }))
     await waitFor(() => expect(screen.queryByText(t('contractView.orivoSign.waiting'))).toBeNull())
     draw()
     expect(signButton()!.disabled).toBe(false)

@@ -13,7 +13,7 @@ import {
   type SignerField,
   type SignerForm,
 } from '../data/signerInfo'
-import { fieldGrid, linkButton, stepLabel, stepTitle } from './sign/styles'
+import { fieldGrid, linkButton, notice, stepLabel, stepTitle } from './sign/styles'
 import { Button, Input, Select, Textarea } from './ui'
 
 const INVALID_STEP = "This action is not allowed at the project's current step"
@@ -34,6 +34,10 @@ type Props = {
   projectId: string
   contract: ContractInfo | null | undefined
   initial: SignerForm
+  /** The submitted information waits for the identity verification. */
+  awaiting: boolean
+  /** An admin verified the identity for the current document: it may be signed. */
+  verified: boolean
   t: TFn
   onRegenerated: () => void
   /** The project moved on (wrong step / not active); the panel may be removed by the reload. */
@@ -42,11 +46,13 @@ type Props = {
   children?: (ready: boolean) => ReactNode
 }
 
-/** Owner's signer information next to the contract, with "Regenerate". */
+/** Owner's signer information next to the contract: send, wait for verification, sign (US-116). */
 export function SignerInfoPanel({
   projectId,
   contract,
   initial,
+  awaiting,
+  verified,
   t,
   onRegenerated,
   onStale,
@@ -58,11 +64,29 @@ export function SignerInfoPanel({
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [step, setStep] = useState<1 | 2>(1)
+  const [editing, setEditing] = useState(false)
+  // Contract generation time at the last submit; equal until the reloaded project arrives.
+  const [sentFrom, setSentFrom] = useState<string | null>()
 
   const errors = validateSigner(form)
   const valid = Object.keys(errors).length === 0
-  const ready = !busy && isSignerInfoReady(contract, form)
+  const ready = !busy && verified && isSignerInfoReady(contract, form)
+  const sent = sentFrom !== undefined && (contract?.generatedAt ?? null) === sentFrom
+  const phase = editing
+    ? 'form'
+    : awaiting || sent
+      ? 'waiting'
+      : verified && contract?.signerInfoSubmittedAt
+        ? 'sign'
+        : 'form'
+
+  function stopEditing() {
+    setEditing(false)
+    setForm(initial)
+    setTouched({})
+    setServerErrors({})
+    setError('')
+  }
 
   function set(field: SignerField, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -86,8 +110,9 @@ export function SignerInfoPanel({
       const result = await projectsApi.regenerateContract(projectId, values)
       if (result.success) {
         setForm(values)
+        setSentFrom(contract?.generatedAt ?? null)
+        setEditing(false)
         onRegenerated()
-        setStep(2)
       } else {
         setError(result.message || t('contractView.errorGeneration'))
       }
@@ -138,27 +163,42 @@ export function SignerInfoPanel({
     )
   }
 
-  if (step === 2)
+  const summary = (
+    <p className="m-0 mt-1 text-v2-ink3 wrap-anywhere">
+      {t('sign.summary', {
+        name: form.name,
+        idType: t(`contractView.idType.${form.idType}`),
+        idNumber: form.idNumber,
+      })}{' '}
+      <button
+        type="button"
+        className={`${linkButton} inline-flex min-h-11 items-center`}
+        disabled={busy}
+        onClick={() => setEditing(true)}
+      >
+        {t('sign.edit')}
+      </button>
+    </p>
+  )
+
+  if (phase === 'waiting')
+    return (
+      <div className="flex flex-col gap-3">
+        <div role="status">
+          <h2 className={stepTitle}>{t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION')}</h2>
+          <p className="m-0 mt-1 text-v2-ink2">{t('sign.waitingBody')}</p>
+        </div>
+        {summary}
+      </div>
+    )
+
+  if (phase === 'sign')
     return (
       <div className="flex flex-col gap-4">
         <div>
           <div className={stepLabel}>{t('sign.step', { n: 2 })}</div>
           <h2 className={stepTitle}>{t('sign.step2Title')}</h2>
-          <p className="m-0 mt-1 text-v2-ink3">
-            {t('sign.summary', {
-              name: form.name,
-              idType: t(`contractView.idType.${form.idType}`),
-              idNumber: form.idNumber,
-            })}{' '}
-            <button
-              type="button"
-              className={`${linkButton} inline-flex min-h-11 items-center`}
-              disabled={busy}
-              onClick={() => setStep(1)}
-            >
-              {t('sign.edit')}
-            </button>
-          </p>
+          {summary}
         </div>
         {children?.(ready)}
       </div>
@@ -181,6 +221,11 @@ export function SignerInfoPanel({
         </h2>
         <p className="m-0 mt-1 text-v2-ink3">{t('sign.step1Hint')}</p>
       </div>
+      {verified && (
+        <div role="note" className={notice}>
+          {t('sign.reverifyWarning')}
+        </div>
+      )}
       {textField('name', { autoComplete: 'name', maxLength: SIGNER_MAX.name })}
       <div className={fieldGrid}>
         <Select
@@ -218,8 +263,18 @@ export function SignerInfoPanel({
         </div>
       )}
       <Button type="submit" disabled={busy || !valid} aria-busy={busy}>
-        {busy ? t('contractView.regenerating') : t('sign.updateAndSign')}
+        {busy ? t('contractView.regenerating') : t('sign.sendForVerification')}
       </Button>
+      {editing && (
+        <button
+          type="button"
+          className={`${linkButton} min-h-11 self-start`}
+          disabled={busy}
+          onClick={stopEditing}
+        >
+          {t('sign.keepCurrent')}
+        </button>
+      )}
     </form>
   )
 }

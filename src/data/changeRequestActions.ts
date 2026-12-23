@@ -79,6 +79,7 @@ const ACTION_CODES = [
   'APPENDIX_TEMPLATE_MISSING',
   'CONTRACT_GENERATION_FAILED',
   'IDENTITY_NOT_VERIFIED',
+  'DOCUMENT_CHANGED',
 ]
 
 /** These mean the CR changed since it was loaded: reload it. */
@@ -91,6 +92,7 @@ const STALE_CODES = [
   'PRICE_NOT_AWAITING_CONFIRMATION',
   'PRICE_CHANGED',
   'IDENTITY_NOT_VERIFIED',
+  'DOCUMENT_CHANGED',
 ]
 
 /** Localized message for a failed CR action, by `code`; the backend text is never shown. */

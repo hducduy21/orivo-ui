@@ -212,6 +212,8 @@ export interface SignerInfo {
 export interface ContractInfo {
   number: string
   type: ProjectContractType
+  /** Document version (US-116), sent back as `documentRevision` when verifying; 0 before that release. */
+  revision?: number
   /** `YYYY-MM-DD`; null until the first successful generation. */
   signDate?: string | null
   signPlace?: string | null
@@ -296,8 +298,27 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   contractAvailable?: boolean
   /** Null until a contract record exists (first generation attempt). */
   contract?: ContractInfo | null
-  /** When an admin verified the customer's identity (UTC); null when not verified (US-22). Verifier is not exposed. */
+  /** When an admin verified the customer's identity (UTC); null when not verified (US-22). */
   identityVerifiedAt?: string | null
+  /** How and by whom (US-116). Admins only: always null for customers. */
+  identityVerification?: IdentityVerification | null
+}
+
+export type IdentityVerificationMethod = 'VIDEO_CALL' | 'IN_PERSON' | 'PHONE_CALL' | 'OTHER'
+
+export interface IdentityVerificationRequest {
+  method: IdentityVerificationMethod
+  note: string
+  /** `contract.revision` or `appendixRevision` as shown to the admin. */
+  documentRevision: number
+}
+
+/** `method` and `note` are null for verifications from before US-116. */
+export interface IdentityVerification {
+  method?: IdentityVerificationMethod | null
+  note?: string | null
+  verifiedByName?: string | null
+  verifiedAt?: string
 }
 
 /**
@@ -584,8 +605,12 @@ export interface ChangeRequestDetail extends ChangeRequestSummary {
   attachments: ChangeRequestAttachment[]
   appendixAvailable?: boolean
   appendixGeneratedAt?: string | null
+  /** Appendix version (US-117), sent back as `documentRevision`; 0 before that release. */
+  appendixRevision?: number
   customerSignedAt?: string | null
   identityVerifiedAt?: string | null
+  /** Admins only (US-117): always null for customers. */
+  identityVerification?: IdentityVerification | null
   orivoSignedAt?: string | null
   depositInvoice?: ChangeRequestInvoice | null
   balanceInvoice?: ChangeRequestInvoice | null

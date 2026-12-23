@@ -262,6 +262,15 @@ describe('identity verification (US-29)', () => {
   const verified = { ...waiting, identityVerifiedAt: '2026-12-17T02:00:00Z' }
   const verify = () => button('contractView.identity.button')
   const badge = () => screen.queryByText(/Identity verified/)
+function submitDialog() {
+  fireEvent.change(screen.getByLabelText(`${t('contractView.identity.method')} *`), {
+    target: { value: 'PHONE_CALL' },
+  })
+  fireEvent.change(screen.getByLabelText(`${t('contractView.identity.note')} *`), {
+    target: { value: 'Called' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: t('contractView.identity.confirm') }))
+}
 
   it('gives the owner a read-only status', async () => {
     load(waiting)
@@ -276,12 +285,15 @@ describe('identity verification (US-29)', () => {
     load(waiting)
     vi.mocked(changeRequestsApi.verifyIdentity).mockResolvedValue(ok(verified))
     await renderAs('admin')
-    const node = verify()!
-    fireEvent.click(node)
-    fireEvent.click(node)
+    fireEvent.click(verify()!)
+    submitDialog()
     await waitFor(() => expect(badge()).toBeTruthy())
     expect(changeRequestsApi.verifyIdentity).toHaveBeenCalledTimes(1)
-    expect(changeRequestsApi.verifyIdentity).toHaveBeenCalledWith('c1')
+    expect(changeRequestsApi.verifyIdentity).toHaveBeenCalledWith('c1', {
+      method: 'PHONE_CALL',
+      note: 'Called',
+      documentRevision: 0,
+    })
     expect(verify()).toBeNull()
   })
 
@@ -306,13 +318,14 @@ describe('identity verification (US-29)', () => {
     expect(verify()).toBeNull()
   })
 
-  it.each(['INVALID_STEP', 'CHANGE_REQUEST_CLOSED', 'PROJECT_CANCELLED'])(
+  it.each(['INVALID_STEP', 'CHANGE_REQUEST_CLOSED', 'PROJECT_CANCELLED', 'DOCUMENT_CHANGED'])(
     'reloads after %s',
     async (code) => {
       load(waiting)
       vi.mocked(changeRequestsApi.verifyIdentity).mockRejectedValue(failure(code))
       await renderAs('admin')
       fireEvent.click(verify()!)
+      submitDialog()
       expect((await screen.findByRole('alert')).textContent).toBe(t(`cr.actions.errors.${code}`))
       await waitFor(() => expect(changeRequestsApi.get).toHaveBeenCalledTimes(2))
     },
@@ -323,7 +336,10 @@ describe('identity verification (US-29)', () => {
     vi.mocked(changeRequestsApi.verifyIdentity).mockRejectedValue(failure('BOOM', 500))
     await renderAs('admin')
     fireEvent.click(verify()!)
+    submitDialog()
     expect((await screen.findByRole('alert')).textContent).toBe(t('cr.actions.errors.generic'))
-    expect(verify()).toHaveProperty('disabled', false)
+    expect(
+      screen.getByRole('button', { name: t('contractView.identity.confirm') }),
+    ).toHaveProperty('disabled', false)
   })
 })

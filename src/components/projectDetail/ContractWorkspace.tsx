@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { userApi } from '../../api/user'
 import type { ContractInfo, ProjectDetailResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
-import { prefillSigner } from '../../data/signerInfo'
+import { isContractCustomerSigned } from '../../data/identityVerification'
+import { initialSigner } from '../../data/signerInfo'
 import { useAsync } from '../../hooks/useAsync'
 import { useContractPdf } from '../../hooks/useContractPdf'
 import { LoadError } from '../LoadError'
@@ -37,11 +38,22 @@ export function ContractWorkspace({
   const [stale, setStale] = useState('')
   const [signed, setSigned] = useState(false)
   const sign = layout === 'sign'
+  const customerSigned = !!p && isContractCustomerSigned(p)
   const showPanel =
     isOwner &&
     p?.status === 'ACTIVE' &&
-    p.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' &&
+    !customerSigned &&
+    (p.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' ||
+      p.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION') &&
     pdf.status !== 'notFound'
+  // Signed by the customer: nothing to edit, only say what is awaited.
+  const waitingStep =
+    isOwner &&
+    p?.status === 'ACTIVE' &&
+    (p.step === 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN' ||
+      (customerSigned && p.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'))
+      ? p.step
+      : null
 
   function refresh(message: string) {
     setStale(message)
@@ -57,17 +69,14 @@ export function ContractWorkspace({
             {stale}
           </div>
         )}
-        {isOwner &&
-          !signed &&
-          p?.status === 'ACTIVE' &&
-          p.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' && (
-            <div
-              role="status"
-              className="rounded-v2-sm border border-v2-line bg-v2-surface px-4 py-3 text-v2-base font-semibold"
-            >
-              {t(`step.${p.step}`)}
-            </div>
-          )}
+        {!signed && waitingStep && (
+          <div
+            role="status"
+            className="rounded-v2-sm border border-v2-line bg-v2-surface px-4 py-3 text-v2-base font-semibold"
+          >
+            {t(`step.${waitingStep}`)}
+          </div>
+        )}
         <div className="flex flex-wrap items-start gap-6 compact:gap-[18px]">
           <section aria-label={t('contractView.title')} className="min-w-0 flex-[999_1_520px] compact:flex-[1_1_100%]">
             <ContractPdfPane
@@ -94,6 +103,8 @@ export function ContractWorkspace({
                 <OwnerPanel
                   projectId={projectId}
                   contract={p?.contract}
+                  awaiting={p?.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'}
+                  verified={!!p?.identityVerifiedAt}
                   t={t}
                   onRegenerated={() => refresh('')}
                   onSigned={() => {
@@ -116,16 +127,14 @@ export function ContractWorkspace({
           {stale}
         </div>
       )}
-      {isOwner &&
-        p?.status === 'ACTIVE' &&
-        p.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' && (
-          <div
-            role="status"
-            className="mb-4 rounded-lg border border-(--app-border) bg-(--app-bg) px-4 py-3 text-sm font-semibold text-(--app-ink)"
-          >
-            {t(`step.${p.step}`)}
-          </div>
-        )}
+      {waitingStep && (
+        <div
+          role="status"
+          className="mb-4 rounded-lg border border-(--app-border) bg-(--app-bg) px-4 py-3 text-sm font-semibold text-(--app-ink)"
+        >
+          {t(`step.${waitingStep}`)}
+        </div>
+      )}
       <div
         className={`grid items-start gap-[18px] ${showPanel ? 'lg:grid-cols-[minmax(0,1fr)_340px]' : ''}`}
       >
@@ -144,6 +153,8 @@ export function ContractWorkspace({
           <OwnerPanel
             projectId={projectId}
             contract={p.contract}
+            awaiting={p.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'}
+            verified={!!p.identityVerifiedAt}
             t={t}
             onRegenerated={() => refresh('')}
             onSigned={() => refresh('')}
@@ -158,6 +169,8 @@ export function ContractWorkspace({
 type OwnerPanelProps = {
   projectId: string
   contract: ContractInfo | null | undefined
+  awaiting: boolean
+  verified: boolean
   t: TFn
   onRegenerated: () => void
   onSigned: () => void
@@ -169,7 +182,7 @@ function OwnerPanel({ onSigned, ...props }: OwnerPanelProps) {
   const profile = useAsync(userApi.profile)
   if (profile.data)
     return (
-      <SignerInfoPanel {...props} initial={prefillSigner(profile.data)}>
+      <SignerInfoPanel {...props} initial={initialSigner(props.contract, profile.data)}>
         {(ready) => (
           <SigningControls
             projectId={props.projectId}
