@@ -3,12 +3,14 @@ import { lifecycleEn, lifecycleVi } from './lifecycleI18n'
 import { pauseEn, pauseVi } from './pauseI18n'
 import { projectCancelEn, projectCancelVi } from './cancelI18n'
 import { signCodeEn, signCodeVi } from './signCodeI18n'
+import { swiftEn, swiftVi } from './swiftI18n'
 
 export type AppLang = 'en' | 'vi'
 
 const APP_I18N = {
   en: {
     leads: leadsEn,
+    swift: swiftEn,
     country: {
       label: 'Country',
       VIETNAM: 'Vietnamese',
@@ -1148,6 +1150,7 @@ const APP_I18N = {
         payments: { title: 'Payments', sub: 'Invoices, balances and collection history' },
         notifications: { title: 'Notifications', sub: 'Customer actions on your projects' },
         settings: { title: 'Settings', sub: 'Your notifications and email language' },
+        paymentSettings: { title: 'SWIFT details', sub: 'Bank details for international transfers' },
       },
       dash: {
         greeting: 'Hi',
@@ -1733,6 +1736,7 @@ const APP_I18N = {
 
   vi: {
     leads: leadsVi,
+    swift: swiftVi,
     country: {
       label: 'Quốc gia',
       VIETNAM: 'Việt Nam',
@@ -2869,6 +2873,7 @@ const APP_I18N = {
         payments: { title: 'Thanh toán', sub: 'Hoá đơn, công nợ và lịch sử thu' },
         notifications: { title: 'Thông báo', sub: 'Thao tác của khách hàng trên các dự án' },
         settings: { title: 'Cài đặt', sub: 'Thông báo và ngôn ngữ email của bạn' },
+        paymentSettings: { title: 'Thông tin SWIFT', sub: 'Thông tin ngân hàng cho chuyển khoản quốc tế' },
       },
       dash: {
         greeting: 'Chào',

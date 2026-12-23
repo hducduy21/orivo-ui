@@ -22,6 +22,7 @@ import { ScreenAdminPayments } from './app/screens/admin/Payments'
 import { ScreenAdminMessages } from './app/screens/admin/Messages'
 import { ScreenAdminNotifications } from './app/screens/admin/Notifications'
 import { ScreenAdminSettings } from './app/screens/admin/Settings'
+import { ScreenAdminPaymentSettings } from './app/screens/admin/PaymentSettings'
 import { ScreenAdminLeads } from './app/screens/admin/Leads'
 import { ScreenAdminLeadNew } from './app/screens/admin/LeadNew'
 import { ScreenAdminLeadDetail } from './app/screens/admin/LeadDetail'
@@ -84,7 +85,7 @@ function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } 
   return { key: 'dashboard' }
 }
 
-type AdminRouteKey = 'dashboard' | 'projects' | 'leads' | 'clients' | 'messages' | 'payments' | 'notifications' | 'settings'
+type AdminRouteKey = 'dashboard' | 'projects' | 'leads' | 'clients' | 'messages' | 'payments' | 'notifications' | 'settings' | 'paymentSettings'
 
 function deriveAdminRoute(pathname: string): AdminRouteKey {
   if (pathname.startsWith('/admin/projects')) return 'projects'
@@ -94,6 +95,7 @@ function deriveAdminRoute(pathname: string): AdminRouteKey {
   if (pathname.startsWith('/admin/payments')) return 'payments'
   if (pathname.startsWith('/admin/notifications')) return 'notifications'
   if (pathname.startsWith('/admin/settings')) return 'settings'
+  if (pathname.startsWith('/admin/payment-settings')) return 'paymentSettings'
   return 'dashboard'
 }
 
@@ -294,6 +296,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />
             <Route path="notifications" element={<ScreenAdminNotifications t={t} onMarkRead={refetchUnread} />} />
             <Route path="settings" element={<ScreenAdminSettings t={t} />} />
+            <Route path="payment-settings" element={<ScreenAdminPaymentSettings t={t} />} />
             <Route path="*" element={<ZoneFallback zone="admin" />} />
           </Routes>
         </main>

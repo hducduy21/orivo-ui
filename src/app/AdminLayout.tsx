@@ -8,7 +8,7 @@ import { useAvatar } from '../hooks/useAvatar'
 import type { TFn } from '../data/i18n'
 import type { AppLang } from '../data/i18n'
 
-type AdminNavKey = 'dashboard' | 'projects' | 'leads' | 'clients' | 'messages' | 'payments' | 'notifications' | 'settings'
+type AdminNavKey = 'dashboard' | 'projects' | 'leads' | 'clients' | 'messages' | 'payments' | 'notifications' | 'paymentSettings' | 'settings'
 
 const NAV_PATHS: Record<AdminNavKey, string> = {
   dashboard: '/admin/dashboard',
@@ -18,6 +18,7 @@ const NAV_PATHS: Record<AdminNavKey, string> = {
   messages: '/admin/messages',
   payments: '/admin/payments',
   notifications: '/admin/notifications',
+  paymentSettings: '/admin/payment-settings',
   settings: '/admin/settings',
 }
 
@@ -54,6 +55,7 @@ export function AdminSidebar({
     { key: 'messages', labelKey: 'admin.nav.messages', icon: <Ico.msg /> },
     { key: 'payments', labelKey: 'admin.nav.payments', icon: <Ico.card />, count: overdueInvoiceCount },
     { key: 'notifications', labelKey: 'admin.nav.notifications', icon: <Ico.bell />, unread: unreadCount },
+    { key: 'paymentSettings', labelKey: 'swift.nav', icon: <Ico.card /> },
     { key: 'settings', labelKey: 'admin.nav.settings', icon: <Ico.cog /> },
   ]
 

@@ -408,12 +408,48 @@ export interface InvoiceResponse {
   createdAt: string
   /** Cancelled with its project (US-125). With status PAID: paid after cancel, refund by hand. */
   cancelledAt?: string | null
+  /** How it is or was paid (US-131); null when it cannot be paid online. Never calculated here. */
+  settlement?: InvoiceSettlement | null
+}
+
+export interface InvoiceSettlement {
+  method: 'PAYOS_QR' | 'SWIFT' | 'MANUAL'
+  /** Payment currency. */
+  currency: string
+  amount: number
+  /** VND per 1 USD; null when nothing is converted. */
+  exchangeRate?: number | null
+  /** True: stored with the payment; false: quote at the current server rate. */
+  fixed: boolean
+}
+
+export interface SwiftDetails {
+  beneficiaryName: string
+  beneficiaryAddress: string
+  accountNumber: string
+  bankName: string
+  bankAddress: string
+  swiftCode: string
+  intermediaryBank?: string | null
+  note?: string | null
+}
+
+export interface AdminSwiftSettingsResponse {
+  configured: boolean
+  details?: SwiftDetails | null
+  updatedAt?: string | null
+  updatedByName?: string | null
 }
 
 export interface PayOsPaymentResponse {
   invoiceId: string
   orderCode: number
+  /** Whole VND to pay = the amount in the QR code. */
   amount: number
+  invoiceAmount?: number
+  invoiceCurrency?: string
+  /** VND per 1 USD; null for a VND invoice. */
+  exchangeRate?: number | null
   checkoutUrl: string
   qrCode: string
   expiredAt: string | null
