@@ -23,7 +23,7 @@ export function DashboardHeader({
   totalCount: number
   now?: Date
 }) {
-  const locale = t('notif.lang') === 'en' ? 'en-US' : 'vi-VN'
+  const locale = t('notif.lang') === 'en' ? 'en-GB' : 'vi-VN'
   const date = now.toLocaleDateString(locale, { weekday: 'long', day: 'numeric', month: 'long' })
   const greeting = t(greetingKey(now.getHours()))
   const parts: string[] = []

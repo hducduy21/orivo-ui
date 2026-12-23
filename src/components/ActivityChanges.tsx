@@ -20,6 +20,9 @@ function formatValue(field: string, value: string | null, t: TFn, currency?: str
   if ((field === 'price' || field === 'budget' || field === 'pointRate') && !Number.isNaN(Number(value))) {
     return formatMoney(Number(value), currency)
   }
+  if (field === 'timeline') return tryT(t, `newp_extra.timelines.${value}.l`) ?? value
+  if (field === 'type') return tryT(t, `newp.types.${value.toLowerCase()}.l`) ?? value
+  if (field === 'contractType') return tryT(t, `newp_extra.contracts.${value}.l`) ?? value
   if (field === 'step') return stepLabel(value, t)
   if (field === 'status') return tryT(t, `admin.projectDetail.statuses.${value}`) ?? value
   if (field === 'stage') return tryT(t, `stage.${value.toLowerCase().replace(/_/g, '')}`) ?? value

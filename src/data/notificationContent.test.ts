@@ -86,10 +86,10 @@ describe('notificationText', () => {
       'Hoá đơn INV-1: 50.000.000 VND, đến hạn 20/12/2026 (còn 3 ngày).',
     )
     expect(render('INVOICE_DUE_SOON', PARAMS.INVOICE_DUE_SOON, 'en').body).toBe(
-      'Invoice INV-1: 50,000,000 VND, due 20 Dec 2026 (in 3 days).',
+      'Invoice INV-1: VND 50,000,000, due 20 Dec 2026 (in 3 days).',
     )
     const usd = { amount: '2000.00', currency: 'USD' }
-    expect(render('ADMIN_PRICE_CONFIRMED', usd, 'en').body).toContain('2,000.00 USD')
+    expect(render('ADMIN_PRICE_CONFIRMED', usd, 'en').body).toContain('USD 2,000.00')
   })
 
   it('uses the revision, due-today and singular variants', () => {
@@ -104,7 +104,7 @@ describe('notificationText', () => {
   it('shows the CR price with its deposit, and the revised title', () => {
     const params = PARAMS.CR_PRICE_ESTIMATED
     expect(render('CR_PRICE_ESTIMATED', params, 'en').body).toBe(
-      'Price 50,000,000 VND, deposit 10,000,000 VND. Waiting for your confirmation.',
+      'Price VND 50,000,000, deposit VND 10,000,000. Waiting for your confirmation.',
     )
     expect(render('CR_PRICE_ESTIMATED', { ...params, revision: 'true' }, 'vi').title).toBe(
       'Báo giá yêu cầu thay đổi CR-01 đã cập nhật',

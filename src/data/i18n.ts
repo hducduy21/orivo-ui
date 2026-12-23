@@ -9,12 +9,13 @@ import { periodEn, periodVi } from './periodInvoiceI18n'
 
 export type AppLang = 'en' | 'vi'
 
-const APP_I18N = {
+export const APP_I18N = {
   en: {
     leads: leadsEn,
     swift: swiftEn,
     continuous: continuousEn,
     period: periodEn,
+    chat: { supportName: 'Orivo support' },
     country: {
       label: 'Country',
       VIETNAM: 'Vietnamese',
@@ -145,6 +146,32 @@ const APP_I18N = {
     },
     projectStatus: { ACTIVE: 'In progress', PAUSED: 'Paused', COMPLETED: 'Completed', CANCELLED: 'Cancelled' },
     activity: {
+      actions: {
+        projectCreated: 'Project created',
+        detailsUpdated: 'Project details updated',
+        linksUpdated: 'Project links updated',
+        projectPaused: 'Project paused',
+        projectResumed: 'Project resumed',
+        projectCancelled: 'Project cancelled',
+        projectCompleted: 'Project completed',
+        progressUploaded: 'Progress data uploaded',
+        signerSubmitted: 'Signer information submitted',
+        identityVerified: 'Identity verified by Orivo',
+        orivoSigned: 'Orivo signed the contract',
+        crCreated: '{code} created',
+        crAnalysis: '{code} analysis started',
+        crRejected: '{code} rejected',
+        crReEstimate: '{code} re-estimate requested',
+        crAppendix: '{code} appendix generated',
+        crIdentity: '{code} identity verified by Orivo',
+        crCustomerSigned: '{code} appendix signed by customer',
+        crOrivoSigned: '{code} appendix signed by Orivo',
+        crHandover: '{code} moved to handover',
+        crCompleted: '{code} completed',
+        crWithdrawn: '{code} withdrawn by customer',
+        crCancelled: '{code} cancelled by Orivo',
+        filesAdded: '{n} reference file(s) added',
+      },
       empty: '—',
       fields: {
         price: 'Price',
@@ -168,12 +195,12 @@ const APP_I18N = {
     },
     money: {
       currency: 'Currency',
-      usdPlaceholder: 'e.g. 2.000,00',
+      usdPlaceholder: 'e.g. 2,000.00',
       errorUnsupportedCurrency: 'Currency must be VND or USD.',
       errorCurrencyNotChangeable: 'The project currency cannot be changed.',
       errorPriceDecimals: 'A VND price must be a whole number.',
-      errorInvalidAmount: 'Enter a valid amount, e.g. 1.000.000 or 1.000,50.',
-      errorInvalidAmountVnd: 'Enter a whole number, e.g. 1.000.000.',
+      errorInvalidAmount: 'Enter a valid amount, e.g. 1,000,000 or 1,000.50.',
+      errorInvalidAmountVnd: 'Enter a whole number, e.g. 1,000,000.',
     },
     common: {
       retry: 'Retry',
@@ -214,6 +241,7 @@ const APP_I18N = {
       saved: 'Saved!',
       saveFailed: 'Failed to save.',
       invalidPhone: 'Phone number must be 9–12 digits.',
+      invalidPhoneGlobal: 'Enter a valid phone number: 8 to 20 characters including the country code.',
       invalidAccountPhone: 'Phone number must be 8 to 20 characters: digits, spaces, dots or dashes, optional leading +.',
     },
     dash: {
@@ -981,6 +1009,11 @@ const APP_I18N = {
       errorPwdMismatch: 'Passwords do not match.',
     },
     newp_extra: {
+      addressPh: 'e.g. 221B Baker Street, London',
+      emailPh: 'e.g. contact@company.com',
+      taxPh: 'e.g. 12-3456789',
+      timezonePh: 'e.g. UTC+8 (Singapore)',
+      namePh: 'e.g. Orivo Studio online shop',
       heading: 'New Project',
       projectType: 'Project type',
       domainLabel: 'Industry / domain',
@@ -1025,7 +1058,7 @@ const APP_I18N = {
       browse: 'browse',
       dropFormats: 'PNG, JPG, PDF up to 20MB each',
       budgetLabel: 'Estimated budget',
-      budgetPh: 'e.g. 50.000.000',
+      budgetPh: 'e.g. 50,000,000',
       budgetHint: 'Optional. The team will confirm the final price after reviewing your project.',
       r_budget: 'Budget estimate',
       pricingNote: 'The final price will be quoted by the team. A 50% deposit invoice will be issued once your project is priced.',
@@ -1231,7 +1264,7 @@ const APP_I18N = {
         advanceStageConfirm: 'Advance "{name}" to the next stage?',
         setPrice: 'Set price',
         setPriceTitle: 'Set quoted price',
-        setPricePlaceholder: 'e.g. 35.000.000',
+        setPricePlaceholder: 'e.g. 35,000,000',
         assignLead: 'Assign lead',
         assignLeadTitle: 'Assign project lead',
         assignLeadPlaceholder: 'Admin user ID',
@@ -1471,7 +1504,7 @@ const APP_I18N = {
         errors: {
           VALIDATION_ERROR: 'Check the values you entered.',
           INVALID_STEP: 'This action is not possible at the current step.',
-          INVALID_AMOUNT: 'Enter a valid amount, e.g. 1.000.000.',
+          INVALID_AMOUNT: 'Enter a valid amount, e.g. 1,000,000.',
           PRICE_NOT_POSITIVE: 'Enter a price greater than 0.',
           PRICE_OUT_OF_RANGE: 'The price can be at most 9,999,999,999.99.',
           PRICE_DECIMALS_NOT_ALLOWED: 'VND amounts must be whole numbers.',
@@ -1647,6 +1680,7 @@ const APP_I18N = {
       home: 'Back to home',
     },
     contractView: {
+      otherDocumentNote: 'For other or unusual documents, choose "Other" and enter the number.',
       orivoSign: {
         title: 'Sign as Orivo',
         waiting: "Verify the customer's identity first",
@@ -1780,6 +1814,7 @@ const APP_I18N = {
     swift: swiftVi,
     continuous: continuousVi,
     period: periodVi,
+    chat: { supportName: 'Hỗ trợ Orivo' },
     country: {
       label: 'Quốc gia',
       VIETNAM: 'Việt Nam',
@@ -1910,6 +1945,32 @@ const APP_I18N = {
     },
     projectStatus: { ACTIVE: 'Đang thực hiện', PAUSED: 'Tạm dừng', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã huỷ' },
     activity: {
+      actions: {
+        projectCreated: 'Đã tạo dự án',
+        detailsUpdated: 'Đã cập nhật thông tin dự án',
+        linksUpdated: 'Đã cập nhật liên kết dự án',
+        projectPaused: 'Đã tạm dừng dự án',
+        projectResumed: 'Đã tiếp tục dự án',
+        projectCancelled: 'Đã huỷ dự án',
+        projectCompleted: 'Đã hoàn thành dự án',
+        progressUploaded: 'Đã tải lên dữ liệu tiến độ',
+        signerSubmitted: 'Đã gửi thông tin người ký',
+        identityVerified: 'Orivo đã xác minh danh tính',
+        orivoSigned: 'Orivo đã ký hợp đồng',
+        crCreated: 'Đã tạo {code}',
+        crAnalysis: 'Đã bắt đầu phân tích {code}',
+        crRejected: '{code} đã bị từ chối',
+        crReEstimate: 'Đã yêu cầu báo giá lại {code}',
+        crAppendix: 'Đã tạo phụ lục {code}',
+        crIdentity: 'Orivo đã xác minh danh tính cho {code}',
+        crCustomerSigned: 'Khách hàng đã ký phụ lục {code}',
+        crOrivoSigned: 'Orivo đã ký phụ lục {code}',
+        crHandover: '{code} đã chuyển sang bàn giao',
+        crCompleted: 'Đã hoàn thành {code}',
+        crWithdrawn: 'Khách hàng đã rút {code}',
+        crCancelled: 'Orivo đã huỷ {code}',
+        filesAdded: 'Đã thêm {n} tệp tham khảo',
+      },
       empty: '—',
       fields: {
         price: 'Giá',
@@ -1979,6 +2040,7 @@ const APP_I18N = {
       saved: 'Đã lưu!',
       saveFailed: 'Lưu thất bại.',
       invalidPhone: 'Số điện thoại phải có từ 9 đến 12 chữ số.',
+      invalidPhoneGlobal: 'Nhập số điện thoại hợp lệ: từ 8 đến 20 ký tự, gồm cả mã quốc gia.',
       invalidAccountPhone: 'Số điện thoại phải từ 8 đến 20 ký tự gồm chữ số, khoảng trắng, dấu chấm hoặc gạch ngang, có thể bắt đầu bằng +.',
     },
     dash: {
@@ -2743,6 +2805,11 @@ const APP_I18N = {
       daysAgo: '{n} ngày trước',
     },
     newp_extra: {
+      addressPh: 'vd. 123 Nguyễn Huệ, Q1, TP.HCM',
+      emailPh: 'vd. lien@congty.com',
+      taxPh: 'vd. 0123456789',
+      timezonePh: 'vd. UTC+8 (Singapore)',
+      namePh: 'vd. Website bán hàng Orivo Studio',
       heading: 'Dự án mới',
       projectType: 'Loại dự án',
       domainLabel: 'Ngành / lĩnh vực',
@@ -3410,6 +3477,7 @@ const APP_I18N = {
       home: 'Về trang chủ',
     },
     contractView: {
+      otherDocumentNote: 'Với giấy tờ khác, hãy chọn "Khác" và nhập số.',
       orivoSign: {
         title: 'Ký thay mặt Orivo',
         waiting: 'Vui lòng xác minh danh tính khách hàng trước',

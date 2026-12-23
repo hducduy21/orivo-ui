@@ -2,6 +2,8 @@ import type { ProjectStage, ProjectStatus, ProjectType, ProjectSummaryResponse }
 import { STAGES } from './mock'
 import { businessToday, parseCalendarDate, parseServerDate } from './serverDate'
 import type { TFn } from './i18n'
+import { getDisplayLang } from './displayLang'
+import { formatMoney } from './money'
 import { ownPaid } from './projectBalance'
 
 export const STAGE_ORDER: ProjectStage[] = [
@@ -52,8 +54,12 @@ export function relativeTime(iso: string, t?: TFn): string {
 
 /** `20/12/2026` in Vietnamese, `20 Dec 2026` in English. */
 export function formatUiDate(date: Date, t: TFn): string {
-  const month = t('notif.lang') === 'en' ? 'short' : '2-digit'
-  const day = month === 'short' ? 'numeric' : '2-digit'
+  return formatDay(date, t('notif.lang') === 'en')
+}
+
+function formatDay(date: Date, english: boolean): string {
+  const month = english ? 'short' : '2-digit'
+  const day = english ? 'numeric' : '2-digit'
   return new Intl.DateTimeFormat('en-GB', { day, month, year: 'numeric' }).format(date)
 }
 
@@ -74,16 +80,15 @@ export function isValidPhone(phone: string): boolean {
   return /^\+?\d{9,12}$/.test(phone.replace(/[\s.\-()]/g, ''))
 }
 
-const VND_GROUPING = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
-
 /** For amounts that are always VND (aggregate totals). Project amounts use `formatMoney`. */
 export function formatVND(amount: number): string {
-  return `${VND_GROUPING.format(amount)} VND`
+  return formatMoney(Math.round(amount), 'VND')
 }
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—'
   const date = parseCalendarDate(iso) ?? parseServerDate(iso)
+  if (getDisplayLang() === 'en') return formatDay(date, true)
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
 }
 
@@ -107,6 +112,7 @@ export function formatCalendarDate(date: string | null | undefined): string {
   if (!date) return '—'
   const day = parseCalendarDate(date)
   if (!day) return date
+  if (getDisplayLang() === 'en') return formatDay(day, true)
   return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
 }
 

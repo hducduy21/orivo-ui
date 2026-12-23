@@ -12,12 +12,18 @@ import { useAvatar } from '../hooks/useAvatar'
 import { nameHue } from '../data/utils'
 import { parseServerDate } from '../data/serverDate'
 import { useChatWidget } from './ChatWidgetContext'
+import { getDisplayLang } from '../data/displayLang'
+import { makeT } from '../data/i18n'
+import { channelName } from '../data/systemText'
 
 const SOCKJS_URL = `${import.meta.env.VITE_API_BASE_URL}/ws`
 const SEND_FAILED = 'Message not sent. It is back in the box, press send to try again.'
 
+/** English UI: English month names whatever the browser locale is (US-129). */
+const timeLocale = () => (getDisplayLang() === 'en' ? 'en-GB' : [])
+
 function formatTime(iso: string) {
-  return parseServerDate(iso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return parseServerDate(iso).toLocaleTimeString(timeLocale(), { hour: '2-digit', minute: '2-digit' })
 }
 
 function SenderAvatar({ senderId, name, size = 26 }: { senderId: string; name: string; size?: number }) {
@@ -113,11 +119,11 @@ function ChannelRow({ ch, unreadCount, onClick }: { ch: ChatChannelResponse; unr
           fontSize: 13, fontWeight: unreadCount > 0 ? 700 : 600,
           color: 'var(--app-ink)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
         }}>
-          {ch.name}
+          {channelName(ch.name, makeT(getDisplayLang()))}
         </div>
         {ch.lastMessageAt && (
           <div style={{ fontSize: 11, color: 'var(--app-ink3)', marginTop: 2 }}>
-            {parseServerDate(ch.lastMessageAt).toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
+            {parseServerDate(ch.lastMessageAt).toLocaleString(timeLocale(), { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
           </div>
         )}
       </div>
@@ -437,7 +443,7 @@ export function ChatWidget({ embedded = false }: { embedded?: boolean }) {
             )}
             <div style={{ flex: 1, minWidth: 0 }}>
               <div style={{ fontWeight: 700, fontSize: 14, letterSpacing: '-0.01em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                {inChat ? activeChannel?.name : 'Orivo Chat'}
+                {inChat ? activeChannel && channelName(activeChannel.name, makeT(getDisplayLang())) : 'Orivo Chat'}
               </div>
               <div style={{ fontSize: 11, opacity: 0.75, marginTop: 1 }}>
                 <span role="status">

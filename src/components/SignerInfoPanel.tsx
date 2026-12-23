@@ -34,6 +34,8 @@ type Props = {
   projectId: string
   contract: ContractInfo | null | undefined
   initial: SignerForm
+  /** US-129: a global signer is told what to do with a document that is not a passport. */
+  global?: boolean
   /** The submitted information waits for the identity verification. */
   awaiting: boolean
   /** An admin verified the identity for the current document: it may be signed. */
@@ -51,6 +53,7 @@ export function SignerInfoPanel({
   projectId,
   contract,
   initial,
+  global = false,
   awaiting,
   verified,
   t,
@@ -249,7 +252,12 @@ export function SignerInfoPanel({
         {textField('idNumber', {
           autoComplete: 'off',
           // BUG-122: the CCCD rule hint is hidden; its validation and error message stay.
-          hint: form.idType === 'CCCD' ? undefined : t(`contractView.idHint.${form.idType}`),
+          hint:
+            form.idType === 'CCCD'
+              ? undefined
+              : global && form.idType === 'PASSPORT'
+                ? `${t('contractView.idHint.PASSPORT')} ${t('contractView.otherDocumentNote')}`
+                : t(`contractView.idHint.${form.idType}`),
         })}
       </div>
       <div className={fieldGrid}>

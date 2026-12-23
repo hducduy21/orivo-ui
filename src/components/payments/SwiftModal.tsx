@@ -4,7 +4,7 @@ import { paymentSettingsApi } from '../../api/paymentSettings'
 import type { InvoiceResponse, SwiftDetails } from '../../api/types'
 import { errorCodeOf } from '../../data/authRules'
 import type { TFn } from '../../data/i18n'
-import { currencyOf, formatMoney } from '../../data/money'
+import { currencyOf, formatMoney, formatRate } from '../../data/money'
 import { useAsync } from '../../hooks/useAsync'
 import { Button, Dialog, InlineError } from '../ui'
 import { CopyRow } from './CopyRow'
@@ -27,8 +27,6 @@ const FINAL_ERRORS = [
   'PAYMENT_CURRENCY_NOT_SUPPORTED',
   'PAYMENT_AMOUNT_OUT_OF_RANGE',
 ]
-
-const RATE = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4 })
 
 type Step = 'details' | 'confirm' | 'done'
 
@@ -187,7 +185,7 @@ export function SwiftModal({
                   </dd>
                   <dt className="text-v2-ink3">{t('swift.pay.rate')}</dt>
                   <dd className="m-0 text-right">
-                    1 USD = {RATE.format(settlement.exchangeRate as number)} VND
+                    1 USD = {formatRate(settlement.exchangeRate as number)} VND
                   </dd>
                 </dl>
               )}

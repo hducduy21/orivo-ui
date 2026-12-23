@@ -8,6 +8,7 @@ import { ownPaid, paidPercent } from '../../../data/projectBalance'
 import { canDecidePrice, priceStateOf, stageFromStep } from '../../../data/projectStep'
 import { relativeTime } from '../../../data/utils'
 import { ActivityChanges } from '../../ActivityChanges'
+import { activityText } from '../../../data/systemText'
 import { EntitySummary } from '../../EntitySummary'
 import { BillingSummary } from '../../invoices/BillingSummary'
 import { ProjectSpecList } from '../../ProjectSpecList'
@@ -136,9 +137,9 @@ export function InfoTab({ project: p, refs, t, uploadDisabled }: Props) {
                   <div className="min-w-0 wrap-anywhere">
                     <div className="leading-snug text-v2-ink">
                       <span className="font-bold">{a.actorName}</span>{' '}
-                      <span className="text-v2-ink2">{a.action}</span>
+                      <span className="text-v2-ink2">{activityText(a.action, t)}</span>
                     </div>
-                    <ActivityChanges changes={a.changes} t={t} />
+                    <ActivityChanges changes={a.changes} currency={p.currency ?? undefined} t={t} />
                     <div className="text-v2-xs text-v2-ink3">{relativeTime(a.createdAt, t)}</div>
                   </div>
                 </li>
@@ -207,7 +208,7 @@ function PaymentCard({ project: p, t }: { project: ProjectDetailResponse; t: TFn
         <p className="mt-2 mb-0 text-v2-sm leading-normal text-v2-ink2">{t('continuous.billingRule')}</p>
         {p.billing && (
           <div className="mt-3 border-t border-v2-fill pt-2.5">
-            <BillingSummary billing={p.billing} currency={p.currency} t={t} />
+            <BillingSummary billing={p.billing} currency={p.currency ?? undefined} t={t} />
             {p.billing.invoiceCount > 0 && (
               <Link to="/app/payments" className="mt-2 inline-block text-v2-sm font-semibold text-v2-blue">
                 {t('period.billing.view')}

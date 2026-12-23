@@ -1,7 +1,5 @@
 import type { TFn } from '../data/i18n'
-import { formatMoney } from '../data/money'
-
-const RATE = new Intl.NumberFormat('de-DE', { maximumFractionDigits: 4 })
+import { formatMoney, formatRate } from '../data/money'
 
 /** A converted payment as the server states it (US-131); nothing is calculated here. */
 export function ConversionSummary({
@@ -23,7 +21,7 @@ export function ConversionSummary({
       <dt className="text-v2-ink3">{t('pay.convert_invoiceAmount')}</dt>
       <dd className="m-0 text-right text-v2-ink">{formatMoney(invoiceAmount, invoiceCurrency)}</dd>
       <dt className="text-v2-ink3">{t('pay.convert_rate')}</dt>
-      <dd className="m-0 text-right text-v2-ink">1 USD = {RATE.format(exchangeRate)} VND</dd>
+      <dd className="m-0 text-right text-v2-ink">1 USD = {formatRate(exchangeRate)} VND</dd>
       <dt className="text-v2-ink3">{t('pay.convert_toPay')}</dt>
       <dd className="m-0 text-right font-bold text-v2-ink">{formatMoney(amount, 'VND')}</dd>
     </dl>

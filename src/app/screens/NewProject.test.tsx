@@ -24,14 +24,14 @@ function fillEntity(value: string) {
   )
   click(t(`newp_extra.entityTypes.${entity}.l`))
   type(screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
-  type(screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM'), '1 Main St')
+  type(screen.getByPlaceholderText(t('newp_extra.addressPh')), '1 Main St')
   type(screen.getByPlaceholderText('901 234 567'), '901234567')
   type(position(), value)
   click(t('common.continue'))
 }
 
 function submitRest() {
-  type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+  type(screen.getByPlaceholderText(t('newp_extra.namePh')), 'Shop')
   type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
   click(t('newp_extra.timelines.URGENT.l'))
   click(t('newp.types.website.l'))
@@ -103,7 +103,7 @@ describe('ScreenNewProject currency', () => {
 
   it('lays out the budget row: amount grows, currency select is compact (not width:100%)', () => {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.namePh')), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
     click(t('newp_extra.timelines.URGENT.l'))
     click(t('newp.types.website.l'))
@@ -122,7 +122,7 @@ describe('ScreenNewProject currency', () => {
 
   it('offers only VND and USD and sends a USD budget with decimals', () => {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.namePh')), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
     click(t('newp_extra.timelines.URGENT.l'))
     click(t('newp.types.website.l'))
@@ -156,7 +156,7 @@ describe('ScreenNewProject currency', () => {
 
   it('offers only VND and USD and sends a USD budget with decimals', () => {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.namePh')), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
     click(t('newp_extra.timelines.URGENT.l'))
     click(t('newp.types.website.l'))
@@ -173,7 +173,7 @@ describe('ScreenNewProject currency', () => {
   })
   function openBudget() {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.namePh')), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
     click(t('newp_extra.timelines.URGENT.l'))
     click(t('newp.types.website.l'))
@@ -201,7 +201,7 @@ describe('ScreenNewProject currency', () => {
 
   it('limits the name and description length (SD §9)', () => {
     fillEntity('')
-    expect(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio').getAttribute('maxlength')).toBe('255')
+    expect(screen.getByPlaceholderText(t('newp_extra.namePh')).getAttribute('maxlength')).toBe('255')
     expect(screen.getByPlaceholderText(t('newp_extra.descPh')).getAttribute('maxlength')).toBe('10000')
   })
 
@@ -302,10 +302,10 @@ describe('ScreenNewProject accessibility and server field errors (BUG-062)', () 
     )
     click(vi_(`newp_extra.entityTypes.${entity}.l`))
     type(screen.getByPlaceholderText(vi_(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
-    type(screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM'), '1 Main St')
+    type(screen.getByPlaceholderText(vi_('newp_extra.addressPh')), '1 Main St')
     type(screen.getByPlaceholderText('901 234 567'), '901234567')
     click(vi_('common.continue'))
-    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(vi_('newp_extra.namePh')), 'Shop')
     type(screen.getByPlaceholderText(vi_('newp_extra.descPh')), 'A shop')
     click(vi_('newp_extra.timelines.URGENT.l'))
     click(vi_('newp.types.website.l'))
@@ -345,7 +345,7 @@ describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
 
   it('shows the error under a blank project name', () => {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), '   ')
+    type(screen.getByPlaceholderText(t('newp_extra.namePh')), '   ')
     click(t('common.continue'))
     expect(document.getElementById('newp-err-name')?.textContent).toBe(t('projectErrors.field.name'))
   })
@@ -359,12 +359,12 @@ describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
     click(t(`newp_extra.entityTypes.${entity}.l`))
     type(screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
     type(screen.getByPlaceholderText('901 234 567'), '901234567')
-    type(screen.getByPlaceholderText('vd. lien@congty.com'), 'a@b')
+    type(screen.getByPlaceholderText(t('newp_extra.emailPh')), 'a@b')
     click(t('common.continue'))
     expect(document.getElementById('newp-err-entityEmail')?.textContent).toBe(
       t('projectErrors.field.entityEmail'),
     )
-    expect(screen.queryByPlaceholderText('vd. Website bán hàng Orivo Studio')).toBeNull()
+    expect(screen.queryByPlaceholderText(t('newp_extra.namePh'))).toBeNull()
   })
 
   it('shows a 4-step stepper and keeps data when going back', () => {
@@ -376,7 +376,7 @@ describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
     expect(screen.getByRole('list', { name: t('newProject.stepperLabel') }).querySelectorAll('li')).toHaveLength(4)
     click(t(`newp_extra.entityTypes.${entity}.l`))
     type(screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
-    type(screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM'), '1 Main St')
+    type(screen.getByPlaceholderText(t('newp_extra.addressPh')), '1 Main St')
     type(screen.getByPlaceholderText('901 234 567'), '901234567')
     click(t('common.continue'))
     fireEvent.click(screen.getByRole('button', { name: t('common.back') }))
@@ -400,7 +400,7 @@ describe('ScreenNewProject field errors (TC-US10-018, email a@b)', () => {
 
   const toCollaboration = () => {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.namePh')), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
     click(t('newp_extra.timelines.URGENT.l'))
     click(t('newp.types.website.l'))
@@ -451,7 +451,7 @@ describe('ScreenNewProject focus and aria-invalid on failed validation (BUG-125)
     click(t(`newp_extra.entityTypes.${entity}.l`))
     click(t('common.continue'))
     const name = screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`))
-    const address = screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM')
+    const address = screen.getByPlaceholderText(t('newp_extra.addressPh'))
     expect(document.activeElement).toBe(name)
     expect(name.getAttribute('aria-invalid')).toBe('true')
     expect(address.getAttribute('aria-invalid')).toBe('true')
@@ -459,7 +459,7 @@ describe('ScreenNewProject focus and aria-invalid on failed validation (BUG-125)
 
   it('step 2 focuses the name and also marks a whitespace-only description', () => {
     fillEntity('')
-    const name = screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio')
+    const name = screen.getByPlaceholderText(t('newp_extra.namePh'))
     const desc = screen.getByPlaceholderText(t('newp_extra.descPh'))
     type(desc, '   ')
     click(t('common.continue'))
@@ -471,7 +471,7 @@ describe('ScreenNewProject focus and aria-invalid on failed validation (BUG-125)
 
   it('step 2 focuses the first option of the timeline group when only that is missing', () => {
     fillEntity('')
-    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.namePh')), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
     click(t('newp.types.website.l'))
     click(t('common.continue'))
@@ -497,7 +497,7 @@ describe('ScreenNewProject entity type rules', () => {
     expect(screen.queryByLabelText(t('newp_extra.entityPositionLabel'), { exact: false })).toBeNull()
     type(screen.getByPlaceholderText(t('newp_extra.entityTypes.individual.namePh')), 'Acme')
     click(t('common.continue'))
-    expect(screen.queryByPlaceholderText('vd. Website bán hàng Orivo Studio')).not.toBeNull()
+    expect(screen.queryByPlaceholderText(t('newp_extra.namePh'))).not.toBeNull()
   })
 
   it('requires the address and shows no phone error when the phone is empty for a business', () => {
@@ -509,7 +509,7 @@ describe('ScreenNewProject entity type rules', () => {
     click(t(`newp_extra.entityTypes.${entity}.l`))
     type(screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
     click(t('common.continue'))
-    expect(screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM').getAttribute('aria-invalid')).toBe('true')
+    expect(screen.getByPlaceholderText(t('newp_extra.addressPh')).getAttribute('aria-invalid')).toBe('true')
     expect(screen.getByPlaceholderText('901 234 567').getAttribute('aria-invalid')).not.toBe('true')
   })
 })

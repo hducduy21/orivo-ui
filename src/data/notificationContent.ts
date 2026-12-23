@@ -1,6 +1,6 @@
 import type { NotificationResponse } from '../api/types'
 import type { TFn } from './i18n'
-import { currencyOf, formatMoney } from './money'
+import { formatMoney } from './money'
 import { parseCalendarDate } from './serverDate'
 import { formatUiDate } from './utils'
 
@@ -9,17 +9,11 @@ export interface NotificationText {
   body: string
 }
 
-/** `50.000.000 VND` (vi), `50,000,000 VND` / `2,000.00 USD` (en), as in the emails (SD-epic-5 §7). */
+/** The amount in the UI language, as in the emails (SD-epic-5 §7). */
 function money(amount: string | undefined, currency: string | undefined, t: TFn) {
   const value = Number(amount)
   if (!amount || !currency || !Number.isFinite(value)) return undefined
-  if (t('notif.lang') !== 'en') return formatMoney(value, currency)
-  const digits = currencyOf(currency) === 'VND' ? 0 : 2
-  const format = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })
-  return `${format.format(value)} ${currency}`
+  return formatMoney(value, currency, t('notif.lang') === 'en' ? 'en' : 'vi')
 }
 
 /** The label of an enum param; undefined for a value this client does not know. */

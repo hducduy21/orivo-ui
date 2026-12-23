@@ -4,10 +4,13 @@ import { BrowserRouter } from 'react-router-dom'
 import './index.css'
 import App from './App.tsx'
 import { getSession } from './auth/session'
+import { setDisplayLang } from './data/displayLang'
 import { readStoredLang, resolveLang } from './data/uiLanguage'
 
 // US-128: set before the first render, so the page never shows the other language.
-document.documentElement.lang = resolveLang(readStoredLang(), getSession()?.country)
+const initialLang = resolveLang(readStoredLang(), getSession()?.country)
+document.documentElement.lang = initialLang
+setDisplayLang(initialLang)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

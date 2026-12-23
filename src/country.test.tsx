@@ -183,9 +183,25 @@ describe('new project currency (US-127)', () => {
     )
     click(t(`newp_extra.entityTypes.${entity}.l`))
     change(screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
-    change(screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM'), '1 Main St')
+    change(screen.getByPlaceholderText(t('newp_extra.addressPh')), '1 Main St')
     click(t('common.continue'))
     expect(value(screen.getByLabelText(t('money.currency')))).toBe(currency)
+  })
+
+  it('does not apply the Vietnamese phone length to a GLOBAL customer (US-129)', () => {
+    setSession({ ...session, country: 'GLOBAL' })
+    render(
+      <MemoryRouter>
+        <ScreenNewProject t={t} />
+      </MemoryRouter>,
+    )
+    click(t(`newp_extra.entityTypes.${entity}.l`))
+    expect(value(screen.getByLabelText(t('projectErrors.phonePrefix')))).toBe('+1')
+    change(screen.getByPlaceholderText(t(`newp_extra.entityTypes.${entity}.namePh`)), 'Acme')
+    change(screen.getByPlaceholderText(t('newp_extra.addressPh')), '1 Main St')
+    change(screen.getByPlaceholderText('901 234 567'), '5550 1234')
+    click(t('common.continue'))
+    expect(screen.getByLabelText(t('money.currency'))).toBeTruthy()
   })
 })
 

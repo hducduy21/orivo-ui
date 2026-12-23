@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { userApi } from '../../api/user'
-import type { ContractInfo, ProjectDetailResponse } from '../../api/types'
+import type { ContractInfo, ProjectDetailResponse, CustomerCountry } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 import { isContractCustomerSigned } from '../../data/identityVerification'
 import { initialSigner } from '../../data/signerInfo'
@@ -102,6 +102,7 @@ export function ContractWorkspace({
                 />
               ) : (
                 <OwnerPanel
+                  country={p?.country}
                   projectId={projectId}
                   contract={p?.contract}
                   awaiting={p?.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'}
@@ -152,6 +153,7 @@ export function ContractWorkspace({
         </section>
         {showPanel && (
           <OwnerPanel
+            country={p.country}
             projectId={projectId}
             contract={p.contract}
             awaiting={p.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'}
@@ -169,6 +171,8 @@ export function ContractWorkspace({
 
 type OwnerPanelProps = {
   projectId: string
+  /** The project's country; the profile's when the project has none. */
+  country?: CustomerCountry
   contract: ContractInfo | null | undefined
   awaiting: boolean
   verified: boolean
@@ -179,11 +183,16 @@ type OwnerPanelProps = {
 }
 
 /** Loads the own profile first, so the form is prefilled once and never overwritten. */
-function OwnerPanel({ onSigned, ...props }: OwnerPanelProps) {
+function OwnerPanel({ onSigned, country, ...props }: OwnerPanelProps) {
   const profile = useAsync(userApi.profile)
+  const signerCountry = country ?? profile.data?.country
   if (profile.data)
     return (
-      <SignerInfoPanel {...props} initial={initialSigner(props.contract, profile.data)}>
+      <SignerInfoPanel
+        {...props}
+        global={signerCountry === 'GLOBAL'}
+        initial={initialSigner(props.contract, profile.data, signerCountry)}
+      >
         {(ready) => (
           <SigningControls
             projectId={props.projectId}

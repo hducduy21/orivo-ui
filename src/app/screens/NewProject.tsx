@@ -18,7 +18,7 @@ import { useUserProfile } from '../../auth/UserProfileContext'
 import { getSession } from '../../auth/session'
 import { currencyErrorText } from '../../data/currencyErrors'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, SELECTABLE_CONTRACT_KEYS, type EntityTypeKey, type TimelineKey } from '../../data/projectOptions'
-import { isValidEmail } from '../../data/authRules'
+import { isValidAccountPhone, isValidEmail } from '../../data/authRules'
 
 type Step = 0 | 1 | 2 | 3
 
@@ -63,7 +63,8 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [entityType, setEntityType] = useState<EntityTypeKey | ''>('')
   const [entityName, setEntityName] = useState('')
   const [entityAddress, setEntityAddress] = useState('')
-  const [phonePrefix, setPhonePrefix] = useState('+84')
+  // US-129: the country default until the customer picks a prefix.
+  const [prefixChoice, setPhonePrefix] = useState<string | null>(null)
   const [entityPhone, setEntityPhone] = useState('')
   const [entityEmail, setEntityEmail] = useState('')
   const [entityTaxId, setEntityTaxId] = useState('')
@@ -79,7 +80,10 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   // US-127: the country default until the customer picks a currency.
   const [currencyChoice, setCurrency] = useState<ProjectCurrency | null>(null)
   const { profile } = useUserProfile()
-  const currency = currencyChoice ?? currencyForCountry(profile?.country ?? getSession()?.country)
+  const country = profile?.country ?? getSession()?.country
+  const currency = currencyChoice ?? currencyForCountry(country)
+  const global = country === 'GLOBAL'
+  const phonePrefix = prefixChoice ?? (global ? '+1' : '+84')
   const [showDetails, setShowDetails] = useState(false)
 
   // Step 2 — detailed (skippable)
@@ -134,12 +138,19 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
   }
 
+  /** GLOBAL numbers only have to satisfy the server rule; no Vietnamese length check (US-129). */
+  function badPhone() {
+    if (!entityPhone.trim()) return false
+    return global ? !isValidAccountPhone(`${phonePrefix}${entityPhone.trim()}`) : !isValidPhone(entityPhone)
+  }
+  const phoneError = () => t(global ? 'common.invalidPhoneGlobal' : 'common.invalidPhone')
+
   function validateStep(s: Step): string {
     if (s === 0) {
       if (!entityType) return t('newp_extra.errorEntityType')
       if (!entityName.trim()) return t('newp_extra.errorEntityName')
       if (entityType !== 'individual' && !entityAddress.trim()) return t('newp_extra.errorEntityAddress')
-      if (entityPhone.trim() && !isValidPhone(entityPhone)) return t('common.invalidPhone')
+      if (badPhone()) return phoneError()
       if (entityType !== 'individual' && isEntityPositionTooLong(entityUserPosition)) return t('newp_extra.entityPositionTooLong')
     }
     if (s === 1) {
@@ -163,7 +174,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       else {
         if (!entityName.trim()) out.entityName = t('projectErrors.field.entityName')
         if (entityType !== 'individual' && !entityAddress.trim()) out.entityAddress = t('newp_extra.errorEntityAddress')
-        if (entityPhone.trim() && !isValidPhone(entityPhone)) out.entityPhone = t('common.invalidPhone')
+        if (badPhone()) out.entityPhone = phoneError()
         if (entityEmail && !isValidEmail(entityEmail)) out.entityEmail = t('projectErrors.field.entityEmail')
       }
     }
@@ -426,7 +437,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                 )}
                 <div className="v2-field">
                   {lbl('entityAddress', <>{t('newp_extra.entityAddressLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){entityType !== 'individual' && req}</>)}
-                  <input {...fieldProps('entityAddress')} className="v2-input" value={entityAddress} maxLength={maxLengthOf('entityAddress')} onChange={(e) => { setEntityAddress(e.target.value); clear('entityAddress') }} placeholder="vd. 123 Nguyễn Huệ, Q1, TP.HCM" />
+                  <input {...fieldProps('entityAddress')} className="v2-input" value={entityAddress} maxLength={maxLengthOf('entityAddress')} onChange={(e) => { setEntityAddress(e.target.value); clear('entityAddress') }} placeholder={t('newp_extra.addressPh')} />
                   {err('entityAddress')}
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -445,19 +456,19 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   </div>
                   <div className="v2-field">
                     {lbl('entityEmail', <>{t('newp_extra.entityEmailLabel')}</>)}
-                    <input type="email" {...fieldProps('entityEmail')} className="v2-input" value={entityEmail} maxLength={maxLengthOf('entityEmail')} onChange={(e) => { setEntityEmail(e.target.value); clear('entityEmail') }} placeholder="vd. lien@congty.com" />
+                    <input type="email" {...fieldProps('entityEmail')} className="v2-input" value={entityEmail} maxLength={maxLengthOf('entityEmail')} onChange={(e) => { setEntityEmail(e.target.value); clear('entityEmail') }} placeholder={t('newp_extra.emailPh')} />
                     {err('entityEmail')}
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="v2-field">
                     {lbl('entityTaxId', <>{t('newp_extra.entityTaxLabel')}</>)}
-                    <input {...fieldProps('entityTaxId')} className="v2-input" value={entityTaxId} maxLength={maxLengthOf('entityTaxId')} onChange={(e) => { setEntityTaxId(e.target.value); clear('entityTaxId') }} placeholder="vd. 0123456789" />
+                    <input {...fieldProps('entityTaxId')} className="v2-input" value={entityTaxId} maxLength={maxLengthOf('entityTaxId')} onChange={(e) => { setEntityTaxId(e.target.value); clear('entityTaxId') }} placeholder={t('newp_extra.taxPh')} />
                     {err('entityTaxId')}
                   </div>
                   <div className="v2-field">
                     {lbl('entityTimezone', <>{t('newp_extra.entityTimezoneLabel')} <span className="font-normal text-(--v2-ink3)">{t('newp_extra.entityTimezoneHint')}</span></>)}
-                    <input {...fieldProps('entityTimezone')} className="v2-input" value={entityTimezone} maxLength={maxLengthOf('entityTimezone')} onChange={(e) => { setEntityTimezone(e.target.value); clear('entityTimezone') }} placeholder="vd. UTC+8 (Singapore)" />
+                    <input {...fieldProps('entityTimezone')} className="v2-input" value={entityTimezone} maxLength={maxLengthOf('entityTimezone')} onChange={(e) => { setEntityTimezone(e.target.value); clear('entityTimezone') }} placeholder={t('newp_extra.timezonePh')} />
                     {err('entityTimezone')}
                   </div>
                 </div>
@@ -472,7 +483,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             <div className={sectionTitle}>{t('newp_extra.step1Title')}</div>
             <div className="v2-field">
               {lbl('name', <>{t('newp.name_l')}{req}</>)}
-              <input {...fieldProps('name')} className="v2-input" value={name} maxLength={maxLengthOf('name')} onChange={(e) => { setName(e.target.value); clear('name') }} placeholder="vd. Website bán hàng Orivo Studio" />
+              <input {...fieldProps('name')} className="v2-input" value={name} maxLength={maxLengthOf('name')} onChange={(e) => { setName(e.target.value); clear('name') }} placeholder={t('newp_extra.namePh')} />
               {err('name')}
             </div>
             <div className="v2-field">

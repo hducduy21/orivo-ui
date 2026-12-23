@@ -60,7 +60,7 @@ type RouteKey = 'dashboard' | 'projects' | 'project-detail' | 'contract' | 'cr-n
 const TOPBAR: Record<RouteKey, (t: ReturnType<typeof makeT>, name?: string) => { title: string; sub?: string; breadcrumbs?: string[] }> = {
   dashboard: (t) => ({ title: t('nav.dashboard') }),
   projects: (t) => ({ title: t('nav.projects') }),
-  'project-detail': (t, name) => ({ title: name ?? 'Project', breadcrumbs: [t('nav.projects'), name ?? ''] }),
+  'project-detail': (t, name) => ({ title: name ?? t('nav.projects'), breadcrumbs: [t('nav.projects'), name ?? ''] }),
   contract: (t) => ({ title: t('contractView.title'), breadcrumbs: [t('nav.projects'), t('contractView.title')] }),
   'cr-new': (t) => ({ title: t('cr.new'), breadcrumbs: [t('nav.projects'), t('cr.new')] }),
   'cr-detail': (t) => ({ title: t('cr.detail.title'), breadcrumbs: [t('nav.projects'), t('cr.detail.title')] }),
