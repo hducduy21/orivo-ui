@@ -3,6 +3,7 @@ import {
   DOCUMENT_STATUS_COLOR,
   DOCUMENT_STATUS_ICON,
   documentKey,
+  documentStatusKey,
 } from '../../../data/contractDocuments'
 import type { TFn } from '../../../data/i18n'
 import { parseServerDate } from '../../../data/serverDate'
@@ -51,9 +52,7 @@ export function ContractDocumentList({ docs, selected, onSelect, t, v2 }: Props)
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
-                <Pill tone={DOCUMENT_STATUS_TONE[doc.status]}>
-                  {t(`contractDocs.status.${doc.status}`)}
-                </Pill>
+                <Pill tone={DOCUMENT_STATUS_TONE[doc.status]}>{t(documentStatusKey(doc))}</Pill>
               </button>
             </li>
           )
@@ -98,7 +97,7 @@ export function ContractDocumentList({ docs, selected, onSelect, t, v2 }: Props)
               )}
               <span className="text-[12px] font-semibold" style={{ color }}>
                 <span aria-hidden="true">{DOCUMENT_STATUS_ICON[doc.status]} </span>
-                {t(`contractDocs.status.${doc.status}`)}
+                {t(documentStatusKey(doc))}
               </span>
             </button>
           </li>

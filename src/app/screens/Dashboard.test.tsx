@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiClient } from '../../api/client'
-import type { NotificationResponse, ProjectSummaryResponse } from '../../api/types'
+import type { ContractDocument, NotificationResponse, ProjectSummaryResponse } from '../../api/types'
 import { makeT } from '../../data/i18n'
 import { ScreenDashboard } from './Dashboard'
 
@@ -52,12 +52,17 @@ const stats = {
   },
 }
 
-function mockApi(projects: ProjectSummaryResponse[], notifications: NotificationResponse[] = []) {
+function mockApi(
+  projects: ProjectSummaryResponse[],
+  notifications: NotificationResponse[] = [],
+  documents: ContractDocument[] = [],
+) {
   vi.mocked(apiClient.get).mockImplementation((url: string) => {
     const ok = (data: unknown) => Promise.resolve({ data: { success: true, message: '', data } })
     if (url === '/api/projects') return ok(projects)
     if (url === '/api/notifications') return ok(notifications)
     if (url === '/api/invoices/stats') return ok(stats)
+    if (url.endsWith('/contract-documents')) return ok(documents)
     return Promise.reject({ response: { status: 404, data: { message: `404 ${url}` } } })
   })
 }
@@ -81,10 +86,10 @@ afterEach(() => {
 
 describe('ScreenDashboard', () => {
   it('loads only the project and notification lists (no project-detail call, BUG-044)', async () => {
-    mockApi([usd])
+    mockApi([vnd])
     renderDashboard()
 
-    await screen.findByRole('heading', { name: 'Shop' })
+    await screen.findByRole('heading', { name: 'Blog' })
     expect(requestedUrls().sort()).toEqual(['/api/invoices/stats', '/api/notifications', '/api/projects'])
   })
 
@@ -127,13 +132,36 @@ describe('ScreenDashboard', () => {
     await screen.findByRole('heading', { name: 'Shop' })
   })
 
-  it('lists a contract awaiting signature as an action linking to the contract', async () => {
-    mockApi([make({ step: 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' })])
+  const awaitingSign = make({ step: 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' })
+  const contract: ContractDocument = { type: 'CONTRACT', status: 'AWAITING_CUSTOMER_SIGNATURE' }
+  const verifiedAt = '2026-12-01T00:00:00Z'
+
+  it('lists a verified contract as an action linking to the contract', async () => {
+    mockApi([awaitingSign], [], [{ ...contract, identityVerifiedAt: verifiedAt }])
     renderDashboard()
 
     const cta = await screen.findByRole('link', { name: 'Ký hợp đồng' })
     expect(cta.getAttribute('href')).toBe('/app/projects/p1/contract')
     await waitFor(() => expect(screen.queryByText(/vòng lặp/i)).toBeNull())
+  })
+
+  it('does not offer to sign before the identity is verified', async () => {
+    mockApi([awaitingSign], [], [contract])
+    renderDashboard()
+
+    await screen.findByRole('link', { name: t('dashboard.action.confirmSigner.cta') })
+    expect(screen.queryByRole('link', { name: 'Ký hợp đồng' })).toBeNull()
+  })
+
+  it('lists a verified appendix from the contract documents', async () => {
+    mockApi([usd], [], [
+      { type: 'APPENDIX', status: 'AWAITING_CUSTOMER_SIGNATURE', changeRequestId: 'c1', code: 'CR-01', identityVerifiedAt: verifiedAt },
+    ])
+    renderDashboard()
+
+    const cta = await screen.findByRole('link', { name: t('dashboard.action.signAppendix.cta') })
+    expect(cta.getAttribute('href')).toBe('/app/projects/p1/change-requests/c1')
+    expect(screen.getByText(t('dashboard.action.signAppendix.desc', { code: 'CR-01' }))).toBeTruthy()
   })
 })
 

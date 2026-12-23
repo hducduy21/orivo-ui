@@ -28,3 +28,26 @@ export function selectedDocument(
 ): ContractDocument | null {
   return docs.find((d) => documentKey(d) === key) ?? docs[0] ?? null
 }
+
+/** An appendix the owner can sign now: generated and the identity verified for it (US-117). */
+export function isAppendixToSign(doc: ContractDocument): boolean {
+  return (
+    doc.type === 'APPENDIX' &&
+    doc.status === 'AWAITING_CUSTOMER_SIGNATURE' &&
+    !!doc.identityVerifiedAt
+  )
+}
+
+/**
+ * The label key of a document's status. The server reports AWAITING_CUSTOMER_SIGNATURE also before
+ * the identity is verified, when the owner cannot sign yet.
+ */
+export function documentStatusKey(
+  doc: Pick<ContractDocument, 'type' | 'status' | 'identityVerifiedAt'>,
+): string {
+  if (doc.status !== 'AWAITING_CUSTOMER_SIGNATURE' || doc.identityVerifiedAt)
+    return `contractDocs.status.${doc.status}`
+  return doc.type === 'CONTRACT'
+    ? 'contractDocs.status.AWAITING_SIGNER_INFO'
+    : 'contractDocs.status.AWAITING_IDENTITY_VERIFICATION'
+}

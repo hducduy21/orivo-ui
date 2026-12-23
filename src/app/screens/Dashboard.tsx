@@ -11,7 +11,11 @@ import { OtherProjects } from '../../components/dashboard/OtherProjects'
 import { PaymentTotals } from '../../components/dashboard/PaymentTotals'
 import { RecentUpdates } from '../../components/dashboard/RecentUpdates'
 import { Button, Card, EmptyState } from '../../components/ui'
-import { deriveActionItems, pickFeatured } from '../../data/dashboardActions'
+import {
+  deriveActionItems,
+  needsContractDocuments,
+  pickFeatured,
+} from '../../data/dashboardActions'
 import type { TFn } from '../../data/i18n'
 import { useAsync } from '../../hooks/useAsync'
 
@@ -32,6 +36,24 @@ function DashboardContent({ t }: { t: TFn }) {
   const projectsState = useAsync(projectsApi.list)
   const notifsState = useAsync(notificationsApi.list)
   const statsState = useAsync(invoicesApi.stats)
+  const documentIds = (projectsState.data ?? []).filter(needsContractDocuments).map((p) => p.id)
+  // Loaded beside the page; a failed project counts as unverified, so nothing offers to sign.
+  const documentsState = useAsync(
+    async () => {
+      const entries = await Promise.all(
+        documentIds.map(async (id) => {
+          const docs = await projectsApi.contractDocuments(id).then(
+            (r) => r.data ?? [],
+            () => [],
+          )
+          return [id, docs] as const
+        }),
+      )
+      return { success: true, message: '', data: Object.fromEntries(entries) }
+    },
+    [documentIds.join()],
+    { enabled: documentIds.length > 0 },
+  )
 
   if (projectsState.loading || notifsState.loading || (statsState.loading && statsState.data === null)) return <DashboardSkeleton t={t} />
 
@@ -76,7 +98,7 @@ function DashboardContent({ t }: { t: TFn }) {
     )
   }
 
-  const items = deriveActionItems(projects, notifications)
+  const items = deriveActionItems(projects, notifications, documentsState.data ?? {})
   const featured = pickFeatured(projects, items) ?? projects[0]
   const others = projects.filter((p) => p.id !== featured.id)
   const activeCount = projects.filter((p) => p.status === 'ACTIVE').length

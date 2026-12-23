@@ -17,6 +17,7 @@ import { PriceDecisionDialog } from '../../components/projectDetail/header/Price
 import { ProjectHeader } from '../../components/projectDetail/header/ProjectHeader'
 import { StageCard } from '../../components/projectDetail/header/StageCard'
 import { useBannerData } from '../../components/projectDetail/header/useBannerData'
+import { isAppendixToSign } from '../../data/contractDocuments'
 import { appendicesToSign, bannerFor, payableInvoice } from '../../data/projectBanner'
 import type { BannerAction } from '../../data/projectBanner'
 import { ChangeRequestsPanel } from '../../components/projectDetail/ChangeRequestsPanel'
@@ -110,7 +111,12 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
   }
   const appendices = appendicesToSign(documents)
   const banner = p.status === 'ACTIVE'
-    ? bannerFor(p.step, appendices, payableInvoice(p.step, p.code, invoices))
+    ? bannerFor(
+        p.step,
+        appendices,
+        payableInvoice(p.step, p.code, invoices),
+        !!p.identityVerifiedAt,
+      )
     : null
   const bannerTitle = banner
     ? t(`projectDetail.banner.${banner.key}.${banner.key === 'APPENDICES' && appendices > 1 ? 'titleMany' : 'title'}`, {
@@ -127,11 +133,9 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
     if (a === 'confirmPrice') setDecision('CONFIRMED')
     else if (a === 'reEstimate') setDecision('RE_ESTIMATE')
     // BUG-150: go to the signing form itself; selecting a tab does nothing when it is already open.
-    else if (a === 'sign') navigate(`/app/projects/${p.id}/contract`)
+    else if (a === 'sign' || a === 'confirmSigner') navigate(`/app/projects/${p.id}/contract`)
     else {
-      const crId = documents?.find(
-        (d) => d.type === 'APPENDIX' && d.status === 'AWAITING_CUSTOMER_SIGNATURE',
-      )?.changeRequestId
+      const crId = documents?.find(isAppendixToSign)?.changeRequestId
       if (crId) navigate(`/app/projects/${p.id}/change-requests/${crId}`)
       else select('contract')
     }

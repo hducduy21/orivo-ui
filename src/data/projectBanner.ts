@@ -1,7 +1,14 @@
 import type { ContractDocument, InvoiceResponse, ProjectStep } from '../api/types'
+import { isAppendixToSign } from './contractDocuments'
 import { isOpenInvoice } from './invoiceStatus'
 
-export type BannerAction = 'confirmPrice' | 'reEstimate' | 'sign' | 'signAppendices' | 'pay'
+export type BannerAction =
+  | 'confirmPrice'
+  | 'reEstimate'
+  | 'confirmSigner'
+  | 'sign'
+  | 'signAppendices'
+  | 'pay'
 
 export interface Banner {
   /** `projectDetail.banner.<key>`. */
@@ -23,9 +30,7 @@ const WAIT: Partial<Record<ProjectStep, string>> = {
 }
 
 export function appendicesToSign(docs: ContractDocument[] | null | undefined): number {
-  return (docs ?? []).filter(
-    (d) => d.type === 'APPENDIX' && d.status === 'AWAITING_CUSTOMER_SIGNATURE',
-  ).length
+  return (docs ?? []).filter(isAppendixToSign).length
 }
 
 export function signedContracts(docs: ContractDocument[] | null | undefined): number {
@@ -48,6 +53,7 @@ export function bannerFor(
   step: ProjectStep,
   appendices: number,
   invoice: InvoiceResponse | null,
+  identityVerified = false,
 ): Banner {
   if (step === 'CONFIRM_PRICE_WAITING_CONFIRMATION')
     return {
@@ -56,7 +62,9 @@ export function bannerFor(
       actions: ['confirmPrice', 'reEstimate'],
     }
   if (step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN')
-    return { key: step, needsAction: true, actions: ['sign'] }
+    return identityVerified
+      ? { key: step, needsAction: true, actions: ['sign'] }
+      : { key: 'CONFIRM_SIGNER', needsAction: true, actions: ['confirmSigner'] }
   if (step === 'BUILD' && appendices > 0)
     return { key: 'APPENDICES', needsAction: true, actions: ['signAppendices'] }
   if ((step === 'BUILD' || step === 'HANDOVER') && invoice)

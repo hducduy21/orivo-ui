@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { projectsApi } from '../../../api/projects'
 import type { ProjectDetailResponse } from '../../../api/types'
-import { documentKey, selectedDocument } from '../../../data/contractDocuments'
+import { documentKey, documentStatusKey, selectedDocument } from '../../../data/contractDocuments'
 import type { TFn } from '../../../data/i18n'
 import { useAsync } from '../../../hooks/useAsync'
 import { LoadError } from '../../LoadError'
@@ -107,9 +107,7 @@ export function ContractDocumentsPanel({ project, isOwner, t, onChanged, childre
                       })}
                     </span>
                   )}
-                  <Pill tone={DOCUMENT_STATUS_TONE[doc.status]}>
-                    {t(`contractDocs.status.${doc.status}`)}
-                  </Pill>
+                  <Pill tone={DOCUMENT_STATUS_TONE[doc.status]}>{t(documentStatusKey(doc))}</Pill>
                 </div>
               </div>
             </div>

@@ -14,7 +14,7 @@ import { MoneyInput } from '../../../components/MoneyInput'
 import { invalidAmountKey } from '../../../data/money'
 import { cleanFeatures, fieldErrorsText, localizeProjectFieldErrors, maxLengthOf, projectFieldErrors } from '../../../data/projectLimits'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
-import { canAdvanceStage, canSetPrice, priceStateOf, stageFromStep, stepLabel } from '../../../data/projectStep'
+import { canAdvanceStage, canSetPrice, priceStateOf, stageFromStep, projectStepLabel } from '../../../data/projectStep'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
 import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
@@ -599,7 +599,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
                   <div style={{ ...labelStyle, marginBottom: 0 }}>{t('admin.projectDetail.f_price')}</div>
-                  <span style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{stepLabel(p.step, t)}</span>
+                  <span style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{projectStepLabel(p, t)}</span>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', marginBottom: canEstimate ? 12 : 0 }}>
                   {p.price != null && (

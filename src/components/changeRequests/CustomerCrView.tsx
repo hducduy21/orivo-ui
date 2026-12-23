@@ -52,7 +52,7 @@ function pillOf(cr: ChangeRequestDetail, t: TFn): { tone: PillTone; text: string
   }
   if (cr.projectStatus === 'PAUSED') return { tone: 'amber', text: t('projectStatus.PAUSED') }
   const mine = cr.step === 'CONFIRM_PRICE_WAITING_CONFIRMATION' || canSignAppendix(cr)
-  return { tone: mine ? 'amber' : 'blue', text: stepLabel(cr.step, t) }
+  return { tone: mine ? 'amber' : 'blue', text: stepLabel(appendixWaitingStep(cr) ?? cr.step, t) }
 }
 
 /** Customer view of a change request (UI v2): header, stepper, state panel and summary cards. */
@@ -198,7 +198,9 @@ export function CustomerCrView(props: Props) {
 
         <Card className="px-5 py-4">
           <section aria-label={t('dash.currentStage')}>
-            <p className="m-0 mb-3 text-v2-sm text-v2-ink2">{stepLabel(cr.step, t)}</p>
+            <p className="m-0 mb-3 text-v2-sm text-v2-ink2">
+              {stepLabel(appendixWaitingStep(cr) ?? cr.step, t)}
+            </p>
             <Stepper
               label={t('changeRequest.stepperLabel')}
               steps={STAGES.map((s) => t(`stage.${s}`))}

@@ -3,7 +3,7 @@ import type { TFn } from '../../../data/i18n'
 import { formatMoney } from '../../../data/money'
 import { ownPaid, paidPercent } from '../../../data/projectBalance'
 import { signedContracts } from '../../../data/projectBanner'
-import { displayProgress, stageFromStep, stepLabel, addsToStageLabel } from '../../../data/projectStep'
+import { displayProgress, stageFromStep, projectStepLabel, addsToStageLabel } from '../../../data/projectStep'
 import { stageIndex } from '../../../data/utils'
 import { useIsCompact } from '../../../hooks/useIsCompact'
 import { Avatar, ProgressBar, Stepper } from '../../ui'
@@ -71,7 +71,7 @@ export function StageCard({
               <ProgressBar value={displayProgress(p)} label={t('dashboard.progress')} />
             </div>
             {active && addsToStageLabel(p.step) && (
-              <div className="mt-2 text-[13px] font-semibold">{stepLabel(p.step, t)}</div>
+              <div className="mt-2 text-[13px] font-semibold">{projectStepLabel(p, t)}</div>
             )}
           </div>
         )}

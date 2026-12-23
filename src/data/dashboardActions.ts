@@ -1,7 +1,7 @@
-import type { NotificationResponse, ProjectSummaryResponse } from '../api/types'
-import { notificationTarget } from './notificationTarget'
+import type { ContractDocument, NotificationResponse, ProjectSummaryResponse } from '../api/types'
+import { isAppendixToSign } from './contractDocuments'
 
-export type ActionKind = 'confirmPrice' | 'sign' | 'payInvoice' | 'signAppendix'
+export type ActionKind = 'confirmPrice' | 'confirmSigner' | 'sign' | 'payInvoice' | 'signAppendix'
 
 export interface ActionItem {
   id: string
@@ -10,20 +10,32 @@ export interface ActionItem {
   projectName: string
   /** App path the item links to. */
   to: string
-  /** Source notification of invoice / appendix items; its text is the item's description. */
+  /** CR code of an appendix item. */
+  code?: string
+  /** Source notification of invoice items; its text is the item's description. */
   source: NotificationResponse | null
 }
 
 const INVOICE_OPEN = new Set(['INVOICE_CREATED', 'INVOICE_DUE_SOON', 'INVOICE_OVERDUE'])
 
+/** Projects whose contract documents tell whether there is something to sign. */
+export function needsContractDocuments({ status, step }: ProjectSummaryResponse): boolean {
+  return (
+    status === 'ACTIVE' &&
+    (step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' || step === 'BUILD' || step === 'HANDOVER')
+  )
+}
+
 /**
- * "Needs your attention" items of the customer dashboard (US-75, G13). Only data the dashboard
- * already loads is used: the project list (price to confirm, contract to sign) and the
- * notification list (unread invoice and CR appendix notices, hidden once the invoice is paid).
+ * "Needs your attention" items of the customer dashboard (US-75, G13): the project list (price to
+ * confirm), the unread invoice notices (hidden once the invoice is paid) and the contract
+ * documents, by project id. Signing is offered only after the identity was verified (US-116/117),
+ * which a notification cannot tell. A project whose documents are still loading has no entry.
  */
 export function deriveActionItems(
   projects: ProjectSummaryResponse[],
   notifications: NotificationResponse[],
+  documents: Record<string, ContractDocument[]> = {},
 ): ActionItem[] {
   const items: ActionItem[] = []
   const live = new Map(projects.filter((p) => p.status === 'ACTIVE').map((p) => [p.id, p]))
@@ -38,10 +50,11 @@ export function deriveActionItems(
         to: `/app/projects/${p.id}`,
         source: null,
       })
-    } else if (p.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN') {
+    } else if (p.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' && documents[p.id]) {
+      const verified = documents[p.id].some((d) => d.type === 'CONTRACT' && d.identityVerifiedAt)
       items.push({
         id: `sign-${p.id}`,
-        kind: 'sign',
+        kind: verified ? 'sign' : 'confirmSigner',
         projectId: p.id,
         projectName: p.name,
         to: `/app/projects/${p.id}/contract`,
@@ -72,17 +85,19 @@ export function deriveActionItems(
         to: '/app/payments',
         source: n,
       })
-    } else if (n.type === 'CR_APPENDIX_READY') {
-      const key = n.params?.changeRequestId ?? n.id
-      if (seen.has(`cr-${key}`)) continue
-      seen.add(`cr-${key}`)
+    }
+  }
+  for (const p of live.values()) {
+    for (const d of documents[p.id] ?? []) {
+      if (!isAppendixToSign(d) || !d.changeRequestId) continue
       items.push({
-        id: `cr-${key}`,
+        id: `cr-${d.changeRequestId}`,
         kind: 'signAppendix',
-        projectId: project.id,
-        projectName: project.name,
-        to: notificationTarget(n, 'app') ?? `/app/projects/${project.id}`,
-        source: n,
+        projectId: p.id,
+        projectName: p.name,
+        to: `/app/projects/${p.id}/change-requests/${d.changeRequestId}`,
+        code: d.code ?? '',
+        source: null,
       })
     }
   }
