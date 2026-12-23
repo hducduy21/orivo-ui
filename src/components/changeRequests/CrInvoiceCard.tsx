@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ChangeRequestDetail, ChangeRequestInvoice } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { isOpenInvoice } from '../../data/invoiceStatus'
 import { currencyOf, formatMoney } from '../../data/money'
 import { paidMethodLabel } from '../../data/paymentMethod'
 import { parseServerDate } from '../../data/serverDate'
@@ -18,12 +19,17 @@ interface Props {
   t: TFn
 }
 
-const STATUS_KEYS = { PENDING: 'statusPending', PAID: 'statusPaid', OVERDUE: 'statusOverdue' }
+const STATUS_KEYS = {
+  PENDING: 'statusPending',
+  PAID: 'statusPaid',
+  OVERDUE: 'statusOverdue',
+  CANCELLED: 'statusCancelled',
+}
 
 /** A CR's deposit or balance invoice: the owner pays it (VND), an admin can mark it paid. */
 export function CrInvoiceCard({ invoice, kind, cr, area, onPaid, t }: Props) {
   const [paying, setPaying] = useState(false)
-  const unpaid = invoice.status !== 'PAID'
+  const unpaid = isOpenInvoice(invoice)
   const method = paidMethodLabel(
     { status: invoice.status, paymentMethod: invoice.paymentMethod ?? null },
     t,

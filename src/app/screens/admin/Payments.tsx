@@ -1,6 +1,7 @@
 import { Card } from '../../../components/shared'
 import { LoadError } from '../../../components/LoadError'
 import { MarkAsPaidButton } from '../../../components/invoices/MarkAsPaidButton'
+import { isOpenInvoice, isPaidAfterCancel } from '../../../data/invoiceStatus'
 import { paidMethodLabel } from '../../../data/paymentMethod'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
@@ -22,6 +23,7 @@ const STATUS_COLORS: Record<string, { bg: string; color: string }> = {
   PAID: { bg: '#ECFDF5', color: '#10B981' },
   PENDING: { bg: '#FFF7ED', color: '#F59E0B' },
   OVERDUE: { bg: '#FEF2F2', color: '#EF4444' },
+  CANCELLED: { bg: 'var(--ink-100)', color: 'var(--app-ink2)' },
 }
 
 const SECTION_COLS = 'minmax(0,1fr) 96px 110px 110px 120px'
@@ -32,6 +34,7 @@ function Section({ t, title, rows, onChanged }: {
   function getStatusLabel(status: string): string {
     if (status === 'PAID') return t('admin.payments.statusPaid')
     if (status === 'OVERDUE') return t('admin.payments.statusOverdue')
+    if (status === 'CANCELLED') return t('admin.payments.statusCancelled')
     return t('admin.payments.statusPending')
   }
 
@@ -83,6 +86,9 @@ function Section({ t, title, rows, onChanged }: {
                 {iv.status === 'PAID' && (
                   <span className="text-xs text-(--app-ink2)">{paidMethodLabel(iv, t)}</span>
                 )}
+                {isPaidAfterCancel(iv) && (
+                  <div className="text-xs font-semibold text-red-600">{t('admin.payments.paidAfterCancel')}</div>
+                )}
               </div>
             </div>
           )
@@ -105,7 +111,8 @@ export function ScreenAdminPayments({ t }: { t: TFn }) {
 
   const list: InvoiceResponse[] = invoices ?? []
   const paid = list.filter((i) => i.status === 'PAID')
-  const open = list.filter((i) => i.status !== 'PAID')
+  const open = list.filter(isOpenInvoice)
+  const history = list.filter((i) => !isOpenInvoice(i))
   const overdue = list.filter((i) => i.status === 'OVERDUE')
   const collected = formatTotals(sumByCurrency(paid, (i) => i.amount))
   const outstanding = formatTotals(sumByCurrency(open, (i) => i.amount))
@@ -131,7 +138,7 @@ export function ScreenAdminPayments({ t }: { t: TFn }) {
       </div>
 
       <Section t={t} title={t('admin.payments.section_pending')} rows={open} onChanged={refetch} />
-      <Section t={t} title={t('admin.payments.section_history')} rows={paid} onChanged={refetch} />
+      <Section t={t} title={t('admin.payments.section_history')} rows={history} onChanged={refetch} />
     </div>
   )
 }

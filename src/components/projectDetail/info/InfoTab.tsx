@@ -17,7 +17,7 @@ interface Props {
   project: ProjectDetailResponse
   refs: References
   t: TFn
-  /** US-124: no new files while the project is paused. */
+  /** US-124/125: no new files while the project is paused or cancelled. */
   uploadDisabled?: boolean
 }
 
@@ -183,10 +183,12 @@ export function InfoTab({ project: p, refs, t, uploadDisabled }: Props) {
 function PaymentCard({ project: p, t }: { project: ProjectDetailResponse; t: TFn }) {
   const priceState = priceStateOf(p)
   const deposit = p.price != null ? depositOf(p.price, p.currency) : null
+  // US-125: nothing is due on a cancelled project, so only what was paid is shown.
+  const cancelled = p.status === 'CANCELLED'
   return (
     <Card padded>
       <h3 className={`${H2} mb-3.5`}>{t('detail.payment')}</h3>
-      {priceState !== 'CONFIRMED' && (
+      {!cancelled && priceState !== 'CONFIRMED' && (
         <div className="mb-4 rounded-v2-md border border-v2-line bg-v2-bg p-3.5">
           <div className="text-v2-sm leading-normal text-v2-ink">
             {t(`detail.priceStatus.${priceState}`)}
@@ -225,27 +227,33 @@ function PaymentCard({ project: p, t }: { project: ProjectDetailResponse; t: TFn
           {p.developmentDays ?? '—'}
         </span>
       </div>
-      <div className="my-3">
-        <ProgressBar value={paidPercent(p)} label={t('detail.payment')} />
-      </div>
-      <div className="flex items-center gap-2.5 border-t border-v2-fill py-2.5 text-v2-sm">
-        <div className="flex flex-1 items-center gap-2.5">
-          <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-v2-fill text-v2-ok">
-            <Ico.check style={{ fontSize: 13 }} />
-          </span>
-          <span className="text-v2-ink">{t('detail.deposit')}</span>
-        </div>
-        <b className="v2-num">{deposit != null ? formatMoney(deposit, p.currency) : '—'}</b>
-      </div>
-      <div className="flex items-center gap-2.5 border-t border-v2-fill py-2.5 text-v2-sm">
-        <div className="flex flex-1 items-center gap-2.5">
-          <span className="size-[22px] shrink-0 rounded-full border-[1.5px] border-dashed border-v2-ink3" />
-          <span className="text-v2-ink2">{t('detail.finalBalance')}</span>
-        </div>
-        <span className="v2-num text-v2-ink2">
-          {p.price != null && deposit != null ? formatMoney(p.price - deposit, p.currency) : '—'}
-        </span>
-      </div>
+      {!cancelled && (
+        <>
+          <div className="my-3">
+            <ProgressBar value={paidPercent(p)} label={t('detail.payment')} />
+          </div>
+          <div className="flex items-center gap-2.5 border-t border-v2-fill py-2.5 text-v2-sm">
+            <div className="flex flex-1 items-center gap-2.5">
+              <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-v2-fill text-v2-ok">
+                <Ico.check style={{ fontSize: 13 }} />
+              </span>
+              <span className="text-v2-ink">{t('detail.deposit')}</span>
+            </div>
+            <b className="v2-num">{deposit != null ? formatMoney(deposit, p.currency) : '—'}</b>
+          </div>
+          <div className="flex items-center gap-2.5 border-t border-v2-fill py-2.5 text-v2-sm">
+            <div className="flex flex-1 items-center gap-2.5">
+              <span className="size-[22px] shrink-0 rounded-full border-[1.5px] border-dashed border-v2-ink3" />
+              <span className="text-v2-ink2">{t('detail.finalBalance')}</span>
+            </div>
+            <span className="v2-num text-v2-ink2">
+              {p.price != null && deposit != null
+                ? formatMoney(p.price - deposit, p.currency)
+                : '—'}
+            </span>
+          </div>
+        </>
+      )}
     </Card>
   )
 }

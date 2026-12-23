@@ -8,7 +8,7 @@ import { Pill } from '../../ui'
 type Props = {
   t: TFn
   status: Exclude<ProjectStatus, 'ACTIVE'>
-  /** Reason and date of the current status; shown for PAUSED. */
+  /** Reason and date of the current status; shown for PAUSED and CANCELLED. */
   info?: ProjectStatusInfo | null
 }
 
@@ -30,6 +30,18 @@ export function StatusBanner({ t, status, info }: Props) {
     >
       <div className="min-w-[240px] flex-1 compact:min-w-0 compact:flex-[1_1_100%]">
         <div className="font-semibold">{t(`projectDetail.${key}.title`)}</div>
+        {!done && info && (
+          <>
+            <div className="text-(--v2-ink2)">
+              {t('projectCancel.bannerDate', {
+                date: formatUiDate(parseServerDate(info.changedAt), t),
+              })}
+            </div>
+            {info.reason && (
+              <div className="my-1 wrap-anywhere whitespace-pre-wrap">{info.reason}</div>
+            )}
+          </>
+        )}
         <div className="text-(--v2-ink2)">{t(`projectDetail.${key}.desc`)}</div>
       </div>
       <Pill tone={done ? 'green' : 'gray'}>{t(`projectStatus.${status}`)}</Pill>

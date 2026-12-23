@@ -213,21 +213,23 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
               </div>
               <div style={{ fontSize: 12, color: 'var(--app-ink2)' }}>{p.leadName ?? '—'}</div>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', cursor: 'default' }} onClick={(e) => e.stopPropagation()} ref={leadPopover === p.id ? popoverRef : undefined}>
-                {canAdvanceStage(p.step) && (
+                {p.status !== 'CANCELLED' && canAdvanceStage(p.step) && (
                   <button
                     disabled={isBusy || isPaused(p)}
                     onClick={() => handleAdvanceStage(p)}
                     style={{ padding: '5px 10px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink)', cursor: isBusy || isPaused(p) ? 'default' : 'pointer', opacity: isBusy || isPaused(p) ? 0.6 : 1, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                   >{isBusy ? '…' : t('admin.projects.advanceStage')} <Ico.arrow style={{ fontSize: 11 }} /></button>
                 )}
-                <button
-                  disabled={isBusy}
-                  title={t('admin.projects.assignLead')}
-                  onClick={() => { setLeadPopover(leadPopover === p.id ? null : p.id); setLeadValue(''); setLeadError('') }}
-                  style={{ width: 30, height: 30, flexShrink: 0, background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 6, color: 'var(--app-ink2)', cursor: isBusy ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Ico.users style={{ fontSize: 13 }} />
-                </button>
+                {p.status !== 'CANCELLED' && (
+                  <button
+                    disabled={isBusy}
+                    title={t('admin.projects.assignLead')}
+                    onClick={() => { setLeadPopover(leadPopover === p.id ? null : p.id); setLeadValue(''); setLeadError('') }}
+                    style={{ width: 30, height: 30, flexShrink: 0, background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 6, color: 'var(--app-ink2)', cursor: isBusy ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Ico.users style={{ fontSize: 13 }} />
+                  </button>
+                )}
 
                 {leadPopover === p.id && (
                   <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, width: 240, background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 12, boxShadow: '0 8px 24px rgba(11,17,47,.12)', padding: 16, zIndex: 200, textAlign: 'left' }}>

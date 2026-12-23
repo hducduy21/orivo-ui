@@ -41,9 +41,17 @@ export function OtherProjects({ t, projects }: { t: TFn; projects: ProjectSummar
                   </span>
                 </span>
                 <span className="flex-[0_0_92px] compact:flex-none">
-                  <Pill tone={p.status === 'PAUSED' ? 'amber' : STAGE_TONE[idx]}>
-                    {p.status === 'PAUSED'
-                      ? t('projectStatus.PAUSED')
+                  <Pill
+                    tone={
+                      p.status === 'PAUSED'
+                        ? 'amber'
+                        : p.status === 'CANCELLED'
+                          ? 'gray'
+                          : STAGE_TONE[idx]
+                    }
+                  >
+                    {p.status === 'PAUSED' || p.status === 'CANCELLED'
+                      ? t(`projectStatus.${p.status}`)
                       : t(`stage.${STAGE_KEYS[idx]}`)}
                   </Pill>
                 </span>

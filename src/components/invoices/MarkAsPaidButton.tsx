@@ -3,6 +3,8 @@ import { useRef, useState } from 'react'
 import { adminApi } from '../../api/admin'
 import type { InvoiceStatus } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { errorCodeOf } from '../../data/authRules'
+import { isOpenInvoice } from '../../data/invoiceStatus'
 import { formatMoney } from '../../data/money'
 import { ActionDialog, primaryButton, secondaryButton } from '../changeRequests/ActionDialog'
 
@@ -20,20 +22,20 @@ function isAlreadyPaid(err: unknown): boolean {
   return axios.isAxiosError(err) && err.response?.status === 409
 }
 
-/** Admin "Mark as paid" for a payment received outside the app (US-68). Nothing for PAID rows. */
+/** Admin "Mark as paid" for a payment received outside the app (US-68). Nothing for PAID or CANCELLED rows. */
 export function MarkAsPaidButton({ invoice, currency, project, customer, onChanged, t }: Props) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
-  const [failure, setFailure] = useState<'already' | 'error' | null>(null)
+  const [failure, setFailure] = useState<'already' | 'cancelled' | 'error' | null>(null)
   const inFlight = useRef(false)
 
-  if (invoice.status === 'PAID') return null
+  if (!isOpenInvoice(invoice)) return null
 
   function dismiss() {
     if (inFlight.current) return
     setOpen(false)
     // Reload only now: a paid row loses this button, and the message with it.
-    if (failure === 'already') onChanged()
+    if (failure && failure !== 'error') onChanged()
     setFailure(null)
   }
 
@@ -47,7 +49,8 @@ export function MarkAsPaidButton({ invoice, currency, project, customer, onChang
       setOpen(false)
       onChanged()
     } catch (err) {
-      setFailure(isAlreadyPaid(err) ? 'already' : 'error')
+      if (errorCodeOf(err) === 'INVOICE_CANCELLED') setFailure('cancelled')
+      else setFailure(isAlreadyPaid(err) ? 'already' : 'error')
     } finally {
       inFlight.current = false
       setBusy(false)
@@ -87,11 +90,15 @@ export function MarkAsPaidButton({ invoice, currency, project, customer, onChang
           <p className="m-0 text-left text-[13px] text-(--app-ink2)">{t('invoicePaid.warning')}</p>
           {failure && (
             <div role="alert" className="text-left text-[13px] text-red-600">
-              {t(`invoicePaid.${failure}`)}
+              {t(
+                failure === 'cancelled'
+                  ? 'projectCancel.invoiceCancelled'
+                  : `invoicePaid.${failure}`,
+              )}
             </div>
           )}
           <div className="flex justify-end gap-2">
-            {failure === 'already' ? (
+            {failure === 'already' || failure === 'cancelled' ? (
               <button type="button" className={secondaryButton} onClick={dismiss}>
                 {t('invoicePaid.close')}
               </button>

@@ -25,6 +25,7 @@ export function FeaturedProject({ t, project }: { t: TFn; project: ProjectSummar
           <div className="text-(--v2-ink3)">{subtitle}</div>
         </div>
         {project.status === 'PAUSED' && <Pill tone="amber">{t('projectStatus.PAUSED')}</Pill>}
+        {project.status === 'CANCELLED' && <Pill tone="gray">{t('projectStatus.CANCELLED')}</Pill>}
         <Link to={`/app/projects/${project.id}`} className="v2-btn v2-btn-secondary">
           {t('common.openProject')}
         </Link>

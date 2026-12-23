@@ -1,6 +1,7 @@
 import { leadsEn, leadsVi } from './leadsI18n'
 import { lifecycleEn, lifecycleVi } from './lifecycleI18n'
 import { pauseEn, pauseVi } from './pauseI18n'
+import { projectCancelEn, projectCancelVi } from './cancelI18n'
 
 export type AppLang = 'en' | 'vi'
 
@@ -9,6 +10,7 @@ const APP_I18N = {
     leads: leadsEn,
     lifecycle: lifecycleEn,
     pause: pauseEn,
+    projectCancel: projectCancelEn,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Please check the highlighted fields.',
@@ -656,6 +658,7 @@ const APP_I18N = {
       statusPaid: 'Paid',
       statusPending: 'Pending',
       statusOverdue: 'Overdue',
+      statusCancelled: 'Cancelled',
       payos_title: 'Scan to pay',
       payos_subtitle: 'Scan this QR code with your banking app to complete the payment',
       payos_amount: 'Amount due',
@@ -1306,6 +1309,8 @@ const APP_I18N = {
         statusPending: 'Pending',
         statusOverdue: 'Overdue',
         statusPaid: 'Paid',
+        statusCancelled: 'Cancelled',
+        paidAfterCancel: 'Paid after cancel, refund needed',
         noInvoices: 'No invoices yet',
       },
     },
@@ -1679,6 +1684,7 @@ const APP_I18N = {
     leads: leadsVi,
     lifecycle: lifecycleVi,
     pause: pauseVi,
+    projectCancel: projectCancelVi,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Vui lòng kiểm tra các trường được đánh dấu.',
@@ -2326,6 +2332,7 @@ const APP_I18N = {
       statusPaid: 'Đã thanh toán',
       statusPending: 'Chờ thanh toán',
       statusOverdue: 'Quá hạn',
+      statusCancelled: 'Đã huỷ',
       payos_title: 'Quét mã để thanh toán',
       payos_subtitle: 'Quét mã QR này bằng ứng dụng ngân hàng của bạn để hoàn tất thanh toán',
       payos_amount: 'Số tiền cần thanh toán',
@@ -2973,6 +2980,8 @@ const APP_I18N = {
         statusPending: 'Chờ thanh toán',
         statusOverdue: 'Trễ hạn',
         statusPaid: 'Đã thanh toán',
+        statusCancelled: 'Đã huỷ',
+        paidAfterCancel: 'Thanh toán sau khi huỷ, cần hoàn tiền',
         noInvoices: 'Chưa có hoá đơn nào',
       },
     },

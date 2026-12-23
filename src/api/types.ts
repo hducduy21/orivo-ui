@@ -44,7 +44,7 @@ export type ProjectStep =
   | 'HANDOVER'
 export type PriceDecision = 'CONFIRMED' | 'RE_ESTIMATE'
 export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
-export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
+export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED'
 export type NotificationKind = 'BUILD' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
 export type UserRole = 'ADMIN' | 'CUSTOMER'
 export type EmailLanguage = 'vi' | 'en'
@@ -366,6 +366,8 @@ export interface InvoiceResponse {
   paidAt: string | null
   dueAt: string | null
   createdAt: string
+  /** Cancelled with its project (US-125). With status PAID: paid after cancel, refund by hand. */
+  cancelledAt?: string | null
 }
 
 export interface PayOsPaymentResponse {

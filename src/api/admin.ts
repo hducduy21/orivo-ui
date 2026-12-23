@@ -45,6 +45,11 @@ export const adminApi = {
       .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/complete`)
       .then((r) => r.data),
 
+  cancelProject: (id: string, reason: string) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/cancel`, { reason })
+      .then((r) => r.data),
+
   pauseProject: (id: string, reason: string) =>
     apiClient
       .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/pause`, { reason })

@@ -181,7 +181,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
         v2
         counts={{ contract: documents?.length, 'change-requests': crList.data?.length }}
         panels={{
-          info: <InfoTab project={p} refs={refs} t={t} uploadDisabled={isPaused(p)} />,
+          info: <InfoTab project={p} refs={refs} t={t} uploadDisabled={isPaused(p) || p.status === 'CANCELLED'} />,
           contract: <ContractDocumentsPanel v2 project={p} isOwner t={t} onChanged={refetchProject} />,
           progress: <ProgressPanel v2 projectId={p.id} t={t} />,
           'change-requests': <ChangeRequestsPanel v2 project={p} area="app" crId={openCrId} t={t} />,

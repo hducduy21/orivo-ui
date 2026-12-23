@@ -6,6 +6,7 @@ import type { PayOsPaymentResponse } from '../api/types'
 import type { TFn } from '../data/i18n'
 import { formatVND } from '../data/utils'
 import { parseServerDate } from '../data/serverDate'
+import { errorCodeOf } from '../data/authRules'
 import { currencyErrorText } from '../data/currencyErrors'
 import { rememberPayOsOrder } from '../data/payosOrders'
 import { Button, Dialog } from './ui'
@@ -37,6 +38,7 @@ export function PayOsModal({
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [paid, setPaid] = useState(false)
+  const [cancelled, setCancelled] = useState(false)
   const [now, setNow] = useState(() => Date.now())
 
   async function fetchLink() {
@@ -49,7 +51,9 @@ export function PayOsModal({
         setError(currencyErrorText(result.message, t) ?? result.message)
       }
     } catch (err) {
-      if (axios.isAxiosError(err) && err.response?.status === 409) {
+      if (errorCodeOf(err) === 'INVOICE_CANCELLED') {
+        setCancelled(true)
+      } else if (axios.isAxiosError(err) && err.response?.status === 409) {
         setPaid(true)
       } else {
         const message = axios.isAxiosError(err)
@@ -66,6 +70,7 @@ export function PayOsModal({
     setLoading(true)
     setError(null)
     setPaid(false)
+    setCancelled(false)
     void fetchLink()
   }
 
@@ -76,6 +81,7 @@ export function PayOsModal({
     setLoading(true)
     setError(null)
     setPaid(false)
+    setCancelled(false)
   }
 
   useEffect(() => {
@@ -85,15 +91,16 @@ export function PayOsModal({
   }, [invoiceId])
 
   useEffect(() => {
-    if (!data || paid) return
+    if (!data || paid || cancelled) return
     const interval = window.setInterval(async () => {
       const result = await invoicesApi.list()
       if (!result.success || !result.data) return
       const invoice = result.data.find((inv) => inv.id === invoiceId)
       if (invoice?.status === 'PAID') setPaid(true)
+      if (invoice?.status === 'CANCELLED') setCancelled(true)
     }, POLL_INTERVAL_MS)
     return () => window.clearInterval(interval)
-  }, [data, paid, invoiceId])
+  }, [data, paid, cancelled, invoiceId])
 
   const expiredAt = data?.expiredAt ?? null
   useEffect(() => {
@@ -110,6 +117,12 @@ export function PayOsModal({
     // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when paid flips; onPaid/onClose identities change every render
   }, [paid])
 
+  // The project was cancelled: the parent reloads, so the invoice loses its Pay button.
+  useEffect(() => {
+    if (cancelled) onPaid()
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- run once when cancelled flips
+  }, [cancelled])
+
   async function handleIvePaid() {
     setLoading(true)
     const result = await invoicesApi.list()
@@ -117,6 +130,7 @@ export function PayOsModal({
     if (!result.success || !result.data) return
     const invoice = result.data.find((inv) => inv.id === invoiceId)
     if (invoice?.status === 'PAID') setPaid(true)
+    if (invoice?.status === 'CANCELLED') setCancelled(true)
   }
 
   const expiresInMs = data?.expiredAt ? parseServerDate(data.expiredAt).getTime() - now : null
@@ -168,6 +182,15 @@ export function PayOsModal({
           </div>
         )}
 
+        {cancelled && (
+          <div
+            role="alert"
+            className="w-full rounded-v2-sm bg-v2-red/10 px-4 py-3 text-v2-sm text-v2-red"
+          >
+            {t('projectCancel.invoiceCancelled')}
+          </div>
+        )}
+
         {paid && (
           <div role="status" className="flex flex-col items-center gap-3 py-5">
             <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[var(--v2-okbg)] text-v2-ok">
@@ -189,7 +212,7 @@ export function PayOsModal({
           </div>
         )}
 
-        {data && !paid && !error && (
+        {data && !paid && !cancelled && !error && (
           <>
             {summary && (
               <div className="wrap-anywhere">

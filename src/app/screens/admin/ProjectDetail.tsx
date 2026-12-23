@@ -26,6 +26,8 @@ import { AdminProgressUpload } from '../../../components/projectDetail/AdminProg
 import { AdminLifecycleActions } from '../../../components/projectDetail/AdminLifecycleActions'
 import { AdminPauseActions } from '../../../components/projectDetail/AdminPauseActions'
 import { AdminPausedNote } from '../../../components/projectDetail/AdminPausedNote'
+import { AdminCancelAction } from '../../../components/projectDetail/AdminCancelAction'
+import { AdminCancelledNote } from '../../../components/projectDetail/AdminCancelledNote'
 import { isPaused, isPausedError } from '../../../data/projectPause'
 import { handoverInvoiceText, lifecycleErrorText } from '../../../data/lifecycle'
 import { ProjectInvoices } from '../../../components/invoices/ProjectInvoices'
@@ -237,6 +239,9 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
   const locked = p.contractDataLocked === true
   const isLocked = (key: FieldKey) => locked && isContractField(key)
   const paused = isPaused(p)
+  const cancelled = p.status === 'CANCELLED'
+  /** No edits while paused; a cancelled project is final. */
+  const frozen = paused || cancelled
 
   function refreshAll() {
     refetch()
@@ -461,7 +466,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
   const idx = stageIndex(stageFromStep(p.step))
   const outstanding = p.price != null ? Math.max(p.price - ownPaid(p), 0) : null
   const priceConfirmed = priceStateOf(p) === 'CONFIRMED'
-  const canEstimate = !locked && canSetPrice(p)
+  const canEstimate = !locked && !cancelled && canSetPrice(p)
   // Where the admin has something to do at this step.
   const actionTab = canEstimate || defaultTabFor(p.step) === 'contract' ? defaultTabFor(p.step) : null
 
@@ -490,6 +495,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
       )}
 
       {paused && <AdminPausedNote info={p.statusInfo} t={t} />}
+      {cancelled && <AdminCancelledNote info={p.statusInfo} t={t} />}
 
       <Card pad={24} style={{ marginBottom: 18 }}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
@@ -518,6 +524,9 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
             <AdminPauseActions project={p} t={t} busy={busy || saving}
               onDone={() => { setEditing(false); setMessage(null); refreshAll() }}
               onError={(err) => { setMessage({ ok: false, text: lifecycleErrorText(err, t) }); refreshAll() }} />
+            <AdminCancelAction project={p} t={t} busy={busy || saving}
+              onDone={() => { setEditing(false); setMessage(null); refreshAll() }}
+              onError={(err) => { setMessage({ ok: false, text: lifecycleErrorText(err, t) }); refreshAll() }} />
           </div>
         </div>
         <StagePipeline stage={idx} status={p.status} t={t} />
@@ -537,7 +546,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
               <Button size="sm" onClick={handleSave} disabled={saving}>{saving ? t('admin.projectDetail.saving') : t('admin.projectDetail.save')}</Button>
             </>
           ) : (
-            <Button size="sm" disabled={paused} onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null); setPositionError(''); setFieldErrors({}) }}>{t('admin.projectDetail.edit')}</Button>
+            <Button size="sm" disabled={frozen} onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null); setPositionError(''); setFieldErrors({}) }}>{t('admin.projectDetail.edit')}</Button>
           )}
         </div>
 
@@ -567,8 +576,8 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
               </div>
             </SectionCard>
           ))}
-          <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable={!locked && !paused} onSaved={refreshAll} />
-          <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable={!locked && !paused} onSaved={refreshAll} />
+          <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable={!locked && !frozen} onSaved={refreshAll} />
+          <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable={!locked && !frozen} onSaved={refreshAll} />
         </div>
 
         {/* Side: management, money, files, audit */}
@@ -578,13 +587,13 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
               <div>
                 <div style={labelStyle}>{t('admin.projectDetail.f_lead')}</div>
                 <div style={{ fontSize: 14, color: 'var(--app-ink)', marginBottom: 8 }}>{p.leadName ?? empty}</div>
-                <div style={{ display: 'flex', gap: 6 }}>
+                {!cancelled && <div style={{ display: 'flex', gap: 6 }}>
                   <input value={leadValue} onChange={(e) => setLeadValue(e.target.value)} placeholder={t('admin.projects.assignLeadPlaceholder')} style={inputStyle} />
                   <button disabled={busy || !leadValue.trim()} style={{ ...primaryBtn, opacity: busy || !leadValue.trim() ? 0.6 : 1, whiteSpace: 'nowrap' }}
                     onClick={() => runAction(() => adminApi.assignLead(p.id, leadValue.trim()), () => setLeadValue(''), (err) => leadErrorMessage(err, t))}>
                     {t('admin.projects.assignLead')}
                   </button>
-                </div>
+                </div>}
               </div>
 
               <div>
@@ -602,7 +611,11 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                   {p.price != null && priceConfirmed && (
                     <>
                       <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(ownPaid(p), currency)}</span>
-                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatMoney(outstanding ?? 0, currency)}</span>
+                      {!cancelled && (
+                        <>
+                          <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatMoney(outstanding ?? 0, currency)}</span>
+                        </>
+                      )}
                     </>
                   )}
                   {!!p.crPaid && (
@@ -623,7 +636,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
           </SectionCard>
 
           <SectionCard title={t('invoicePaid.projectTitle')}>
-            <ProjectInvoices key={p.id} projectCode={p.code} version={`${p.step}|${p.paid}|${p.crPaid ?? 0}|${p.projectBalance?.issued ?? false}`} onPaid={refreshAll} t={t} />
+            <ProjectInvoices key={p.id} projectCode={p.code} version={`${p.step}|${p.paid}|${p.crPaid ?? 0}|${p.projectBalance?.issued ?? false}|${p.status}`} onPaid={refreshAll} t={t} />
           </SectionCard>
 
           <SectionCard title={t('admin.projectDetail.sec_files')}>

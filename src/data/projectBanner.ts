@@ -1,4 +1,5 @@
 import type { ContractDocument, InvoiceResponse, ProjectStep } from '../api/types'
+import { isOpenInvoice } from './invoiceStatus'
 
 export type BannerAction = 'confirmPrice' | 'reEstimate' | 'sign' | 'signAppendices' | 'pay'
 
@@ -37,7 +38,7 @@ export function payableInvoice(
   projectCode: string,
   invoices: InvoiceResponse[] | null | undefined,
 ): InvoiceResponse | null {
-  const open = (invoices ?? []).filter((i) => i.projectCode === projectCode && i.status !== 'PAID')
+  const open = (invoices ?? []).filter((i) => i.projectCode === projectCode && isOpenInvoice(i))
   if (step === 'HANDOVER') return open.find((i) => i.kind === 'FINAL_BALANCE') ?? null
   return open[0] ?? null
 }

@@ -3,6 +3,7 @@ import { useAsync } from '../../hooks/useAsync'
 import type { TFn } from '../../data/i18n'
 import { invoiceTypeLabel } from '../../data/invoiceLabel'
 import { formatMoney } from '../../data/money'
+import { isPaidAfterCancel } from '../../data/invoiceStatus'
 import { paidMethodLabel } from '../../data/paymentMethod'
 import { LoadError } from '../LoadError'
 import { MarkAsPaidButton } from './MarkAsPaidButton'
@@ -15,7 +16,12 @@ interface Props {
   t: TFn
 }
 
-const STATUS_KEYS = { PENDING: 'statusPending', PAID: 'statusPaid', OVERDUE: 'statusOverdue' }
+const STATUS_KEYS = {
+  PENDING: 'statusPending',
+  PAID: 'statusPaid',
+  OVERDUE: 'statusOverdue',
+  CANCELLED: 'statusCancelled',
+}
 
 /** The invoices of one project on the admin project detail (US-68). */
 export function ProjectInvoices({ projectCode, version, onPaid, t }: Props) {
@@ -56,6 +62,11 @@ export function ProjectInvoices({ projectCode, version, onPaid, t }: Props) {
               {' · '}
               {paidMethodLabel(invoice, t) ?? t(`admin.payments.${STATUS_KEYS[invoice.status]}`)}
             </div>
+            {isPaidAfterCancel(invoice) && (
+              <div className="text-[12px] font-semibold text-red-600">
+                {t('admin.payments.paidAfterCancel')}
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-2">
             <span className="text-[13px] font-semibold text-(--app-ink) tabular-nums">

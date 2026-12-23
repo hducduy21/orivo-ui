@@ -10,12 +10,18 @@ import { useIsCompact } from '../../hooks/useIsCompact'
 import { invoicesApi } from '../../api/invoices'
 import { formatUiDateValue } from '../../data/utils'
 import { invoiceTypeLabel } from '../../data/invoiceLabel'
+import { isOpenInvoice } from '../../data/invoiceStatus'
 import { currencyOf, currencyRows, formatMoney } from '../../data/money'
 import { dueSoonInvoices, isInvoiceOverdue } from '../../data/dueSoon'
 import type { InvoiceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 
-const STATUS_TONE: Record<string, PillTone> = { PAID: 'green', PENDING: 'amber', OVERDUE: 'red' }
+const STATUS_TONE: Record<string, PillTone> = {
+  PAID: 'green',
+  PENDING: 'amber',
+  OVERDUE: 'red',
+  CANCELLED: 'gray',
+}
 
 function PaymentsSkeleton({ t }: { t: TFn }) {
   return (
@@ -66,6 +72,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
     if (status === 'PAID') return t('pay.statusPaid')
     if (status === 'PENDING') return t('pay.statusPending')
     if (status === 'OVERDUE') return t('pay.statusOverdue')
+    if (status === 'CANCELLED') return t('pay.statusCancelled')
     return status
   }
 
@@ -192,7 +199,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                     {formatMoney(inv.amount, inv.currency)}
                   </b>
                   <Pill tone={STATUS_TONE[inv.status] ?? 'gray'}>{statusLabel(inv.status)}</Pill>
-                  {inv.status !== 'PAID' && canPay(inv) && (
+                  {isOpenInvoice(inv) && canPay(inv) && (
                     <Button
                       variant="secondary"
                       aria-label={`${t('pay.payBtn')} ${inv.invoiceNumber}`}
@@ -239,7 +246,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                     <Pill tone={STATUS_TONE[inv.status] ?? 'gray'}>{statusLabel(inv.status)}</Pill>
                   </td>
                   <td className="text-right">
-                    {inv.status !== 'PAID' && canPay(inv) && (
+                    {isOpenInvoice(inv) && canPay(inv) && (
                       <Button
                         variant="secondary"
                         aria-label={`${t('pay.payBtn')} ${inv.invoiceNumber}`}
