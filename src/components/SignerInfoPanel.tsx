@@ -18,10 +18,12 @@ import { Button, Input, Select, Textarea } from './ui'
 
 const INVALID_STEP = "This action is not allowed at the project's current step"
 const NOT_ACTIVE = 'The project is not active'
+const PAUSED = 'The project is paused'
 /** Error responses carry only `message`, so these are matched by the exact text. */
 const ERRORS: Record<string, string> = {
   [INVALID_STEP]: 'contractView.errorInvalidStep',
   [NOT_ACTIVE]: 'contractView.errorNotActive',
+  [PAUSED]: 'pause.errorPaused',
   'Failed to generate the contract': 'contractView.errorGeneration',
   'The contract template (reports/contract.jrxml) is missing': 'contractView.errorGeneration',
   'Contract not found': 'contractView.notFound',
@@ -95,7 +97,7 @@ export function SignerInfoPanel({
         : ''
       const text = ERRORS[message] ? t(ERRORS[message]) : message || t('common.saveFailed')
       setServerErrors(serverFieldErrors(err))
-      if (message === INVALID_STEP || message === NOT_ACTIVE) onStale(text)
+      if (message === INVALID_STEP || message === NOT_ACTIVE || message === PAUSED) onStale(text)
       else setError(text)
     } finally {
       setBusy(false)

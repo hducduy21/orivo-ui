@@ -175,3 +175,16 @@ describe('ScreenChangeRequestDetail', () => {
     expect(tab.close).toHaveBeenCalled()
   })
 })
+
+describe('change request of a paused project (US-124)', () => {
+  beforeEach(() => vi.resetAllMocks())
+  afterEach(cleanup)
+
+  it('is read-only with a note', async () => {
+    resolve({ projectStatus: 'PAUSED' })
+    renderAt()
+    await loaded()
+    expect(screen.getByRole('note').textContent).toBe(t('pause.crNote'))
+    expect(screen.queryByTestId('cr-actions')).toBeNull()
+  })
+})

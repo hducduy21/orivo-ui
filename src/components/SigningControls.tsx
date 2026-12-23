@@ -7,10 +7,12 @@ import { SigningForm, type SignOutcome } from './SigningForm'
 
 const INVALID_STEP = "This action is not allowed at the project's current step"
 const NOT_ACTIVE = 'The project is not active'
+const PAUSED = 'The project is paused'
 /** Error responses carry only `message`, so these are matched by the exact text. */
 const ERRORS: Record<string, string> = {
   [INVALID_STEP]: 'contractView.sign.errorInvalidStep',
   [NOT_ACTIVE]: 'contractView.errorNotActive',
+  [PAUSED]: 'pause.errorPaused',
   'Signer information must be submitted and the contract regenerated before signing':
     'contractView.sign.errorSignerInfo',
   'The signature is invalid or the agreement was not accepted': 'contractView.sign.errorSignature',
@@ -46,7 +48,7 @@ export function SigningControls({ projectId, ready, t, onSigned, onStale }: Prop
         : ''
       const text = ERRORS[message] ? t(ERRORS[message]) : message || t('common.saveFailed')
       const fieldErrors = serverFieldErrors(err)
-      if (message === INVALID_STEP || message === NOT_ACTIVE) {
+      if (message === INVALID_STEP || message === NOT_ACTIVE || message === PAUSED) {
         onStale(text)
         return { ok: false, fieldErrors }
       }

@@ -4,7 +4,7 @@ import type { TFn } from '../../data/i18n'
 import { formatMoney } from '../../data/money'
 import { displayProgress, stageFromStep } from '../../data/projectStep'
 import { getTypeLabel, stageIndex } from '../../data/utils'
-import { ProgressBar, Stepper } from '../ui'
+import { Pill, ProgressBar, Stepper } from '../ui'
 
 const STAGE_KEYS = ['requirements', 'confirm', 'build', 'handover'] as const
 
@@ -24,6 +24,7 @@ export function FeaturedProject({ t, project }: { t: TFn; project: ProjectSummar
           <h2 className="text-[22px] leading-[1.3] font-bold tracking-[-0.02em]">{project.name}</h2>
           <div className="text-(--v2-ink3)">{subtitle}</div>
         </div>
+        {project.status === 'PAUSED' && <Pill tone="amber">{t('projectStatus.PAUSED')}</Pill>}
         <Link to={`/app/projects/${project.id}`} className="v2-btn v2-btn-secondary">
           {t('common.openProject')}
         </Link>

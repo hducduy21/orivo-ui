@@ -41,7 +41,11 @@ export function OtherProjects({ t, projects }: { t: TFn; projects: ProjectSummar
                   </span>
                 </span>
                 <span className="flex-[0_0_92px] compact:flex-none">
-                  <Pill tone={STAGE_TONE[idx]}>{t(`stage.${STAGE_KEYS[idx]}`)}</Pill>
+                  <Pill tone={p.status === 'PAUSED' ? 'amber' : STAGE_TONE[idx]}>
+                    {p.status === 'PAUSED'
+                      ? t('projectStatus.PAUSED')
+                      : t(`stage.${STAGE_KEYS[idx]}`)}
+                  </Pill>
                 </span>
                 <span className="flex flex-[0_1_150px] items-center gap-2.5 compact:flex-[1_1_120px]">
                   <span className="flex-1">

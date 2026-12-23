@@ -127,6 +127,14 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
                 {t('cr.detail.frozen')}
               </div>
             )}
+            {cr.projectStatus === 'PAUSED' && (
+              <div
+                role="note"
+                className="rounded-v2-md border border-v2-line bg-v2-warn/10 px-4 py-3 text-v2-ink"
+              >
+                {t('pause.crNote')}
+              </div>
+            )}
             {cr.status === 'REJECTED' && (
               <ClosedNote
                 title={t('cr.detail.rejectionReason')}

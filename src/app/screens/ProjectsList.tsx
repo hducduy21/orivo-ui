@@ -40,6 +40,7 @@ function ListSkeleton({ t }: { t: TFn }) {
 
 function StatusPill({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
   if (p.status === 'CANCELLED') return <Pill tone="gray">{t('projectStatus.CANCELLED')}</Pill>
+  if (p.status === 'PAUSED') return <Pill tone="amber">{t('projectStatus.PAUSED')}</Pill>
   const stage = stageFromStep(p.step)
   return <Pill tone={STAGE_TONE[stage]}>{t(`stage.${stage.toLowerCase()}`)}</Pill>
 }

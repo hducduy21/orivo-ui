@@ -106,6 +106,7 @@ export interface ChangeRequestSubmitErrors extends ChangeRequestFieldErrors {
 /** Localized messages for a failed create, by `code`; the backend text is never shown. */
 export function changeRequestSubmitErrors(err: unknown, t: TFn): ChangeRequestSubmitErrors {
   const code = errorCodeOf(err)
+  if (code === 'PROJECT_PAUSED') return { form: t('pause.errorPaused') }
   if (code === 'VALIDATION_ERROR') {
     const fields = fieldErrorsOf(err)
     const errors: ChangeRequestSubmitErrors = {}

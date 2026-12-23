@@ -17,6 +17,8 @@ interface Props {
   project: ProjectDetailResponse
   refs: References
   t: TFn
+  /** US-124: no new files while the project is paused. */
+  uploadDisabled?: boolean
 }
 
 const H2 = 'm-0 text-base font-bold tracking-tight text-v2-ink'
@@ -30,7 +32,7 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 /** The Info tab (US-79): description, specs, activity, links, payment, entity and files. */
-export function InfoTab({ project: p, refs, t }: Props) {
+export function InfoTab({ project: p, refs, t, uploadDisabled }: Props) {
   const stage = stageFromStep(p.step)
   const links = [
     {
@@ -172,7 +174,7 @@ export function InfoTab({ project: p, refs, t }: Props) {
             </ul>
           </Card>
         )}
-        <FilesCard refs={refs} t={t} />
+        <FilesCard refs={refs} t={t} uploadDisabled={uploadDisabled} />
       </aside>
     </div>
   )
@@ -248,7 +250,15 @@ function PaymentCard({ project: p, t }: { project: ProjectDetailResponse; t: TFn
   )
 }
 
-function FilesCard({ refs, t }: { refs: References; t: TFn }) {
+function FilesCard({
+  refs,
+  t,
+  uploadDisabled,
+}: {
+  refs: References
+  t: TFn
+  uploadDisabled?: boolean
+}) {
   const input = useRef<HTMLInputElement>(null)
   const errorRef = useScrollIntoView(refs.uploadError)
   const list = refs.list ?? []
@@ -269,7 +279,7 @@ function FilesCard({ refs, t }: { refs: References; t: TFn }) {
       />
       <button
         type="button"
-        disabled={refs.uploading}
+        disabled={refs.uploading || uploadDisabled}
         onClick={() => input.current?.click()}
         className="flex min-h-11 w-full cursor-pointer flex-col items-center gap-1.5 rounded-v2-md border-[1.5px] border-dashed border-[#b8cbff] bg-v2-blue-bg px-3 py-5 font-semibold text-v2-blue disabled:cursor-default disabled:opacity-60"
       >

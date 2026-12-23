@@ -37,6 +37,7 @@ export function ChangeRequestSection({ project, area, t, v2 }: Props) {
     [project.id],
   )
   const base = `/${area}/projects/${project.id}/change-requests`
+  const unavailable = project.status === 'PAUSED' ? 'pause.crCreate' : 'cr.createUnavailable'
 
   if (v2) {
     const canCreate = area === 'app' && canCreateChangeRequest(project)
@@ -67,7 +68,7 @@ export function ChangeRequestSection({ project, area, t, v2 }: Props) {
         </div>
         {area === 'app' && !canCreate && (
           <p className="m-0 border-b border-v2-line px-6 py-3 compact:px-4 text-v2-sm text-v2-ink2">
-            {t('cr.createUnavailable')}
+            {t(unavailable)}
           </p>
         )}
         {loading ? (
@@ -149,7 +150,7 @@ export function ChangeRequestSection({ project, area, t, v2 }: Props) {
         </div>
         {area === 'app' && !canCreateChangeRequest(project) && (
           <p className="m-0 border-b border-(--app-border) px-5 py-3 text-[13px] text-(--app-ink2)">
-            {t('cr.createUnavailable')}
+            {t(unavailable)}
           </p>
         )}
         {loading ? (

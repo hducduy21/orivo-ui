@@ -4,6 +4,7 @@ import { useAuth } from '../../auth/AuthContext'
 import { AccessDenied } from '../../components/AccessDenied'
 import { ContractSummary } from '../../components/ContractSummary'
 import { LoadError } from '../../components/LoadError'
+import { PausedBanner } from '../../components/projectDetail/header/StatusBanner'
 import { ContractWorkspace } from '../../components/projectDetail/ContractWorkspace'
 import { isAccessDenied } from '../../data/accessDenied'
 import type { TFn } from '../../data/i18n'
@@ -54,6 +55,7 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
         {!p && project.error && (
           <LoadError t={t} message={t('contractView.projectError')} onRetry={project.refetch} />
         )}
+        {p?.status === 'PAUSED' && <PausedBanner t={t} info={p.statusInfo} />}
         <ContractWorkspace
           projectId={projectId}
           project={p}

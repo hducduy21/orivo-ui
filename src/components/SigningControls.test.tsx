@@ -169,4 +169,12 @@ describe('SigningControls', () => {
     renderControls()
     expect(fireEvent.keyDown(place(), { key: 'Enter' })).toBe(false)
   })
+
+  it('explains a signature refused because the project is paused (US-124)', async () => {
+    vi.mocked(projectsApi.customerSign).mockRejectedValue(rejection('The project is paused'))
+    renderControls()
+    fill()
+    fireEvent.click(signButton())
+    await waitFor(() => expect(onStale).toHaveBeenCalledWith(t('pause.errorPaused')))
+  })
 })

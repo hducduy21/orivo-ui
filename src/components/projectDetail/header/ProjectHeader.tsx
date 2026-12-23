@@ -34,7 +34,7 @@ export function ProjectHeader({
       <div className="min-w-0 compact:w-full">
         <div className="mb-1.5 flex flex-wrap items-center gap-2.5 text-[13px] text-(--v2-ink3)">
           <span className="font-mono tracking-[0.04em]">{p.code}</span>
-          <Pill tone={active ? STAGE_TONE[stage] : 'gray'}>
+          <Pill tone={active ? STAGE_TONE[stage] : p.status === 'PAUSED' ? 'amber' : 'gray'}>
             {active ? t(`stage.${stage.toLowerCase()}`) : t(`projectStatus.${p.status}`)}
           </Pill>
           <span>{t('projectDetail.ordered', { date: formatDate(p.createdAt) })}</span>

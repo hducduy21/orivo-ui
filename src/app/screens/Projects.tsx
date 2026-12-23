@@ -27,6 +27,7 @@ import { ProgressPanel } from '../../components/projectDetail/ProgressPanel'
 import { ProjectDetailTabs } from '../../components/projectDetail/ProjectDetailTabs'
 import { useProjectTab } from '../../components/projectDetail/useProjectTab'
 import { formatMoney } from '../../data/money'
+import { isPaused, isPausedError } from '../../data/projectPause'
 import type { TFn } from '../../data/i18n'
 
 function DetailSkeleton({ t }: { t: TFn }) {
@@ -95,6 +96,11 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
         if (status === 'CONFIRMED') select('contract')
       } else setPriceError(result.message || t('common.saveFailed'))
     } catch (err) {
+      if (isPausedError(err)) {
+        setPriceError(t('pause.errorPaused'))
+        refetchProject()
+        return
+      }
       setPriceError(axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? t('common.saveFailed') : t('common.saveFailed'))
       // 409: the step moved on elsewhere (e.g. another tab), so reload it.
       if (axios.isAxiosError(err) && err.response?.status === 409) refetchProject()
@@ -156,7 +162,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
 
       <StageCard t={t} project={p} documents={documents}>
         {!compact && bannerEl}
-        {p.status !== 'ACTIVE' && <StatusBanner t={t} status={p.status} />}
+        {p.status !== 'ACTIVE' && <StatusBanner t={t} status={p.status} info={p.statusInfo} />}
         {priceError && <div role="alert" className="text-[12.5px] text-red-600">{priceError}</div>}
       </StageCard>
       <PriceDecisionDialog
@@ -175,7 +181,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
         v2
         counts={{ contract: documents?.length, 'change-requests': crList.data?.length }}
         panels={{
-          info: <InfoTab project={p} refs={refs} t={t} />,
+          info: <InfoTab project={p} refs={refs} t={t} uploadDisabled={isPaused(p)} />,
           contract: <ContractDocumentsPanel v2 project={p} isOwner t={t} onChanged={refetchProject} />,
           progress: <ProgressPanel v2 projectId={p.id} t={t} />,
           'change-requests': <ChangeRequestsPanel v2 project={p} area="app" crId={openCrId} t={t} />,

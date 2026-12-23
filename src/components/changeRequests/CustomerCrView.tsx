@@ -49,6 +49,7 @@ function pillOf(cr: ChangeRequestDetail, t: TFn): { tone: PillTone; text: string
     const tone = { COMPLETED: 'green', REJECTED: 'red', CANCELLED: 'gray' } as const
     return { tone: tone[cr.status], text: t(`cr.status.${cr.status}`) }
   }
+  if (cr.projectStatus === 'PAUSED') return { tone: 'amber', text: t('projectStatus.PAUSED') }
   const mine =
     cr.step === 'CONFIRM_PRICE_WAITING_CONFIRMATION' ||
     cr.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
