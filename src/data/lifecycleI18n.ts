@@ -16,6 +16,7 @@ export const lifecycleEn = {
   blocker: {
     NOT_ACTIVE: 'The project is not active.',
     NOT_AT_HANDOVER: 'The project is not at handover yet.',
+    NOT_AT_BUILD: 'The project is not in development yet.',
     BALANCE_NOT_ISSUED: 'The balance invoice has not been issued yet.',
     TRANSFER_NOT_CONFIRMED: 'Confirm or return the reported transfer first.',
     INVOICES_NOT_PAID: 'All project invoices must be paid first.',
@@ -52,6 +53,7 @@ export const lifecycleVi: typeof lifecycleEn = {
   blocker: {
     NOT_ACTIVE: 'Dự án không ở trạng thái đang thực hiện.',
     NOT_AT_HANDOVER: 'Dự án chưa đến bước bàn giao.',
+    NOT_AT_BUILD: 'Dự án chưa đến bước phát triển.',
     BALANCE_NOT_ISSUED: 'Chưa phát hành hoá đơn số dư.',
     TRANSFER_NOT_CONFIRMED: 'Cần xác nhận hoặc trả lại khoản chuyển khách đã báo trước.',
     INVOICES_NOT_PAID: 'Cần thanh toán hết hoá đơn của dự án trước.',

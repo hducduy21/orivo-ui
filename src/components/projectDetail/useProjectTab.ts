@@ -10,17 +10,21 @@ interface Options {
   step: ProjectStep | undefined
   /** Set on the `.../change-requests/:crId` route. */
   crId: string | undefined
+  /** Tabs that do not exist for this project; asking for one opens the default tab. */
+  hidden?: readonly ProjectTab[]
 }
 
 /**
  * The open tab of a project, kept in `?tab=`. A missing or unknown value is replaced once by the
  * step's default, so a later change of step does not move the reader to another tab.
  */
-export function useProjectTab({ base, step, crId }: Options) {
+export function useProjectTab({ base, step, crId: routeCrId, hidden }: Options) {
   const navigate = useNavigate()
   const [params] = useSearchParams()
   const requested = params.get('tab')
-  const valid = isProjectTab(requested)
+  const noCr = !!hidden?.includes('change-requests')
+  const crId = noCr ? undefined : routeCrId
+  const valid = isProjectTab(requested) && !hidden?.includes(requested)
   const fallback = step ? defaultTabFor(step) : 'info'
   const tab: ProjectTab = crId ? 'change-requests' : valid ? requested : fallback
 

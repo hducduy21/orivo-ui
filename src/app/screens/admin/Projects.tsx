@@ -6,7 +6,9 @@ import { stageIndex, nameHue, adminProjectFlag, projectColor } from '../../../da
 import { ownPaid } from '../../../data/projectBalance'
 import { formatMoney } from '../../../data/money'
 import { isPaused, isPausedError } from '../../../data/projectPause'
-import { canAdvanceStage, stageFromStep } from '../../../data/projectStep'
+import { stageFromStep } from '../../../data/projectStep'
+import { canAdvanceProject, continuousStateText, isContinuous } from '../../../data/continuous'
+import { ContinuousValue } from '../../../components/ContinuousValue'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import { leadErrorMessage } from '../../../data/leadErrors'
@@ -53,9 +55,11 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
 
   const list = projects ?? []
   const active = list.filter((p) => p.status === 'ACTIVE')
-  const unpriced = list.filter((p) => p.price == null)
+  const unpriced = list.filter((p) => (isContinuous(p) ? p.pointRate == null : p.price == null))
   const flagged = list.filter((p) => adminProjectFlag(p) != null)
-  const done = list.filter((p) => p.step === 'HANDOVER')
+  const done = list.filter((p) =>
+    isContinuous(p) ? p.status === 'COMPLETED' : p.step === 'HANDOVER',
+  )
   const paused = list.filter(isPaused)
 
   const shown = filter === 'active' ? active
@@ -201,19 +205,31 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
                 </div>
               </div>
               <div><StageBadge stage={idx} status={p.status} size="sm" t={t} /></div>
+              {isContinuous(p) ? (
+                <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600 }}>{continuousStateText(p, t)}</div>
+              ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ flex: 1, height: 4, background: 'var(--ink-100)', borderRadius: 2, overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${p.progress}%`, background: projectColor(idx, p.status), borderRadius: 2 }} />
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 30, textAlign: 'right' }}>{p.progress}%</div>
               </div>
+              )}
               <div style={{ textAlign: 'right' }}>
+                {isContinuous(p) ? (
+                  <div className="text-[13px] font-semibold text-(--app-ink) tabular-nums">
+                    <ContinuousValue project={p} pending={t('admin.projects.pending')} t={t} />
+                  </div>
+                ) : (
+                <>
                 <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(p.price, p.currency) : t('admin.projects.pending')}</div>
                 {p.price != null && <div style={{ fontSize: 11, color: ownPaid(p) >= p.price ? 'var(--stage-handover)' : 'var(--app-ink2)', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{formatMoney(ownPaid(p), p.currency)}</div>}
+                </>
+                )}
               </div>
               <div style={{ fontSize: 12, color: 'var(--app-ink2)' }}>{p.leadName ?? '—'}</div>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', cursor: 'default' }} onClick={(e) => e.stopPropagation()} ref={leadPopover === p.id ? popoverRef : undefined}>
-                {p.status !== 'CANCELLED' && canAdvanceStage(p.step) && (
+                {p.status !== 'CANCELLED' && canAdvanceProject(p) && (
                   <button
                     disabled={isBusy || isPaused(p)}
                     onClick={() => handleAdvanceStage(p)}

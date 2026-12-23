@@ -3,7 +3,7 @@ import type { ProjectDetailResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 import { canCreateChangeRequest } from '../../../data/changeRequest'
 import { formatMoney } from '../../../data/money'
-import { isContinuous, rateText } from '../../../data/continuous'
+import { isContinuous, rateText, stageText } from '../../../data/continuous'
 import { stageFromStep } from '../../../data/projectStep'
 import { formatDate, getTypeLabel } from '../../../data/utils'
 import { Button, Pill } from '../../ui'
@@ -39,7 +39,11 @@ export function ProjectHeader({
         <div className="mb-1.5 flex flex-wrap items-center gap-2.5 text-[13px] text-(--v2-ink3)">
           <span className="font-mono tracking-[0.04em]">{p.code}</span>
           <Pill tone={active ? STAGE_TONE[stage] : p.status === 'PAUSED' ? 'amber' : 'gray'}>
-            {active ? t(`stage.${stage.toLowerCase()}`) : t(`projectStatus.${p.status}`)}
+            {!active
+              ? t(`projectStatus.${p.status}`)
+              : isContinuous(p)
+                ? stageText(p.step, t)
+                : t(`stage.${stage.toLowerCase()}`)}
           </Pill>
           <span>{t('projectDetail.ordered', { date: formatDate(p.createdAt) })}</span>
         </div>

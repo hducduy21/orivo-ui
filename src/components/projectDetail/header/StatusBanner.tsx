@@ -10,13 +10,15 @@ type Props = {
   status: Exclude<ProjectStatus, 'ACTIVE'>
   /** Reason and date of the current status; shown for PAUSED and CANCELLED. */
   info?: ProjectStatusInfo | null
+  /** US-141: issued period invoices stay payable after a cancel. */
+  continuous?: boolean
 }
 
 /**
  * Banner of a project that is not running: green with "new project" when COMPLETED, gray without
  * actions when CANCELLED (US-91), yellow with the reason when PAUSED (US-124).
  */
-export function StatusBanner({ t, status, info }: Props) {
+export function StatusBanner({ t, status, info, continuous }: Props) {
   if (status === 'PAUSED') return <PausedBanner t={t} info={info} />
   const done = status === 'COMPLETED'
   const key = done ? 'completed' : 'cancelled'
@@ -43,6 +45,9 @@ export function StatusBanner({ t, status, info }: Props) {
           </>
         )}
         <div className="text-(--v2-ink2)">{t(`projectDetail.${key}.desc`)}</div>
+        {!done && continuous && (
+          <div className="text-(--v2-ink2)">{t('continuous.cancel.customerNote')}</div>
+        )}
       </div>
       <Pill tone={done ? 'green' : 'gray'}>{t(`projectStatus.${status}`)}</Pill>
       {done && (

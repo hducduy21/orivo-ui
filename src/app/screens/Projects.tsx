@@ -27,6 +27,7 @@ import { useReferences } from '../../components/projectDetail/info/useReferences
 import { ProgressPanel } from '../../components/projectDetail/ProgressPanel'
 import { ProjectDetailTabs } from '../../components/projectDetail/ProjectDetailTabs'
 import { useProjectTab } from '../../components/projectDetail/useProjectTab'
+import { hiddenTabsFor } from '../../components/projectDetail/tabs'
 import { formatMoney } from '../../data/money'
 import { continuousErrorText, isContinuous } from '../../data/continuous'
 import { isPaused, isPausedError } from '../../data/projectPause'
@@ -63,10 +64,12 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
   const [submittingPrice, setSubmittingPrice] = useState(false)
   const [priceError, setPriceError] = useState('')
   const [decision, setDecision] = useState<'CONFIRMED' | 'RE_ESTIMATE' | null>(null)
+  const hiddenTabs = hiddenTabsFor(!!project && isContinuous(project))
   const { tab, select, openCrId } = useProjectTab({
     base: `/app/projects/${projectId}`,
     step: project?.step,
     crId,
+    hidden: hiddenTabs,
   })
 
   const { documents, invoices } = useBannerData(projectId, project?.step, project?.status === 'ACTIVE')
@@ -151,7 +154,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
     }
   }
   // Phones: a change request is its own page (design), not a tab under the project summary.
-  if (compact && crId)
+  if (compact && crId && !continuous)
     return (
       <div className="rsp-page v2-page">
         <ChangeRequestsPanel v2 project={p} area="app" crId={crId} t={t} onInvoicePaid={refetchProject} />
@@ -176,7 +179,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
 
       <StageCard t={t} project={p} documents={documents}>
         {!compact && bannerEl}
-        {p.status !== 'ACTIVE' && <StatusBanner t={t} status={p.status} info={p.statusInfo} />}
+        {p.status !== 'ACTIVE' && <StatusBanner t={t} status={p.status} info={p.statusInfo} continuous={continuous} />}
         {priceError && <div role="alert" className="text-[12.5px] text-red-600">{priceError}</div>}
       </StageCard>
       <PriceDecisionDialog
@@ -194,6 +197,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
         onSelect={select}
         t={t}
         v2
+        hidden={hiddenTabs}
         counts={{ contract: documents?.length, 'change-requests': crList.data?.length }}
         panels={{
           info: <InfoTab project={p} refs={refs} t={t} uploadDisabled={isPaused(p) || p.status === 'CANCELLED'} />,

@@ -113,3 +113,29 @@ describe('continuous project detail (US-137)', () => {
     )
   })
 })
+
+describe('continuous project in build (US-141)', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+    vi.mocked(projectsApi.get).mockResolvedValue(
+      ok({ ...project(2), step: 'BUILD', progress: 60 } as ProjectDetailResponse),
+    )
+    vi.mocked(projectsApi.references).mockResolvedValue(ok([]))
+    vi.mocked(projectsApi.contractDocuments).mockResolvedValue(ok([]))
+    vi.mocked(invoicesApi.list).mockResolvedValue(ok([]))
+  })
+  afterEach(cleanup)
+
+  it('shows "In development" without percent, handover, final balance or CRs', async () => {
+    renderPage()
+    const stage = await screen.findByRole('region', { name: t('dash.currentStage') })
+    expect(within(stage).getByTestId('stage-name').textContent).toBe(t('continuous.inDevelopment'))
+    expect(stage.textContent).not.toContain('%')
+    expect(stage.textContent).not.toContain(t('stage.handover'))
+    expect(screen.queryByText(t('detail.finalBalance'))).toBeNull()
+    expect(
+      screen.queryByRole('tab', { name: new RegExp(t('projectDetail.tabs.change-requests')) }),
+    ).toBeNull()
+    expect(screen.queryByText(t('projectDetail.newCr'))).toBeNull()
+  })
+})

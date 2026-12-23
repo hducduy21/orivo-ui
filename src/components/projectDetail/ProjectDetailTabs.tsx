@@ -12,11 +12,14 @@ interface Props {
   v2?: boolean
   /** v2 only: a count shown after the tab name. */
   counts?: Partial<Record<ProjectTab, number>>
+  /** Tabs that do not exist for this project. */
+  hidden?: readonly ProjectTab[]
 }
 
 /** WAI-ARIA tabs. A panel is mounted on its first visit and then only hidden, so edits survive. */
-export function ProjectDetailTabs({ active, onSelect, panels, t, v2, counts }: Props) {
+export function ProjectDetailTabs({ active, onSelect, panels, t, v2, counts, hidden }: Props) {
   const id = useId()
+  const tabs = PROJECT_TABS.filter((tab) => !hidden?.includes(tab))
   const buttons = useRef<Partial<Record<ProjectTab, HTMLButtonElement | null>>>({})
   const [visited, setVisited] = useState<ProjectTab[]>([active])
   if (!visited.includes(active)) setVisited([...visited, active])
@@ -24,8 +27,8 @@ export function ProjectDetailTabs({ active, onSelect, panels, t, v2, counts }: P
   useEffect(() => revealTab(buttons.current[active]), [active])
 
   function handleKey(e: KeyboardEvent) {
-    const count = PROJECT_TABS.length
-    const index = PROJECT_TABS.indexOf(active)
+    const count = tabs.length
+    const index = tabs.indexOf(active)
     const target = {
       ArrowRight: (index + 1) % count,
       ArrowLeft: (index - 1 + count) % count,
@@ -34,7 +37,7 @@ export function ProjectDetailTabs({ active, onSelect, panels, t, v2, counts }: P
     }[e.key]
     if (target === undefined) return
     e.preventDefault()
-    const next = PROJECT_TABS[target]
+    const next = tabs[target]
     onSelect(next)
     buttons.current[next]?.focus()
   }
@@ -50,7 +53,7 @@ export function ProjectDetailTabs({ active, onSelect, panels, t, v2, counts }: P
             : 'mb-[18px] flex gap-1 overflow-x-auto border-b border-(--app-border)'
         }
       >
-        {PROJECT_TABS.map((tab) => (
+        {tabs.map((tab) => (
           <button
             key={tab}
             ref={(el) => {
@@ -81,7 +84,7 @@ export function ProjectDetailTabs({ active, onSelect, panels, t, v2, counts }: P
           </button>
         ))}
       </div>
-      {PROJECT_TABS.map((tab) => (
+      {tabs.map((tab) => (
         <div
           key={tab}
           role="tabpanel"

@@ -11,12 +11,12 @@ import { currencyErrorText } from '../../../data/currencyErrors'
 import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText, isContractField } from '../../../data/contractLock'
 import { PriceForm } from '../../../components/PriceForm'
 import { PointRateForm } from '../../../components/PointRateForm'
-import { continuousErrorText, isContinuous, rateText } from '../../../data/continuous'
+import { canAdvanceProject, continuousErrorText, continuousStateText, isContinuous, rateText } from '../../../data/continuous'
 import { MoneyInput } from '../../../components/MoneyInput'
 import { invalidAmountKey } from '../../../data/money'
 import { cleanFeatures, fieldErrorsText, localizeProjectFieldErrors, maxLengthOf, projectFieldErrors } from '../../../data/projectLimits'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
-import { canAdvanceStage, canSetPrice, priceStateOf, stageFromStep, projectStepLabel } from '../../../data/projectStep'
+import { canSetPrice, priceStateOf, stageFromStep, projectStepLabel } from '../../../data/projectStep'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, SELECTABLE_CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
 import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
@@ -36,7 +36,7 @@ import { ProjectInvoices } from '../../../components/invoices/ProjectInvoices'
 import { BillingSummary } from '../../../components/invoices/BillingSummary'
 import { PeriodInvoiceButton } from '../../../components/invoices/PeriodInvoiceButton'
 import { ProjectDetailTabs } from '../../../components/projectDetail/ProjectDetailTabs'
-import { defaultTabFor } from '../../../components/projectDetail/tabs'
+import { defaultTabFor, hiddenTabsFor } from '../../../components/projectDetail/tabs'
 import { useProjectTab } from '../../../components/projectDetail/useProjectTab'
 import { STAGES } from '../../../data/mock'
 import { OrivoSignPanel } from '../../../components/OrivoSignPanel'
@@ -224,6 +224,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
     base: `/admin/projects/${id}`,
     step: project?.step,
     crId,
+    hidden: hiddenTabsFor(!!project && isContinuous(project)),
   })
 
   if (loading && !project) {
@@ -504,18 +505,22 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
       )}
 
       {paused && <AdminPausedNote info={p.statusInfo} t={t} />}
-      {cancelled && <AdminCancelledNote info={p.statusInfo} t={t} />}
+      {cancelled && <AdminCancelledNote info={p.statusInfo} t={t} continuous={isContinuous(p)} />}
 
       <Card pad={24} style={{ marginBottom: 18 }}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <div style={labelStyle}>{t('dash.currentStage')}</div>
             <div className="text-lg font-bold text-(--app-ink)">
-              {p.status === 'ACTIVE' || paused ? t(`stage.${STAGES[idx].key}`) : t(`projectStatus.${p.status}`)}
+              {continuous && p.status === 'ACTIVE'
+                ? continuousStateText(p, t)
+                : p.status === 'ACTIVE' || paused ? t(`stage.${STAGES[idx].key}`) : t(`projectStatus.${p.status}`)}
             </div>
-            <div className="mt-1 text-[13px] text-(--app-ink2)">
-              {t('admin.projectDetail.f_progress')}: {p.progress}%
-            </div>
+            {!continuous && (
+              <div className="mt-1 text-[13px] text-(--app-ink2)">
+                {t('admin.projectDetail.f_progress')}: {p.progress}%
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {p.status === 'ACTIVE' && actionTab && actionTab !== tab && (
@@ -523,7 +528,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                 {t('projectTabs.open', { tab: t(`projectTabs.${actionTab}`) })}
               </button>
             )}
-            {(p.status === 'ACTIVE' || paused) && canAdvanceStage(p.step) && (
+            {(p.status === 'ACTIVE' || paused) && canAdvanceProject(p) && (
               <button disabled={busy || paused} style={{ ...smallBtn, opacity: busy || paused ? 0.6 : 1 }} onClick={advanceStage}>
                 {t('admin.projects.advanceStage')} →
               </button>
@@ -538,13 +543,14 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
               onError={(err) => { setMessage({ ok: false, text: lifecycleErrorText(err, t) }); refreshAll() }} />
           </div>
         </div>
-        <StagePipeline stage={idx} status={p.status} t={t} />
+        <StagePipeline stage={idx} status={p.status} t={t} noHandover={continuous} />
       </Card>
 
       <ProjectDetailTabs
         active={tab}
         onSelect={select}
         t={t}
+        hidden={hiddenTabsFor(continuous)}
         panels={{
           info: (
             <>

@@ -128,6 +128,10 @@ export interface NotificationPreferenceResponse {
 export interface ProjectSummaryResponse {
   /** Null on older projects = FIXED_PRICE (US-137). */
   contractType?: ProjectContractType | null
+  /** Rate per story point of a CONTINUOUS project; null until the first rate (US-137). */
+  pointRate?: number | null
+  /** Owner and admins (US-140, in lists since US-141); null for Fixed Price. */
+  billing?: ProjectBilling | null
   id: string
   code: string
   name: string
@@ -265,6 +269,7 @@ export interface NonFunctionalRequirement {
 export type ProjectCompletionBlocker =
   | 'NOT_ACTIVE'
   | 'NOT_AT_HANDOVER'
+  | 'NOT_AT_BUILD'
   | 'BALANCE_NOT_ISSUED'
   | 'TRANSFER_NOT_CONFIRMED'
   | 'INVOICES_NOT_PAID'
@@ -281,10 +286,6 @@ export interface ProjectBalance {
 }
 
 export interface ProjectDetailResponse extends ProjectSummaryResponse {
-  /** Owner and admins (US-140); null for Fixed Price. */
-  billing?: ProjectBilling | null
-  /** Rate per story point of a CONTINUOUS project; null until the first rate (US-137). */
-  pointRate?: number | null
   /** Admins only: suggested first rate, null once one was sent. */
   defaultPointRate?: number | null
   /** Null when no status change was recorded. After a resume it holds the resume reason. */

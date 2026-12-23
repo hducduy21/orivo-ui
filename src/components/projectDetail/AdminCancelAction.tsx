@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { adminApi } from '../../api/admin'
 import type { ProjectDetailResponse } from '../../api/types'
+import { isContinuous } from '../../data/continuous'
 import type { TFn } from '../../data/i18n'
 import { useAsync } from '../../hooks/useAsync'
 import { dangerButton, secondaryButton } from '../changeRequests/ActionDialog'
@@ -18,8 +19,10 @@ interface Props {
 export function AdminCancelAction({ project: p, t, busy, onDone, onError }: Props) {
   const [open, setOpen] = useState(false)
   const allowed = p.status === 'ACTIVE' || p.status === 'PAUSED'
-  // Read on open, so the dialog counts the transfers reported up to now (US-134).
-  const invoices = useAsync(adminApi.invoices, [], { enabled: open })
+  const continuous = isContinuous(p)
+  // Read on open, so the dialog counts the transfers reported up to now (US-134). A continuous
+  // project keeps its period invoices (US-141), so there is nothing to count.
+  const invoices = useAsync(adminApi.invoices, [], { enabled: open && !continuous })
   const unconfirmed = (invoices.data ?? []).filter(
     (i) => i.projectCode === p.code && i.status === 'AWAITING_CONFIRMATION',
   ).length
@@ -45,7 +48,7 @@ export function AdminCancelAction({ project: p, t, busy, onDone, onError }: Prop
         <ProjectReasonDialog
           t={t}
           title={t('projectCancel.title', { name: p.name })}
-          body={t('projectCancel.body')}
+          body={t(continuous ? 'continuous.cancel.body' : 'projectCancel.body')}
           submitLabel={t('projectCancel.action')}
           submitClass={dangerButton}
           onSubmit={(reason) => adminApi.cancelProject(p.id, reason)}

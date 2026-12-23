@@ -4,7 +4,15 @@ import { parseServerDate } from '../../data/serverDate'
 import { formatUiDate } from '../../data/utils'
 
 /** Admin banner of a cancelled project; no reason or date for one cancelled before US-125. */
-export function AdminCancelledNote({ info, t }: { info?: ProjectStatusInfo | null; t: TFn }) {
+export function AdminCancelledNote({
+  info,
+  t,
+  continuous,
+}: {
+  info?: ProjectStatusInfo | null
+  t: TFn
+  continuous?: boolean
+}) {
   return (
     <div
       role="status"
@@ -24,7 +32,7 @@ export function AdminCancelledNote({ info, t }: { info?: ProjectStatusInfo | nul
           )}
         </>
       )}
-      <div className="mt-1 text-(--app-ink2)">{t('projectCancel.adminBanner')}</div>
+      <div className="mt-1 text-(--app-ink2)">{t(continuous ? 'continuous.cancel.adminBanner' : 'projectCancel.adminBanner')}</div>
     </div>
   )
 }

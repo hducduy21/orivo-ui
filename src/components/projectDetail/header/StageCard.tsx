@@ -1,15 +1,13 @@
 import type { ContractDocument, ProjectDetailResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 import { formatMoney } from '../../../data/money'
-import { isContinuous, rateText } from '../../../data/continuous'
+import { continuousStateText, isContinuous, rateText, stageKeysOf } from '../../../data/continuous'
 import { ownPaid, paidPercent } from '../../../data/projectBalance'
 import { signedContracts } from '../../../data/projectBanner'
 import { displayProgress, stageFromStep, projectStepLabel, addsToStageLabel } from '../../../data/projectStep'
 import { stageIndex } from '../../../data/utils'
 import { useIsCompact } from '../../../hooks/useIsCompact'
 import { Avatar, ProgressBar, Stepper } from '../../ui'
-
-const STAGE_KEYS = ['requirements', 'confirm', 'build', 'handover'] as const
 
 function Metric({ label, value, id }: { label: string; value: string; id: string }) {
   return (
@@ -22,7 +20,7 @@ function Metric({ label, value, id }: { label: string; value: string; id: string
   )
 }
 
-/** Current-stage card (US-78): percent, 4-step stepper, metrics row. No loop strip or handover date (G1, G2). */
+/** Current-stage card (US-78; a continuous project has no percent or handover, US-141): percent, 4-step stepper, metrics row. No loop strip or handover date (G1, G2). */
 export function StageCard({
   t,
   project: p,
@@ -36,10 +34,12 @@ export function StageCard({
 }) {
   const active = p.status === 'ACTIVE'
   const compact = useIsCompact()
+  const continuous = isContinuous(p)
+  const stageKeys = stageKeysOf(p)
   // COMPLETED: every step done; CANCELLED: none reached (US-91).
   const current =
     p.status === 'COMPLETED'
-      ? STAGE_KEYS.length
+      ? stageKeys.length
       : p.status === 'CANCELLED'
         ? -1
         : stageIndex(stageFromStep(p.step))
@@ -54,6 +54,16 @@ export function StageCard({
           // TrangThaiDuAn: a cancelled project shows its status, no progress (BUG-133).
           <div className="min-w-[150px] flex-[0_1_170px] text-[18px] font-semibold text-(--v2-ink2)">
             {t('projectStatus.CANCELLED')}
+          </div>
+        ) : continuous ? (
+          <div className="min-w-[150px] flex-[0_1_170px] compact:flex-[1_1_100%]">
+            <div className="text-xs font-semibold text-(--v2-ink3)">{t('dash.currentStage')}</div>
+            <div data-testid="stage-name" className="text-[22px] font-bold tracking-[-0.02em]">
+              {continuousStateText(p, t)}
+            </div>
+            {active && addsToStageLabel(p.step) && (
+              <div className="mt-2 text-[13px] font-semibold">{projectStepLabel(p, t)}</div>
+            )}
           </div>
         ) : (
           <div className="min-w-[150px] flex-[0_1_170px] compact:flex-[1_1_100%]">
@@ -78,7 +88,7 @@ export function StageCard({
         )}
         <div className="min-w-0 flex-[1_1_400px] compact:flex-[1_1_100%]">
           <Stepper
-            steps={STAGE_KEYS.map((k) => t(`stage.${k}`))}
+            steps={stageKeys.map((k) => t(`stage.${k}`))}
             current={current}
             label={t('projectDetail.stagesLabel')}
           />
@@ -94,10 +104,16 @@ export function StageCard({
         )}
       </div>
       <div className="flex flex-wrap gap-x-6 gap-y-3 border-t border-(--v2-line) pt-4 compact:grid compact:grid-cols-2 compact:gap-x-4">
-        {isContinuous(p) ? (
+        {continuous ? (
           <>
             <Metric id="metric-rate" label={t('continuous.rateLabel')} value={rateText(p.pointRate, p.currency, t)} />
+            {p.billing && (
+              <Metric id="metric-billed" label={t('period.billing.billed')} value={money(p.billing.billedAmount)} />
+            )}
             <Metric id="metric-paid" label={t('projectDetail.metricPaid')} value={money(ownPaid(p))} />
+            {p.billing && (
+              <Metric id="metric-outstanding" label={t('period.billing.outstanding')} value={money(p.billing.outstandingAmount)} />
+            )}
           </>
         ) : (
           <>

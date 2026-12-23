@@ -2,6 +2,17 @@
 export const continuousEn = {
   rateLabel: 'Rate per story point',
   ratePerPoint: '{rate} / point',
+  inDevelopment: 'In development',
+  value: { billed: 'Billed {amount}', outstanding: 'Unpaid {amount}' },
+  complete: {
+    noInvoice: 'No invoice has been issued for this project. Delivered points that are not billed now can no longer be billed.',
+    noInvoiceConfirm: 'Complete the project without any invoice',
+  },
+  cancel: {
+    body: 'This cannot be undone. Period invoices already issued stay payable. Bill the delivered points first: no invoice can be issued after cancelling. Money already paid is not refunded automatically. The customer sees this reason.',
+    adminBanner: 'No further action is possible. Issued period invoices stay payable; void an invoice that should not be paid.',
+    customerNote: 'Invoices already issued stay payable.',
+  },
   billingRule:
     'No total price and no deposit. Delivered story points are invoiced per period at this rate, and each invoice is due in 7 days.',
   modelHint:
@@ -47,6 +58,17 @@ export const continuousEn = {
 export const continuousVi: typeof continuousEn = {
   rateLabel: 'Đơn giá mỗi story point',
   ratePerPoint: '{rate} / point',
+  inDevelopment: 'Đang phát triển',
+  value: { billed: 'Đã xuất hóa đơn {amount}', outstanding: 'Chưa thanh toán {amount}' },
+  complete: {
+    noInvoice: 'Dự án chưa có hóa đơn nào. Story point đã bàn giao mà chưa xuất hóa đơn sẽ không thể xuất sau đó.',
+    noInvoiceConfirm: 'Hoàn thành dự án khi chưa có hóa đơn',
+  },
+  cancel: {
+    body: 'Không thể hoàn tác. Hóa đơn theo kỳ đã phát hành vẫn phải thanh toán. Hãy xuất hóa đơn cho story point đã bàn giao trước: sau khi huỷ sẽ không xuất được hóa đơn. Tiền đã thanh toán không được hoàn tự động. Khách hàng sẽ thấy lý do này.',
+    adminBanner: 'Không còn thao tác nào. Hóa đơn theo kỳ đã phát hành vẫn thanh toán được; hãy huỷ hóa đơn không cần thu.',
+    customerNote: 'Hóa đơn đã phát hành vẫn cần thanh toán.',
+  },
   billingRule:
     'Không có tổng giá và không đặt cọc. Số story point đã bàn giao được xuất hóa đơn theo từng kỳ với đơn giá này, mỗi hóa đơn có hạn 7 ngày.',
   modelHint:

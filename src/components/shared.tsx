@@ -352,7 +352,9 @@ const BUILD_LOOP_STEPS = [
   { key: 'loop_demo',     fb: 'Demo'       },
 ]
 
-export function StagePipeline({ stage, status, compact = false, t }: { stage: number; status?: ProjectStatus | null; compact?: boolean; t?: TFn }) {
+export function StagePipeline({ stage, status, compact = false, t, noHandover = false }: { stage: number; status?: ProjectStatus | null; compact?: boolean; t?: TFn; noHandover?: boolean }) {
+  // Continuous development never reaches handover (US-141).
+  const stages = noHandover ? STAGES.slice(0, 3) : STAGES
   const buildColor = STAGES[2].color
   const cancelled = status === 'CANCELLED'
   const completed = status === 'COMPLETED'
@@ -363,7 +365,7 @@ export function StagePipeline({ stage, status, compact = false, t }: { stage: nu
     <div>
       {/* ── Main 4-stage pipeline ── */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 0, width: '100%' }}>
-        {STAGES.map((stageDef, i) => {
+        {stages.map((stageDef, i) => {
           // Finished projects paint every step in the status colour; the current step of a cancelled project shows an ✕.
           const s = finished ? { ...stageDef, color: projectColor(stage, status) } : stageDef
           const done = finished || i < stage
@@ -372,7 +374,7 @@ export function StagePipeline({ stage, status, compact = false, t }: { stage: nu
             : cancelled && i > stage ? i + 1
             : done ? <Ico.check style={{ fontSize: compact ? 12 : 14 }} /> : i + 1
           return (
-            <div key={s.key} style={{ display: 'flex', alignItems: 'center', flex: i < STAGES.length - 1 ? 1 : 'none' }}>
+            <div key={s.key} style={{ display: 'flex', alignItems: 'center', flex: i < stages.length - 1 ? 1 : 'none' }}>
               <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, flexShrink: 0 }}>
                 <div style={{
                   width: compact ? 28 : 36, height: compact ? 28 : 36, borderRadius: '50%',
@@ -395,7 +397,7 @@ export function StagePipeline({ stage, status, compact = false, t }: { stage: nu
                   }}>{t ? t('stage.' + s.key) : s.label}</div>
                 )}
               </div>
-              {i < STAGES.length - 1 && (
+              {i < stages.length - 1 && (
                 <div style={{
                   flex: 1, height: 2,
                   background: done ? s.color : (active ? `linear-gradient(90deg, ${s.color}, var(--app-border))` : 'var(--app-border)'),
@@ -416,7 +418,7 @@ export function StagePipeline({ stage, status, compact = false, t }: { stage: nu
           <div style={{
             width: 2, height: 18,
             background: `linear-gradient(180deg, ${buildColor}, ${buildColor}55)`,
-            marginLeft: 'calc(66.67% - 7px)',
+            marginLeft: noHandover ? 'calc(100% - 28px)' : 'calc(66.67% - 7px)',
           }} />
 
           {/* Loop container */}

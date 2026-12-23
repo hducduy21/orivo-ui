@@ -137,6 +137,12 @@ export type AdminFlag = 'unpriced' | 'overdue' | 'unpaid'
 export function adminProjectFlag(p: ProjectSummaryResponse): AdminFlag | null {
   // US-124/125: a paused or cancelled project is never flagged.
   if (p.status === 'PAUSED' || p.status === 'CANCELLED') return null
+  if (p.contractType === 'CONTINUOUS') {
+    // US-141: no price and no handover; a rate takes the price's place.
+    if (p.pointRate == null) return 'unpriced'
+    if (p.status !== 'COMPLETED' && p.dueDate && p.dueDate < businessToday()) return 'overdue'
+    return (p.billing?.outstandingAmount ?? 0) > 0 ? 'unpaid' : null
+  }
   if (p.price == null) return 'unpriced'
   if (p.dueDate && p.dueDate < businessToday() && p.step !== 'HANDOVER') return 'overdue'
   if (ownPaid(p) < p.price) return 'unpaid'
