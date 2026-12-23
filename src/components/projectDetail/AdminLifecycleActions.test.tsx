@@ -37,6 +37,7 @@ describe('AdminLifecycleActions', () => {
     'NOT_ACTIVE',
     'NOT_AT_HANDOVER',
     'BALANCE_NOT_ISSUED',
+    'TRANSFER_NOT_CONFIRMED',
     'INVOICES_NOT_PAID',
   ])('disables Complete with the reason %s', (blocker) => {
     show({ completion: { ready: false, blocker } })

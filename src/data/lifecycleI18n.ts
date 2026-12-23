@@ -17,6 +17,7 @@ export const lifecycleEn = {
     NOT_ACTIVE: 'The project is not active.',
     NOT_AT_HANDOVER: 'The project is not at handover yet.',
     BALANCE_NOT_ISSUED: 'The balance invoice has not been issued yet.',
+    TRANSFER_NOT_CONFIRMED: 'Confirm or return the reported transfer first.',
     INVOICES_NOT_PAID: 'All project invoices must be paid first.',
   },
   errors: {
@@ -27,6 +28,7 @@ export const lifecycleEn = {
     PROJECT_PRICE_MISSING: 'The project has no price, so no balance invoice can be issued.',
     NO_BALANCE_DUE: 'There is no remaining balance to bill.',
     FINAL_BALANCE_NOT_ISSUED: 'The balance invoice has not been issued yet.',
+    TRANSFER_NOT_CONFIRMED: 'Confirm or return the reported transfer first.',
     PROJECT_INVOICES_NOT_PAID: 'All project invoices must be paid first.',
     PROJECT_NOT_FOUND: 'Project not found.',
     FORBIDDEN_ACCESS: 'You do not have permission to do this.',
@@ -51,6 +53,7 @@ export const lifecycleVi: typeof lifecycleEn = {
     NOT_ACTIVE: 'Dự án không ở trạng thái đang thực hiện.',
     NOT_AT_HANDOVER: 'Dự án chưa đến bước bàn giao.',
     BALANCE_NOT_ISSUED: 'Chưa phát hành hoá đơn số dư.',
+    TRANSFER_NOT_CONFIRMED: 'Cần xác nhận hoặc trả lại khoản chuyển khách đã báo trước.',
     INVOICES_NOT_PAID: 'Cần thanh toán hết hoá đơn của dự án trước.',
   },
   errors: {
@@ -61,6 +64,7 @@ export const lifecycleVi: typeof lifecycleEn = {
     PROJECT_PRICE_MISSING: 'Dự án chưa có giá nên không thể phát hành hoá đơn số dư.',
     NO_BALANCE_DUE: 'Không còn số dư để lập hoá đơn.',
     FINAL_BALANCE_NOT_ISSUED: 'Chưa phát hành hoá đơn số dư.',
+    TRANSFER_NOT_CONFIRMED: 'Cần xác nhận hoặc trả lại khoản chuyển khách đã báo trước.',
     PROJECT_INVOICES_NOT_PAID: 'Cần thanh toán hết hoá đơn của dự án trước.',
     PROJECT_NOT_FOUND: 'Không tìm thấy dự án.',
     FORBIDDEN_ACCESS: 'Bạn không có quyền thực hiện thao tác này.',

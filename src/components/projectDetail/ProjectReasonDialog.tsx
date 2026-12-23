@@ -1,5 +1,5 @@
 import axios from 'axios'
-import { useId, useState } from 'react'
+import { useId, useState, type ReactNode } from 'react'
 import { errorCodeOf, fieldErrorsOf } from '../../data/authRules'
 import { textLength } from '../../data/changeRequest'
 import type { TFn } from '../../data/i18n'
@@ -12,6 +12,10 @@ interface Props {
   body: string
   submitLabel: string
   submitClass?: string
+  /** Shown under the body, e.g. a warning about what the action affects. */
+  children?: ReactNode
+  /** Blocks submitting while the dialog still loads what the admin has to know. */
+  submitDisabled?: boolean
   t: TFn
   /** Sends the trimmed reason; rejects when the server refuses. */
   onSubmit: (reason: string) => Promise<unknown>
@@ -33,6 +37,8 @@ export function ProjectReasonDialog({
   body,
   submitLabel,
   submitClass = primaryButton,
+  children,
+  submitDisabled = false,
   t,
   onSubmit,
   onDone,
@@ -57,7 +63,7 @@ export function ProjectReasonDialog({
 
   async function submit() {
     setTouched(true)
-    if (invalid || busy) return
+    if (invalid || busy || submitDisabled) return
     setBusy(true)
     setFailure('')
     try {
@@ -90,6 +96,7 @@ export function ProjectReasonDialog({
         }}
       >
         <p className="m-0 text-[13px] text-(--app-ink2)">{body}</p>
+        {children}
         <div>
           <label htmlFor={id} className="mb-1 block text-[12px] font-semibold text-(--app-ink2)">
             {t('pause.reason')} *
@@ -125,7 +132,7 @@ export function ProjectReasonDialog({
           <button type="button" className={secondaryButton} disabled={busy} onClick={onDismiss}>
             {t('pause.back')}
           </button>
-          <button type="submit" className={submitClass} disabled={busy}>
+          <button type="submit" className={submitClass} disabled={busy || submitDisabled}>
             {busy ? t('pause.working') : submitLabel}
           </button>
         </div>

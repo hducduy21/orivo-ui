@@ -270,6 +270,10 @@ const APP_I18N = {
     },
     invoicePaid: {
       action: 'Mark as paid',
+      received: 'Mark as received',
+      receivedTitle: 'Mark {n} as received?',
+      receivedWarning:
+        'The project is cancelled. Confirm only after the money has arrived: the invoice becomes paid and has to be refunded. This cannot be undone.',
       title: 'Mark {n} as paid?',
       project: 'Project',
       customer: 'Customer',
@@ -623,7 +627,7 @@ const APP_I18N = {
     payments: {
       title: 'Payments',
       outstanding: 'Outstanding',
-      outstandingSub: '{n} invoices to pay',
+      outstandingSub: '{n} unpaid invoices',
       paid: 'Paid',
       paidSub: 'Lifetime, per currency',
       dueSoon: 'Due soon',
@@ -2012,6 +2016,10 @@ const APP_I18N = {
     },
     invoicePaid: {
       action: 'Đã thanh toán',
+      received: 'Đã nhận tiền',
+      receivedTitle: 'Đánh dấu đã nhận tiền của {n}?',
+      receivedWarning:
+        'Dự án đã huỷ. Chỉ xác nhận sau khi tiền đã vào tài khoản: hoá đơn chuyển sang đã thanh toán và cần hoàn tiền. Không thể hoàn tác.',
       title: 'Đánh dấu {n} đã thanh toán?',
       project: 'Dự án',
       customer: 'Khách hàng',
@@ -2365,7 +2373,7 @@ const APP_I18N = {
     payments: {
       title: 'Thanh toán',
       outstanding: 'Còn phải trả',
-      outstandingSub: '{n} hoá đơn cần thanh toán',
+      outstandingSub: '{n} hoá đơn chưa thanh toán',
       paid: 'Đã thanh toán',
       paidSub: 'Toàn thời gian, theo từng loại tiền',
       dueSoon: 'Sắp đến hạn',

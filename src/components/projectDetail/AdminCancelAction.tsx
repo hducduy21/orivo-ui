@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { adminApi } from '../../api/admin'
 import type { ProjectDetailResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { useAsync } from '../../hooks/useAsync'
 import { dangerButton, secondaryButton } from '../changeRequests/ActionDialog'
 import { ProjectReasonDialog } from './ProjectReasonDialog'
 
@@ -17,6 +18,11 @@ interface Props {
 export function AdminCancelAction({ project: p, t, busy, onDone, onError }: Props) {
   const [open, setOpen] = useState(false)
   const allowed = p.status === 'ACTIVE' || p.status === 'PAUSED'
+  // Read on open, so the dialog counts the transfers reported up to now (US-134).
+  const invoices = useAsync(adminApi.invoices, [], { enabled: open })
+  const unconfirmed = (invoices.data ?? []).filter(
+    (i) => i.projectCode === p.code && i.status === 'AWAITING_CONFIRMATION',
+  ).length
 
   function close(then?: () => void) {
     setOpen(false)
@@ -46,7 +52,22 @@ export function AdminCancelAction({ project: p, t, busy, onDone, onError }: Prop
           onDone={() => close(onDone)}
           onError={(err) => close(() => onError(err))}
           onDismiss={() => close()}
-        />
+          submitDisabled={invoices.loading}
+        >
+          {invoices.loading ? (
+            <p role="status" className="m-0 text-[13px] text-(--app-ink3)">
+              {t('projectCancel.unconfirmedLoading')}
+            </p>
+          ) : invoices.error !== null ? (
+            <p role="alert" className="m-0 text-[13px] font-semibold text-red-600">
+              {t('projectCancel.unconfirmedError')}
+            </p>
+          ) : unconfirmed > 0 ? (
+            <p role="alert" className="m-0 text-[13px] font-semibold text-red-600">
+              {t('projectCancel.unconfirmed', { n: unconfirmed })}
+            </p>
+          ) : null}
+        </ProjectReasonDialog>
       )}
     </>
   )

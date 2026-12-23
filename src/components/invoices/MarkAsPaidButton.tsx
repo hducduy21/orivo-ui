@@ -30,7 +30,8 @@ function isAlreadyPaid(err: unknown): boolean {
   return axios.isAxiosError(err) && err.response?.status === 409
 }
 
-/** Admin "Mark as paid" for a payment received outside the app (US-68). Nothing for PAID rows, or CANCELLED ones without a reported transfer. */
+/** Admin "Mark as paid" for a payment received outside the app (US-68), "Mark as received" on a
+ * cancelled invoice with a reported transfer (US-134). Nothing for PAID rows or other CANCELLED ones. */
 export function MarkAsPaidButton({ invoice, currency, project, customer, onChanged, t }: Props) {
   const [open, setOpen] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -39,6 +40,9 @@ export function MarkAsPaidButton({ invoice, currency, project, customer, onChang
 
   if (!canMarkAsPaid(invoice)) return null
   const { transferReportedAt, settlement } = invoice
+  // Money of a cancelled invoice: recorded as received, to be refunded (US-134).
+  const cancelled = invoice.status === 'CANCELLED'
+  const action = t(cancelled ? 'invoicePaid.received' : 'invoicePaid.action')
 
   function dismiss() {
     if (inFlight.current) return
@@ -84,11 +88,13 @@ export function MarkAsPaidButton({ invoice, currency, project, customer, onChang
         onClick={() => setOpen(true)}
         className="cursor-pointer rounded-md border-0 bg-(--blue-600) px-2.5 py-1.5 text-xs font-semibold whitespace-nowrap text-white"
       >
-        {t('invoicePaid.action')}
+        {action}
       </button>
       {open && (
         <ActionDialog
-          title={t('invoicePaid.title', { n: invoice.invoiceNumber })}
+          title={t(cancelled ? 'invoicePaid.receivedTitle' : 'invoicePaid.title', {
+            n: invoice.invoiceNumber,
+          })}
           onDismiss={dismiss}
         >
           <dl className="m-0 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-left text-[13.5px] text-(--app-ink)">
@@ -102,7 +108,13 @@ export function MarkAsPaidButton({ invoice, currency, project, customer, onChang
             )}
           </dl>
           <p className="m-0 text-left text-[13px] text-(--app-ink2)">
-            {t(transferReportedAt ? 'swift.admin.confirmWarning' : 'invoicePaid.warning')}
+            {t(
+              cancelled
+                ? 'invoicePaid.receivedWarning'
+                : transferReportedAt
+                  ? 'swift.admin.confirmWarning'
+                  : 'invoicePaid.warning',
+            )}
           </p>
           {failure && (
             <div role="alert" className="text-left text-[13px] text-red-600">
@@ -129,7 +141,7 @@ export function MarkAsPaidButton({ invoice, currency, project, customer, onChang
                   disabled={busy}
                   onClick={() => void confirm()}
                 >
-                  {busy ? t('invoicePaid.submitting') : t('invoicePaid.action')}
+                  {busy ? t('invoicePaid.submitting') : action}
                 </button>
               </>
             )}

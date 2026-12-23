@@ -16,6 +16,12 @@ describe('dueSoonInvoices', () => {
     expect(dueSoonInvoices(list).map((i) => i.id)).toEqual(['over', 'late', 'none'])
   })
 
+  it('keeps a waiting transfer in the list without calling it overdue (US-134)', () => {
+    const waiting = inv('w', 'AWAITING_CONFIRMATION', '2026-01-01')
+    expect(dueSoonInvoices([waiting])).toEqual([waiting])
+    expect(isInvoiceOverdue(waiting)).toBe(false)
+  })
+
   it('does not mutate its input', () => {
     const list = [inv('b', 'PENDING', '2026-03-01'), inv('a', 'PENDING', '2026-02-01')]
     dueSoonInvoices(list)

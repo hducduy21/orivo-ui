@@ -107,3 +107,30 @@ describe('MarkAsPaidButton (US-68)', () => {
     expect(paidMethodLabel({ status: 'PENDING', paymentMethod: null }, t)).toBeNull()
   })
 })
+
+describe('MarkAsPaidButton on a cancelled invoice (US-134)', () => {
+  const show = (transferReportedAt: string | null) =>
+    render(
+      <MarkAsPaidButton
+        invoice={{ ...invoice, status: 'CANCELLED', transferReportedAt }}
+        currency="USD"
+        project="p"
+        onChanged={onChanged}
+        t={t}
+      />,
+    )
+
+  it('renders nothing without a reported transfer', () => {
+    expect(show(null).container.innerHTML).toBe('')
+  })
+
+  it('records a reported transfer as received, stating the refund', async () => {
+    vi.mocked(adminApi.confirmPayment).mockResolvedValue({} as never)
+    show('2026-12-24T05:00:00Z')
+    fireEvent.click(screen.getByRole('button', { name: t('invoicePaid.received') }))
+    expect(screen.getByText(t('invoicePaid.receivedWarning'))).toBeTruthy()
+    fireEvent.click(screen.getAllByRole('button', { name: t('invoicePaid.received') }).at(-1)!)
+    await waitFor(() => expect(onChanged).toHaveBeenCalledTimes(1))
+    expect(adminApi.confirmPayment).toHaveBeenCalledWith('i1')
+  })
+})

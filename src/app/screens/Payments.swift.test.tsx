@@ -59,7 +59,8 @@ describe('ScreenPayments SWIFT (US-132/133)', () => {
 
   it('labels a waiting invoice and offers no pay action', async () => {
     await show({ status: 'AWAITING_CONFIRMATION' })
-    expect(screen.getByText(t('pay.statusAwaiting'))).toBeTruthy()
+    // In the unpaid list and in the history.
+    expect(screen.getAllByText(t('pay.statusAwaiting'))).toHaveLength(2)
     expect(screen.queryByRole('button', { name: /INV-1/ })).toBeNull()
   })
 

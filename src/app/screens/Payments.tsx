@@ -164,6 +164,11 @@ export function ScreenPayments({ t }: { t: TFn }) {
                     ? t('payments.dueOn', { d: formatUiDateValue(inv.dueAt, t) })
                     : t('payments.noDue')}
                 </span>
+                {inv.status === 'AWAITING_CONFIRMATION' && (
+                  <span className="compact:col-start-1">
+                    <Pill tone={STATUS_TONE[inv.status]}>{statusLabel(inv.status)}</Pill>
+                  </span>
+                )}
                 {isInvoiceOverdue(inv) && (
                   <span className="compact:col-start-1">
                     <Pill tone="red">{t('pay.statusOverdue')}</Pill>
