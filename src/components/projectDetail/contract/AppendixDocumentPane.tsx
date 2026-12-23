@@ -5,6 +5,7 @@ import { changeRequestsApi } from '../../../api/changeRequests'
 import type { ChangeRequestDetail } from '../../../api/types'
 import { crActionError, isStaleCrError } from '../../../data/changeRequestActions'
 import type { TFn } from '../../../data/i18n'
+import { isCrFrozen } from '../../../data/projectPause'
 import { useAsync } from '../../../hooks/useAsync'
 import { AppendixGeneration } from '../../changeRequests/AppendixGeneration'
 import { AppendixIdentity } from '../../changeRequests/AppendixIdentity'
@@ -57,7 +58,7 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
     )
   }
 
-  const allowed = cr.status === 'ACTIVE' && !cr.projectCancelled
+  const allowed = cr.status === 'ACTIVE' && !isCrFrozen(cr)
   const actions = {
     t,
     cr,
@@ -94,6 +95,14 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
           className="rounded-lg border border-(--accent-amber) bg-(--app-surface) px-3.5 py-2.5 text-[13px] text-(--app-ink)"
         >
           {t('cr.detail.frozen')}
+        </div>
+      )}
+      {cr.projectStatus === 'PAUSED' && (
+        <div
+          role="note"
+          className="rounded-lg border border-(--accent-amber) bg-(--app-surface) px-3.5 py-2.5 text-[13px] text-(--app-ink)"
+        >
+          {t('pause.crNote')}
         </div>
       )}
       {allowed && (

@@ -321,8 +321,9 @@ export function StageBadge({ stage, status, size = 'md', t }: { stage: number; s
   const s = STAGES[stage]
   const finished = status === 'CANCELLED' || status === 'COMPLETED'
   const color = projectColor(stage, status)
-  const label = finished
-    ? (t ? t('projectStatus.' + status) : status === 'CANCELLED' ? 'Cancelled' : 'Completed')
+  const paused = status === 'PAUSED'
+  const label = finished || paused
+    ? (t ? t('projectStatus.' + status) : status === 'CANCELLED' ? 'Cancelled' : paused ? 'Paused' : 'Completed')
     : (t ? t('stage.' + s.key) : s.label)
   const sizes = { sm: { fs: 11, p: '3px 8px', dot: 6 }, md: { fs: 12, p: '4px 10px', dot: 7 }, lg: { fs: 13, p: '6px 12px', dot: 8 } }
   const sz = sizes[size]

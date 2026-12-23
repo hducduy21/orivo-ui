@@ -127,6 +127,8 @@ export type AdminFlag = 'unpriced' | 'overdue' | 'unpaid'
 
 /** Best-effort attention flag derived from fields already on `ProjectSummaryResponse` — the backend has no dedicated flag field. */
 export function adminProjectFlag(p: ProjectSummaryResponse): AdminFlag | null {
+  // US-124: a paused project is never flagged.
+  if (p.status === 'PAUSED') return null
   if (p.price == null) return 'unpriced'
   if (p.dueDate && p.dueDate < businessToday() && p.step !== 'HANDOVER') return 'overdue'
   if (ownPaid(p) < p.price) return 'unpaid'
@@ -137,5 +139,6 @@ export function adminProjectFlag(p: ProjectSummaryResponse): AdminFlag | null {
 export function projectColor(stage: number, status?: ProjectStatus | null): string {
   if (status === 'CANCELLED') return 'var(--status-cancelled)'
   if (status === 'COMPLETED') return 'var(--status-completed)'
+  if (status === 'PAUSED') return 'var(--accent-amber)'
   return STAGES[stage].color
 }

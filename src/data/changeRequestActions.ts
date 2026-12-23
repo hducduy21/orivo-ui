@@ -83,6 +83,7 @@ const ACTION_CODES = [
 
 /** These mean the CR changed since it was loaded: reload it. */
 const STALE_CODES = [
+  'PROJECT_PAUSED',
   'INVALID_STEP',
   'CHANGE_REQUEST_CLOSED',
   'PROJECT_CANCELLED',
@@ -95,6 +96,7 @@ const STALE_CODES = [
 /** Localized message for a failed CR action, by `code`; the backend text is never shown. */
 export function crActionError(err: unknown, t: TFn): string {
   const code = errorCodeOf(err)
+  if (code === 'PROJECT_PAUSED') return t('pause.errorPaused')
   return t(`cr.actions.errors.${code && ACTION_CODES.includes(code) ? code : 'generic'}`)
 }
 

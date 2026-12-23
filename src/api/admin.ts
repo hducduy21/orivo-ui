@@ -45,6 +45,16 @@ export const adminApi = {
       .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/complete`)
       .then((r) => r.data),
 
+  pauseProject: (id: string, reason: string) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/pause`, { reason })
+      .then((r) => r.data),
+
+  resumeProject: (id: string, reason: string) =>
+    apiClient
+      .post<ApiResult<ProjectDetailResponse>>(`/api/admin/projects/${id}/resume`, { reason })
+      .then((r) => r.data),
+
   assignLead: (id: string, leadId: string) =>
     apiClient
       .post<ApiResult<ProjectSummaryResponse>>(`/api/admin/projects/${id}/lead`, { leadId })

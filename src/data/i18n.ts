@@ -1,5 +1,6 @@
 import { leadsEn, leadsVi } from './leadsI18n'
 import { lifecycleEn, lifecycleVi } from './lifecycleI18n'
+import { pauseEn, pauseVi } from './pauseI18n'
 
 export type AppLang = 'en' | 'vi'
 
@@ -7,6 +8,7 @@ const APP_I18N = {
   en: {
     leads: leadsEn,
     lifecycle: lifecycleEn,
+    pause: pauseEn,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Please check the highlighted fields.',
@@ -122,7 +124,7 @@ const APP_I18N = {
       bellError: 'Could not load notifications.',
       bellLoading: 'Loading notifications…',
     },
-    projectStatus: { ACTIVE: 'In progress', COMPLETED: 'Completed', CANCELLED: 'Cancelled' },
+    projectStatus: { ACTIVE: 'In progress', PAUSED: 'Paused', COMPLETED: 'Completed', CANCELLED: 'Cancelled' },
     activity: {
       empty: '—',
       fields: {
@@ -725,7 +727,7 @@ const APP_I18N = {
       markAllError: 'Could not mark all notifications as read',
       lang: 'en',
       stage: { HANDOVER: 'Handover' },
-      status: { COMPLETED: 'completed', CANCELLED: 'cancelled' },
+      status: { COMPLETED: 'completed', CANCELLED: 'cancelled', PAUSED: 'paused', ACTIVE: 'resumed' },
       invoiceKind: { DEPOSIT: 'Deposit', FINAL_BALANCE: 'Final balance' },
       type: {
         PRICE_ESTIMATED: {
@@ -737,7 +739,7 @@ const APP_I18N = {
         CONTRACT_READY: { title: 'Contract ready to sign', body: 'Contract {contract} is waiting for your signature.' },
         CONTRACT_SIGNED: { title: 'Orivo signed the contract', body: 'Contract {contract} is signed. The project moved to Build.' },
         STAGE_ADVANCED: { title: 'Project stage changed', body: 'The project moved to the {stage} stage.' },
-        PROJECT_STATUS_CHANGED: { title: 'Project status changed', body: 'The project is now {status}.' },
+        PROJECT_STATUS_CHANGED: { title: 'Project status changed', body: 'The project is now {status}.', bodyReason: 'The project is now {status}. Reason: {reason}' },
         INVOICE_CREATED: { title: 'New invoice {invoice}', body: '{kind}: {amount}, due {date}.' },
         PAYMENT_RECEIVED: { title: 'Payment received', body: 'Invoice {invoice}: {amount} has been paid.' },
         INVOICE_DUE_SOON: {
@@ -1146,6 +1148,7 @@ const APP_I18N = {
         filter_active: 'Active',
         filter_unpriced: 'Awaiting price',
         filter_attention: 'Needs attention',
+        filter_paused: 'Paused',
         filter_done: 'Delivered',
         col_project: 'Project',
         col_stage: 'Stage',
@@ -1210,7 +1213,7 @@ const APP_I18N = {
         auditNote: 'Showing the 10 most recent entries.',
         priceNote: 'The customer is asked to confirm the price. Once confirmed, a 50% deposit invoice is created.',
         updatePrice: 'Update price',
-        statuses: { ACTIVE: 'Active', COMPLETED: 'Completed', CANCELLED: 'Cancelled' },
+        statuses: { ACTIVE: 'Active', PAUSED: 'Paused', COMPLETED: 'Completed', CANCELLED: 'Cancelled' },
         sec_overview: 'Overview',
         sec_entity: 'Customer entity',
         sec_scope: 'Scope & requirements',
@@ -1675,6 +1678,7 @@ const APP_I18N = {
   vi: {
     leads: leadsVi,
     lifecycle: lifecycleVi,
+    pause: pauseVi,
     org_label: 'Orivo Studio',
     projectErrors: {
       summary: 'Vui lòng kiểm tra các trường được đánh dấu.',
@@ -1790,7 +1794,7 @@ const APP_I18N = {
       bellError: 'Không tải được thông báo.',
       bellLoading: 'Đang tải thông báo…',
     },
-    projectStatus: { ACTIVE: 'Đang thực hiện', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã huỷ' },
+    projectStatus: { ACTIVE: 'Đang thực hiện', PAUSED: 'Tạm dừng', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã huỷ' },
     activity: {
       empty: '—',
       fields: {
@@ -2393,7 +2397,7 @@ const APP_I18N = {
       markAllError: 'Không thể đánh dấu tất cả thông báo là đã đọc',
       lang: 'vi',
       stage: { HANDOVER: 'Bàn giao' },
-      status: { COMPLETED: 'hoàn thành', CANCELLED: 'bị huỷ' },
+      status: { COMPLETED: 'hoàn thành', CANCELLED: 'bị huỷ', PAUSED: 'tạm dừng', ACTIVE: 'được tiếp tục' },
       invoiceKind: { DEPOSIT: 'Tiền đặt cọc', FINAL_BALANCE: 'Thanh toán cuối' },
       type: {
         PRICE_ESTIMATED: {
@@ -2404,7 +2408,7 @@ const APP_I18N = {
         CONTRACT_READY: { title: 'Hợp đồng chờ bạn ký', body: 'Hợp đồng {contract} đang chờ chữ ký của bạn.' },
         CONTRACT_SIGNED: { title: 'Orivo đã ký hợp đồng', body: 'Hợp đồng {contract} đã ký xong. Dự án chuyển sang giai đoạn Build.' },
         STAGE_ADVANCED: { title: 'Dự án chuyển giai đoạn', body: 'Dự án đã chuyển sang giai đoạn {stage}.' },
-        PROJECT_STATUS_CHANGED: { title: 'Trạng thái dự án thay đổi', body: 'Dự án hiện đã {status}.' },
+        PROJECT_STATUS_CHANGED: { title: 'Trạng thái dự án thay đổi', body: 'Dự án hiện đã {status}.', bodyReason: 'Dự án hiện đã {status}. Lý do: {reason}' },
         INVOICE_CREATED: { title: 'Hoá đơn mới {invoice}', body: '{kind}: {amount}, hạn thanh toán {date}.' },
         PAYMENT_RECEIVED: { title: 'Đã nhận thanh toán', body: 'Hoá đơn {invoice}: {amount} đã được thanh toán.' },
         INVOICE_DUE_SOON: {
@@ -2811,6 +2815,7 @@ const APP_I18N = {
         filter_active: 'Đang chạy',
         filter_unpriced: 'Chờ báo giá',
         filter_attention: 'Cần chú ý',
+        filter_paused: 'Tạm dừng',
         filter_done: 'Đã bàn giao',
         col_project: 'Dự án',
         col_stage: 'Giai đoạn',
@@ -2875,7 +2880,7 @@ const APP_I18N = {
         auditNote: 'Hiển thị 10 mục gần nhất.',
         priceNote: 'Khách hàng sẽ được yêu cầu xác nhận giá. Sau khi xác nhận, hệ thống sẽ tạo hoá đơn đặt cọc 50%.',
         updatePrice: 'Cập nhật giá',
-        statuses: { ACTIVE: 'Đang thực hiện', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã huỷ' },
+        statuses: { ACTIVE: 'Đang thực hiện', PAUSED: 'Tạm dừng', COMPLETED: 'Hoàn thành', CANCELLED: 'Đã huỷ' },
         sec_overview: 'Tổng quan',
         sec_entity: 'Thông tin khách hàng',
         sec_scope: 'Phạm vi & yêu cầu',

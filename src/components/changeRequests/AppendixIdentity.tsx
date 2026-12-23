@@ -1,6 +1,7 @@
 import { changeRequestsApi } from '../../api/changeRequests'
 import { crActionError, isStaleCrError } from '../../data/changeRequestActions'
 import { IdentityVerification } from '../IdentityVerification'
+import { isCrFrozen } from '../../data/projectPause'
 import type { CrActionProps } from './useCrAction'
 
 /** Admin: record that the owner's identity was verified outside the system (US-29). */
@@ -8,7 +9,7 @@ export function AppendixIdentity(props: CrActionProps) {
   const { cr, t, reloading, onStart, onUpdated, onError } = props
   const awaiting =
     cr.status === 'ACTIVE' &&
-    !cr.projectCancelled &&
+    !isCrFrozen(cr) &&
     cr.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
 
   async function verify() {

@@ -1,0 +1,112 @@
+import { useId, useState } from 'react'
+import { errorCodeOf, fieldErrorsOf } from '../../data/authRules'
+import { textLength } from '../../data/changeRequest'
+import type { TFn } from '../../data/i18n'
+import { STATUS_REASON_MAX } from '../../data/projectPause'
+import { ActionDialog, primaryButton, secondaryButton } from '../changeRequests/ActionDialog'
+
+interface Props {
+  title: string
+  body: string
+  submitLabel: string
+  submitClass?: string
+  t: TFn
+  /** Sends the trimmed reason; rejects when the server refuses. */
+  onSubmit: (reason: string) => Promise<unknown>
+  onDone: () => void
+  /** A failure that is not about the reason: the dialog closes and the page shows it. */
+  onError: (err: unknown) => void
+  onDismiss: () => void
+}
+
+/** Confirmation of a project status action that needs a reason the customer sees (US-124). */
+export function ProjectReasonDialog({
+  title,
+  body,
+  submitLabel,
+  submitClass = primaryButton,
+  t,
+  onSubmit,
+  onDone,
+  onError,
+  onDismiss,
+}: Props) {
+  const id = useId()
+  const [reason, setReason] = useState('')
+  const [touched, setTouched] = useState(false)
+  const [serverError, setServerError] = useState('')
+  const [busy, setBusy] = useState(false)
+
+  const length = textLength(reason)
+  const invalid =
+    length === 0
+      ? t('pause.reasonRequired')
+      : length > STATUS_REASON_MAX
+        ? t('pause.reasonTooLong')
+        : ''
+  const shownError = serverError || (touched || length > STATUS_REASON_MAX ? invalid : '')
+
+  async function submit() {
+    setTouched(true)
+    if (invalid || busy) return
+    setBusy(true)
+    try {
+      await onSubmit(reason.trim())
+      onDone()
+    } catch (err) {
+      const field = errorCodeOf(err) === 'VALIDATION_ERROR' ? fieldErrorsOf(err).reason : undefined
+      if (!field) return onError(err)
+      setServerError(t(field.includes('at most') ? 'pause.reasonTooLong' : 'pause.reasonRequired'))
+      setBusy(false)
+    }
+  }
+
+  return (
+    <ActionDialog title={title} onDismiss={() => !busy && onDismiss()}>
+      <form
+        noValidate
+        className="flex flex-col gap-3 text-left"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void submit()
+        }}
+      >
+        <p className="m-0 text-[13px] text-(--app-ink2)">{body}</p>
+        <div>
+          <label htmlFor={id} className="mb-1 block text-[12px] font-semibold text-(--app-ink2)">
+            {t('pause.reason')} *
+          </label>
+          <textarea
+            id={id}
+            rows={4}
+            required
+            value={reason}
+            onChange={(e) => {
+              setReason(e.target.value)
+              setServerError('')
+            }}
+            aria-invalid={!!shownError}
+            aria-describedby={`${id}-count${shownError ? ` ${id}-error` : ''}`}
+            className="box-border w-full rounded-lg border border-(--app-border) bg-(--app-bg) px-3 py-2 text-[13.5px] text-(--app-ink) aria-invalid:border-red-600"
+          />
+          <div id={`${id}-count`} className="text-right text-[11.5px] text-(--app-ink3)">
+            {length}/{STATUS_REASON_MAX}
+          </div>
+          {shownError && (
+            <div id={`${id}-error`} role="alert" className="text-[12.5px] text-red-600">
+              {shownError}
+            </div>
+          )}
+        </div>
+        <div className="flex justify-end gap-2">
+          <button type="button" className={secondaryButton} disabled={busy} onClick={onDismiss}>
+            {t('pause.back')}
+          </button>
+          <button type="submit" className={submitClass} disabled={busy}>
+            {busy ? t('pause.working') : submitLabel}
+          </button>
+        </div>
+      </form>
+    </ActionDialog>
+  )
+}

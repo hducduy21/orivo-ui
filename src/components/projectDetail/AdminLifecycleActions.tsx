@@ -25,7 +25,8 @@ export function AdminLifecycleActions({ project: p, t, busy, onRun }: Props) {
 
   const balance = p.projectBalance
   const completion = p.completion
-  const canIssue = p.status === 'ACTIVE' && balance != null && !balance.issued
+  const paused = p.status === 'PAUSED'
+  const canIssue = (p.status === 'ACTIVE' || paused) && balance != null && !balance.issued
   const amount = balance?.amount
 
   function confirm() {
@@ -43,7 +44,7 @@ export function AdminLifecycleActions({ project: p, t, busy, onRun }: Props) {
           <button
             type="button"
             className={secondaryButton}
-            disabled={busy}
+            disabled={busy || paused}
             onClick={() => setPending('issue')}
           >
             {t('lifecycle.issue')}
@@ -53,7 +54,7 @@ export function AdminLifecycleActions({ project: p, t, busy, onRun }: Props) {
           <button
             type="button"
             className={primaryButton}
-            disabled={busy || !completion.ready}
+            disabled={busy || paused || !completion.ready}
             aria-describedby={reasonId}
             onClick={() => setPending('complete')}
           >

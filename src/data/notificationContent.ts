@@ -53,6 +53,7 @@ export function notificationText(n: NotificationResponse, t: TFn): NotificationT
     kind: label('invoiceKind', p.invoiceKind, t),
     stage: label('stage', p.stage, t),
     status: label('status', p.status, t),
+    reason: p.reason,
   }
   const vars: Record<string, string> = {}
   for (const [key, value] of Object.entries(values)) if (value) vars[key] = value
@@ -64,8 +65,11 @@ export function notificationText(n: NotificationResponse, t: TFn): NotificationT
   let bodyKey = 'body'
   if (p.daysLeft === '0') bodyKey = variant('body', 'Today')
   else if (days === '1') bodyKey = variant('body', 'One')
+  if (p.reason) bodyKey = variant(bodyKey, 'Reason')
 
   const title = t(`${base}.${titleKey}`, vars)
   const body = t(`${base}.${bodyKey}`, vars)
-  return /\{\w+\}/.test(title + body) ? stored : { title, body }
+  // The admin's reason is free text: braces in it are not unfilled placeholders.
+  const unfilled = /\{\w+\}/.test(title + (p.reason ? body.replace(p.reason, '') : body))
+  return unfilled ? stored : { title, body }
 }

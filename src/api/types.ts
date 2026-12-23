@@ -21,7 +21,13 @@ export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
 
 /** Never a response field (US-67): derived from `step` with `stageFromStep`; also the admin filter value. */
 export type ProjectStage = 'REQUIREMENTS' | 'CONFIRM' | 'BUILD' | 'HANDOVER'
-export type ProjectStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+export type ProjectStatus = 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'CANCELLED'
+
+/** Latest recorded change to the current project status (US-124). */
+export interface ProjectStatusInfo {
+  reason?: string | null
+  changedAt: string
+}
 export type ProjectStep =
   | 'REQUIREMENT_ANALYSIS'
   | 'CONFIRM_PRICE_ESTIMATING'
@@ -245,6 +251,8 @@ export interface ProjectBalance {
 }
 
 export interface ProjectDetailResponse extends ProjectSummaryResponse {
+  /** Null when no status change was recorded. After a resume it holds the resume reason. */
+  statusInfo?: ProjectStatusInfo | null
   /** Admins only (US-123); null for customers. */
   completion?: ProjectCompletion | null
   /** Admins only (US-122); null for customers. */
@@ -586,6 +594,8 @@ export interface ChangeRequestDetail extends ChangeRequestSummary {
   cancelledAt?: string | null
   /** True when the project is CANCELLED: viewable, every action refused. */
   projectCancelled: boolean
+  /** Status of the project (US-124); every CR action is refused while PAUSED. */
+  projectStatus?: ProjectStatus
 }
 
 export type ContractDocumentStatus =

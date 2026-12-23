@@ -27,6 +27,7 @@ const KNOWN_CODES = ['INVALID_STEP', 'PROJECT_NOT_ACTIVE', 'FORBIDDEN_ACCESS', '
 
 /** Localized error by backend `code`; never the raw message. */
 export function identityErrorText(code: string | undefined, t: TFn): string {
+  if (code === 'PROJECT_PAUSED') return t('pause.errorPaused')
   const known = code && KNOWN_CODES.includes(code) ? code : 'generic'
   return t(`contractView.identity.errors.${known}`)
 }

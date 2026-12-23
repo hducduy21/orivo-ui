@@ -22,6 +22,7 @@ import { isAccessDenied } from '../../data/accessDenied'
 import { crActionError, isStaleCrError } from '../../data/changeRequestActions'
 import type { TFn } from '../../data/i18n'
 import { formatMoney } from '../../data/money'
+import { isCrFrozen } from '../../data/projectPause'
 import { stageFromStep, stepLabel } from '../../data/projectStep'
 import { parseServerDate } from '../../data/serverDate'
 import { formatUiDate, stageIndex } from '../../data/utils'
@@ -88,7 +89,7 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
   if (cr.projectId !== projectId) return notFound
 
   const date = (iso: string) => formatUiDate(parseServerDate(iso), t)
-  const actionsAllowed = cr.status === 'ACTIVE' && !cr.projectCancelled
+  const actionsAllowed = cr.status === 'ACTIVE' && !isCrFrozen(cr)
 
   const actions = {
     t,
@@ -147,7 +148,7 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
             )}
           </>
         }
-        showCreateNew={cr.status !== 'ACTIVE' && !cr.projectCancelled}
+        showCreateNew={cr.status !== 'ACTIVE' && !isCrFrozen(cr)}
         createNewHref={list}
         onRefresh={refetch}
         onInvoicePaid={() => {
@@ -183,6 +184,14 @@ export function ScreenChangeRequestDetail({ t, area, embedded, onInvoicePaid }: 
           className="mb-4 rounded-lg border border-(--accent-amber) bg-(--app-surface) px-3.5 py-2.5 text-[13px] text-(--app-ink)"
         >
           {t('cr.detail.frozen')}
+        </div>
+      )}
+      {cr.projectStatus === 'PAUSED' && (
+        <div
+          role="note"
+          className="mb-4 rounded-lg border border-(--accent-amber) bg-(--app-surface) px-3.5 py-2.5 text-[13px] text-(--app-ink)"
+        >
+          {t('pause.crNote')}
         </div>
       )}
       {cr.status === 'REJECTED' && (

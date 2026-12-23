@@ -5,6 +5,7 @@ import { Card, StageBadge, Avatar, Ico } from '../../../components/shared'
 import { stageIndex, nameHue, adminProjectFlag, projectColor } from '../../../data/utils'
 import { ownPaid } from '../../../data/projectBalance'
 import { formatMoney } from '../../../data/money'
+import { isPaused, isPausedError } from '../../../data/projectPause'
 import { canAdvanceStage, stageFromStep } from '../../../data/projectStep'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
@@ -55,11 +56,13 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
   const unpriced = list.filter((p) => p.price == null)
   const flagged = list.filter((p) => adminProjectFlag(p) != null)
   const done = list.filter((p) => p.step === 'HANDOVER')
+  const paused = list.filter(isPaused)
 
   const shown = filter === 'active' ? active
     : filter === 'unpriced' ? unpriced
     : filter === 'attention' ? flagged
     : filter === 'done' ? done
+    : filter === 'paused' ? paused
     : list
 
   const filters = [
@@ -68,6 +71,7 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
     { k: 'unpriced', l: t('admin.projects.filter_unpriced'), n: unpriced.length },
     { k: 'attention', l: t('admin.projects.filter_attention'), n: flagged.length },
     { k: 'done', l: t('admin.projects.filter_done'), n: done.length },
+    { k: 'paused', l: t('admin.projects.filter_paused'), n: paused.length },
   ]
 
   const cols = 'minmax(0,1fr) 160px 110px minmax(110px,150px) 120px 210px'
@@ -85,7 +89,8 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
       else setAdvanceError(`${p.name}: ${result.message || t('common.saveFailed')}`)
     } catch (err) {
       const message = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined
-      setAdvanceError(`${p.name}: ${message || t('common.saveFailed')}`)
+      setAdvanceError(`${p.name}: ${isPausedError(err) ? t('pause.errorPaused') : message || t('common.saveFailed')}`)
+      if (isPausedError(err)) refetch()
     } finally {
       setBusyId(null)
     }
@@ -210,9 +215,9 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', cursor: 'default' }} onClick={(e) => e.stopPropagation()} ref={leadPopover === p.id ? popoverRef : undefined}>
                 {canAdvanceStage(p.step) && (
                   <button
-                    disabled={isBusy}
+                    disabled={isBusy || isPaused(p)}
                     onClick={() => handleAdvanceStage(p)}
-                    style={{ padding: '5px 10px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink)', cursor: isBusy ? 'default' : 'pointer', opacity: isBusy ? 0.6 : 1, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                    style={{ padding: '5px 10px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink)', cursor: isBusy || isPaused(p) ? 'default' : 'pointer', opacity: isBusy || isPaused(p) ? 0.6 : 1, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                   >{isBusy ? '…' : t('admin.projects.advanceStage')} <Ico.arrow style={{ fontSize: 11 }} /></button>
                 )}
                 <button

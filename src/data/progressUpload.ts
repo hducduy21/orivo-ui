@@ -83,6 +83,7 @@ export function uploadFailure(err: unknown, t: TFn): UploadFailure {
       })),
     }
   }
+  if (body?.code === 'PROJECT_PAUSED') return { text: t('pause.errorPaused'), errors: [] }
   const code = body?.code && KNOWN.includes(body.code) ? body.code : 'generic'
   return { text: t(`progressUpload.errors.${code}`), errors: [] }
 }

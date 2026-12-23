@@ -138,3 +138,34 @@ describe('ScreenAdminProjectDetail lifecycle', () => {
     await waitFor(() => expect(adminApi.updateProject).toHaveBeenCalledWith('p1', { name: 'New' }))
   })
 })
+
+describe('admin ProjectDetail while paused (US-124)', () => {
+  beforeEach(() => vi.clearAllMocks())
+  afterEach(cleanup)
+
+  it('shows the reason and disables the workflow actions', async () => {
+    vi.mocked(projectsApi.get).mockResolvedValue({
+      success: true,
+      message: '',
+      data: {
+        ...base,
+        status: 'PAUSED',
+        statusInfo: { reason: 'Waiting for assets', changedAt: '2026-12-20T03:00:00Z' },
+      } as ProjectDetailResponse,
+    })
+    vi.mocked(projectsApi.activity).mockResolvedValue({ success: true, message: '', data: [] })
+    render(
+      <MemoryRouter initialEntries={['/admin/projects/p1?tab=info']}>
+        <Routes>
+          <Route path="/admin/projects/:id" element={<ScreenAdminProjectDetail t={t} />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect((await screen.findByTestId('paused-note')).textContent).toContain('Waiting for assets')
+    const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name })
+    expect(button(new RegExp(t('admin.projects.advanceStage'))).disabled).toBe(true)
+    expect(button(t('admin.projectDetail.edit')).disabled).toBe(true)
+    expect(button(t('pause.resume')).disabled).toBe(false)
+    expect(button(t('admin.projects.assignLead'))).toBeTruthy()
+  })
+})

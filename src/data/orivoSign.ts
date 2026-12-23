@@ -25,6 +25,7 @@ const KNOWN_CODES = [
 
 /** Localized message by backend `code`; never the raw message. */
 export function orivoSignErrorText(code: string | undefined, t: TFn): string {
+  if (code === 'PROJECT_PAUSED') return t('pause.errorPaused')
   const known = code && KNOWN_CODES.includes(code) ? code : 'generic'
   return t(`contractView.orivoSign.errors.${known}`)
 }
@@ -34,6 +35,7 @@ export function isStaleOrivoSignCode(code: string | undefined): boolean {
   return (
     code === 'INVALID_STEP' ||
     code === 'PROJECT_NOT_ACTIVE' ||
+    code === 'PROJECT_PAUSED' ||
     code === 'IDENTITY_NOT_VERIFIED'
   )
 }

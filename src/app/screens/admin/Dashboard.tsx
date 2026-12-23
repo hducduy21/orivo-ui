@@ -1,7 +1,8 @@
 import { useNavigate } from 'react-router-dom'
-import { Card, Avatar, Ico } from '../../../components/shared'
+import { Card, Avatar, Ico, StageBadge } from '../../../components/shared'
 import { STAGES } from '../../../data/mock'
-import { STAGE_ORDER, nameHue, relativeTime } from '../../../data/utils'
+import { STAGE_ORDER, nameHue, relativeTime, stageIndex } from '../../../data/utils'
+import { stageFromStep } from '../../../data/projectStep'
 import { currencyRows, formatMoney, formatTotals } from '../../../data/money'
 import { MoneyTotals } from '../../../components/MoneyTotals'
 import { LoadError } from '../../../components/LoadError'
@@ -185,6 +186,7 @@ export function ScreenAdminDashboard({ t }: { t: TFn }) {
                   <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--app-ink)', letterSpacing: '-0.005em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
                   <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 1 }}>{p.customerName}</div>
                 </div>
+                {p.status === 'PAUSED' && <StageBadge stage={stageIndex(stageFromStep(p.step))} status={p.status} size="sm" t={t} />}
               </div>
             ))}
           </div>

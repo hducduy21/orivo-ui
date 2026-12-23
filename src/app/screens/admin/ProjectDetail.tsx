@@ -24,6 +24,9 @@ import { ChangeRequestsPanel } from '../../../components/projectDetail/ChangeReq
 import { ContractDocumentsPanel } from '../../../components/projectDetail/contract/ContractDocumentsPanel'
 import { AdminProgressUpload } from '../../../components/projectDetail/AdminProgressUpload'
 import { AdminLifecycleActions } from '../../../components/projectDetail/AdminLifecycleActions'
+import { AdminPauseActions } from '../../../components/projectDetail/AdminPauseActions'
+import { AdminPausedNote } from '../../../components/projectDetail/AdminPausedNote'
+import { isPaused, isPausedError } from '../../../data/projectPause'
 import { handoverInvoiceText, lifecycleErrorText } from '../../../data/lifecycle'
 import { ProjectInvoices } from '../../../components/invoices/ProjectInvoices'
 import { ProjectDetailTabs } from '../../../components/projectDetail/ProjectDetailTabs'
@@ -50,7 +53,7 @@ interface Field { key: FieldKey; kind: FieldKind; options?: Option[]; wide?: boo
 interface Section { titleKey: string; fields: Field[] }
 
 const PROJECT_TYPES: ProjectType[] = ['WEBSITE', 'TOOLS', 'BOT', 'SHEET_APP', 'MOBILE_APP', 'OTHER']
-const STATUSES = ['ACTIVE', 'COMPLETED', 'CANCELLED']
+const STATUSES = ['ACTIVE', 'PAUSED', 'COMPLETED', 'CANCELLED']
 
 function buildSections(t: TFn): Section[] {
   const opts = (values: readonly string[], label: (v: string) => string): Option[] => values.map((v) => ({ value: v, label: label(v) }))
@@ -160,6 +163,7 @@ function fullDate(iso: string): string {
 }
 
 function errorMessage(err: unknown, fallback: string, t: TFn): string {
+  if (isPausedError(err)) return t('pause.errorPaused')
   const message = axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message : undefined
   const details = fieldErrorsText(projectFieldErrors(err))
   if (details) return `${message ?? fallback}\n${details}`
@@ -232,6 +236,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
   const currency = currencyOf(p.currency ?? p.budgetCurrency)
   const locked = p.contractDataLocked === true
   const isLocked = (key: FieldKey) => locked && isContractField(key)
+  const paused = isPaused(p)
 
   function refreshAll() {
     refetch()
@@ -325,7 +330,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
       setFieldErrors({ name: localized.name, entityEmail: localized.entityEmail })
       setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
       // Confirmed elsewhere in the meantime: reload so the fields turn read-only.
-      if (axios.isAxiosError(err) && err.response?.data?.message === CONTRACT_LOCKED_MESSAGE) refreshAll()
+      if (isPausedError(err) || (axios.isAxiosError(err) && err.response?.data?.message === CONTRACT_LOCKED_MESSAGE)) refreshAll()
     } finally {
       setSaving(false)
     }
@@ -341,7 +346,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
     } catch (err) {
       setMessage({ ok: false, text: toErrorText ? toErrorText(err) : errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
       // The page was out of date: show what the server has now, keeping the message.
-      if (reloadOnError) refreshAll()
+      if (reloadOnError || isPausedError(err)) refreshAll()
     } finally {
       setBusy(false)
     }
@@ -484,12 +489,14 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
         </div>
       )}
 
+      {paused && <AdminPausedNote info={p.statusInfo} t={t} />}
+
       <Card pad={24} style={{ marginBottom: 18 }}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <div style={labelStyle}>{t('dash.currentStage')}</div>
             <div className="text-lg font-bold text-(--app-ink)">
-              {p.status === 'ACTIVE' ? t(`stage.${STAGES[idx].key}`) : t(`projectStatus.${p.status}`)}
+              {p.status === 'ACTIVE' || paused ? t(`stage.${STAGES[idx].key}`) : t(`projectStatus.${p.status}`)}
             </div>
             <div className="mt-1 text-[13px] text-(--app-ink2)">
               {t('admin.projectDetail.f_progress')}: {p.progress}%
@@ -501,13 +508,16 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                 {t('projectTabs.open', { tab: t(`projectTabs.${actionTab}`) })}
               </button>
             )}
-            {p.status === 'ACTIVE' && canAdvanceStage(p.step) && (
-              <button disabled={busy} style={{ ...smallBtn, opacity: busy ? 0.6 : 1 }} onClick={advanceStage}>
+            {(p.status === 'ACTIVE' || paused) && canAdvanceStage(p.step) && (
+              <button disabled={busy || paused} style={{ ...smallBtn, opacity: busy || paused ? 0.6 : 1 }} onClick={advanceStage}>
                 {t('admin.projects.advanceStage')} →
               </button>
             )}
             <AdminLifecycleActions project={p} t={t} busy={busy}
               onRun={(action) => runAction(action, undefined, (err) => lifecycleErrorText(err, t), true)} />
+            <AdminPauseActions project={p} t={t} busy={busy || saving}
+              onDone={() => { setEditing(false); setMessage(null); refreshAll() }}
+              onError={(err) => { setMessage({ ok: false, text: lifecycleErrorText(err, t) }); refreshAll() }} />
           </div>
         </div>
         <StagePipeline stage={idx} status={p.status} t={t} />
@@ -527,7 +537,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
               <Button size="sm" onClick={handleSave} disabled={saving}>{saving ? t('admin.projectDetail.saving') : t('admin.projectDetail.save')}</Button>
             </>
           ) : (
-            <Button size="sm" onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null); setPositionError(''); setFieldErrors({}) }}>{t('admin.projectDetail.edit')}</Button>
+            <Button size="sm" disabled={paused} onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null); setPositionError(''); setFieldErrors({}) }}>{t('admin.projectDetail.edit')}</Button>
           )}
         </div>
 
@@ -557,8 +567,8 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
               </div>
             </SectionCard>
           ))}
-          <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable={!locked} onSaved={refreshAll} />
-          <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable={!locked} onSaved={refreshAll} />
+          <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable={!locked && !paused} onSaved={refreshAll} />
+          <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable={!locked && !paused} onSaved={refreshAll} />
         </div>
 
         {/* Side: management, money, files, audit */}
@@ -602,11 +612,11 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                   )}
                 </div>
                 {canEstimate && (
-                  <>
+                  <fieldset disabled={paused} className="m-0 min-w-0 border-0 p-0">
                     <PriceForm key={p.id} currency={currency} price={p.price} developmentDays={p.developmentDays} busy={busy} t={t}
                       onSubmit={(price, days, reset) => runAction(() => adminApi.setPrice(p.id, price, days), reset)} />
                     <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{t('admin.projectDetail.priceNote')}</div>
-                  </>
+                  </fieldset>
                 )}
               </div>
             </div>

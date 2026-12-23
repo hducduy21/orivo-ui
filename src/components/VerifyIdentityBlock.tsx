@@ -23,7 +23,8 @@ export function VerifyIdentityBlock({ project, t, onUpdated }: Props) {
       return null
     } catch (err) {
       const code = axios.isAxiosError<{ code?: string }>(err) ? err.response?.data?.code : undefined
-      if (code === 'INVALID_STEP' || code === 'PROJECT_NOT_ACTIVE') onUpdated()
+      if (code === 'INVALID_STEP' || code === 'PROJECT_NOT_ACTIVE' || code === 'PROJECT_PAUSED')
+        onUpdated()
       return identityErrorText(code, t)
     }
   }

@@ -3,6 +3,7 @@ import { errorCodeOf } from '../../data/authRules'
 import { isStaleCrError } from '../../data/changeRequestActions'
 import { OrivoSigning } from '../OrivoSigning'
 import { Card } from '../shared'
+import { isCrFrozen } from '../../data/projectPause'
 import type { CrActionProps } from './useCrAction'
 
 const KNOWN_CODES = [
@@ -17,7 +18,7 @@ export function AppendixOrivoSign(props: CrActionProps) {
   const { cr, t, reloading, onStart, onUpdated, onError } = props
   const awaiting =
     cr.status === 'ACTIVE' &&
-    !cr.projectCancelled &&
+    !isCrFrozen(cr) &&
     cr.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
   if (!awaiting) return null
 
