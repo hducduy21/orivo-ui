@@ -42,6 +42,11 @@ const PARAMS: Record<NotificationType, Record<string, string>> = {
   CR_COMPLETED: { crCode: 'CR-01', changeRequestId: 'c1' },
   CR_CANCELLED: { crCode: 'CR-01', changeRequestId: 'c1' },
   ADMIN_CR_CUSTOMER_SIGNED: { crCode: 'CR-01', changeRequestId: 'c1' },
+  ADMIN_IDENTITY_VERIFICATION_REQUIRED: { contractNumber: 'C-1' },
+  IDENTITY_VERIFIED: { contractNumber: 'C-1' },
+  ADMIN_CR_VERIFICATION_REQUIRED: { crCode: 'CR-01', changeRequestId: 'c1' },
+  CR_IDENTITY_VERIFIED: { crCode: 'CR-01', changeRequestId: 'c1' },
+  ADMIN_PAYMENT_AFTER_CANCEL: invoice,
   CR_PRICE_ESTIMATED: {
     ...amount,
     crCode: 'CR-01',
@@ -132,6 +137,11 @@ describe('notificationTarget', () => {
     CR_CANCELLED: '/app/projects/p1/change-requests/c1',
     CR_APPENDIX_READY: '/app/projects/p1/change-requests/c1',
     ADMIN_CR_CUSTOMER_SIGNED: '/admin/projects/p1/change-requests/c1',
+    ADMIN_IDENTITY_VERIFICATION_REQUIRED: '/admin/projects/p1',
+    IDENTITY_VERIFIED: '/app/projects/p1',
+    ADMIN_CR_VERIFICATION_REQUIRED: '/admin/projects/p1/change-requests/c1',
+    CR_IDENTITY_VERIFIED: '/app/projects/p1/change-requests/c1',
+    ADMIN_PAYMENT_AFTER_CANCEL: '/admin/payments',
   }
 
   it.each(TYPES)('opens the page for %s', (type) => {
