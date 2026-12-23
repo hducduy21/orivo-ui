@@ -775,7 +775,7 @@ const APP_I18N = {
           body: 'Price {amount}, deposit {deposit}. Waiting for your confirmation.',
         },
         CR_APPENDIX_READY: { title: 'Appendix ready for change request {code}', body: 'The appendix is ready for your signature.' },
-        ADMIN_CR_CUSTOMER_SIGNED: { title: 'Appendix signed by customer', body: 'Change request {code} needs identity verification and the Orivo signature.' },
+        ADMIN_CR_CUSTOMER_SIGNED: { title: 'Appendix signed by customer', body: 'Change request {code} is waiting for the Orivo signature.' },
       },
       unreadCount: 'Unread ({n})',
     },
@@ -1473,9 +1473,8 @@ const APP_I18N = {
         agree: 'I agree to the terms of this appendix.',
         successTitle: 'You have signed the appendix',
         successNext:
-          'Next, the team verifies your identity and countersigns. After that you can pay the deposit of {amount}.',
-        successNextNoAmount:
-          'Next, the team verifies your identity and countersigns. After that you can pay the deposit.',
+          'Next, Orivo countersigns. After that you can pay the deposit of {amount}.',
+        successNextNoAmount: 'Next, Orivo countersigns. After that you can pay the deposit.',
         errors: {
           INVALID_SIGNATURE: 'The signature or the agreement was not accepted. Draw it again and tick the box.',
           INVALID_SIGN_PLACE: 'This place of signing cannot be used.',
@@ -2471,7 +2470,7 @@ const APP_I18N = {
           body: 'Giá {amount}, đặt cọc {deposit}. Đang chờ bạn xác nhận.',
         },
         CR_APPENDIX_READY: { title: 'Phụ lục của yêu cầu thay đổi {code} đã sẵn sàng', body: 'Phụ lục đang chờ bạn ký.' },
-        ADMIN_CR_CUSTOMER_SIGNED: { title: 'Khách hàng đã ký phụ lục', body: 'Yêu cầu thay đổi {code} cần xác minh danh tính và chữ ký củan Orivo.' },
+        ADMIN_CR_CUSTOMER_SIGNED: { title: 'Khách hàng đã ký phụ lục', body: 'Yêu cầu thay đổi {code} đang chờ Orivo ký.' },
       },
       unreadCount: 'Chưa đọc ({n})',
     },
@@ -3169,9 +3168,9 @@ const APP_I18N = {
         agree: 'Tôi đồng ý với các điều khoản của phụ lục này.',
         successTitle: 'Bạn đã ký phụ lục',
         successNext:
-          'Bước tiếp theo: đội ngũ xác minh danh tính và ký xác nhận. Sau đó bạn có thể thanh toán khoản đặt cọc {amount}.',
+          'Bước tiếp theo: Orivo ký xác nhận. Sau đó bạn có thể thanh toán khoản đặt cọc {amount}.',
         successNextNoAmount:
-          'Bước tiếp theo: đội ngũ xác minh danh tính và ký xác nhận. Sau đó bạn có thể thanh toán khoản đặt cọc.',
+          'Bước tiếp theo: Orivo ký xác nhận. Sau đó bạn có thể thanh toán khoản đặt cọc.',
         errors: {
           INVALID_SIGNATURE: 'Chữ ký hoặc xác nhận đồng ý không hợp lệ. Hãy vẽ lại và đánh dấu ô đồng ý.',
           INVALID_SIGN_PLACE: 'Không thể sử dụng nơi ký này.',

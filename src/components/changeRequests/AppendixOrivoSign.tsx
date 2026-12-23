@@ -13,13 +13,15 @@ const KNOWN_CODES = [
   'CONTRACT_SIGNING_FAILED',
 ]
 
-/** Admin: sign the CR appendix for Orivo once the owner's identity is verified (US-30). */
+/** Admin: sign the CR appendix for Orivo once the owner has signed it (US-30, US-117). */
 export function AppendixOrivoSign(props: CrActionProps) {
   const { cr, t, reloading, onStart, onUpdated, onError } = props
   const awaiting =
     cr.status === 'ACTIVE' &&
     !isCrFrozen(cr) &&
-    cr.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
+    (cr.step === 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN' ||
+      // Signed by the owner before the verify-first order: verify, then sign here.
+      (cr.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' && !!cr.customerSignedAt))
   if (!awaiting) return null
 
   const failureText = (code?: string) =>

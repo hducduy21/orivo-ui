@@ -3,7 +3,12 @@ import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { changeRequestsApi } from '../../../api/changeRequests'
 import type { ChangeRequestDetail } from '../../../api/types'
-import { crActionError, isStaleCrError } from '../../../data/changeRequestActions'
+import {
+  appendixWaitingStep,
+  canSignAppendix,
+  crActionError,
+  isStaleCrError,
+} from '../../../data/changeRequestActions'
 import type { TFn } from '../../../data/i18n'
 import { isCrFrozen } from '../../../data/projectPause'
 import { useAsync } from '../../../hooks/useAsync'
@@ -59,6 +64,7 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
   }
 
   const allowed = cr.status === 'ACTIVE' && !isCrFrozen(cr)
+  const waitingStep = area === 'app' && allowed ? appendixWaitingStep(cr) : null
   const actions = {
     t,
     cr,
@@ -121,16 +127,14 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
           <AppendixOrivoSign key={`orivo-${cr.id}`} {...actions} />
         </Fragment>
       )}
-      {area === 'app' &&
-        allowed &&
-        cr.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' && (
-          <div
-            role="status"
-            className="rounded-lg border border-(--app-border) bg-(--app-surface) px-4 py-3 text-sm font-semibold text-(--app-ink)"
-          >
-            {t(`step.${cr.step}`)}
-          </div>
-        )}
+      {waitingStep && (
+        <div
+          role="status"
+          className="rounded-lg border border-(--app-border) bg-(--app-surface) px-4 py-3 text-sm font-semibold text-(--app-ink)"
+        >
+          {t(`step.${waitingStep}`)}
+        </div>
+      )}
       {cr.appendixAvailable ? (
         <AppendixSection
           key={[cr.id, cr.appendixGeneratedAt, cr.customerSignedAt, cr.orivoSignedAt].join('|')}
@@ -139,7 +143,7 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
           aside={
             area === 'app' && signed
               ? () => <AppendixSignSuccess cr={cr} t={t} />
-              : area === 'app' && allowed && cr.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+              : area === 'app' && allowed && canSignAppendix(cr)
                 ? (viewable) => (
                     <AppendixSigning
                       viewable={viewable}

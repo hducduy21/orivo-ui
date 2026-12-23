@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { changeRequestsApi } from '../../api/changeRequests'
 import type { ChangeRequestDetail } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { appendixWaitingStep, canSignAppendix } from '../../data/changeRequestActions'
 import { formatMoney } from '../../data/money'
 import { stageFromStep, stepLabel } from '../../data/projectStep'
 import { stageIndex } from '../../data/utils'
@@ -50,9 +51,7 @@ function pillOf(cr: ChangeRequestDetail, t: TFn): { tone: PillTone; text: string
     return { tone: tone[cr.status], text: t(`cr.status.${cr.status}`) }
   }
   if (cr.projectStatus === 'PAUSED') return { tone: 'amber', text: t('projectStatus.PAUSED') }
-  const mine =
-    cr.step === 'CONFIRM_PRICE_WAITING_CONFIRMATION' ||
-    cr.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+  const mine = cr.step === 'CONFIRM_PRICE_WAITING_CONFIRMATION' || canSignAppendix(cr)
   return { tone: mine ? 'amber' : 'blue', text: stepLabel(cr.step, t) }
 }
 
@@ -67,7 +66,8 @@ export function CustomerCrView(props: Props) {
   const pill = pillOf(cr, t)
   const stage = stageIndex(stageFromStep(cr.step))
   const projectLink = `/app/projects/${cr.projectId}`
-  const signing = actionsAllowed && cr.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+  const signing = actionsAllowed && canSignAppendix(cr)
+  const waitingStep = actionsAllowed ? appendixWaitingStep(cr) : null
   const fullySigned = Boolean(cr.orivoSignedAt)
 
   const top = (
@@ -101,9 +101,9 @@ export function CustomerCrView(props: Props) {
         </Card>
       )}
       <AppendixSignedInfo cr={cr} t={t} area="app" onInvoicePaid={props.onInvoicePaid} />
-      {actionsAllowed && cr.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' && (
+      {waitingStep && (
         <div role="status" className="v2-card v2-card-pad font-semibold">
-          {t(`step.${cr.step}`)}
+          {t(`step.${waitingStep}`)}
         </div>
       )}
     </>

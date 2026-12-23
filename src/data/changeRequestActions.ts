@@ -33,6 +33,29 @@ export function canCancelCr({ step }: Pick<ChangeRequestDetail, 'step'>): boolea
   return step === 'BUILD' || step === 'HANDOVER'
 }
 
+type AppendixSigningState = Pick<ChangeRequestDetail, 'step' | 'identityVerifiedAt'>
+
+/** The owner signs only after an admin verified the identity for this appendix (US-117). */
+export function canSignAppendix({ step, identityVerifiedAt }: AppendixSigningState): boolean {
+  return step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' && !!identityVerifiedAt
+}
+
+/** The step the owner waits on before or after signing, or null when nothing is awaited. */
+export function appendixWaitingStep({
+  step,
+  identityVerifiedAt,
+}: AppendixSigningState):
+  | 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
+  | 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN'
+  | null {
+  if (step === 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN') return step
+  if (step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION') return step
+  // An appendix from before the verify-first order: unsigned and not verified.
+  return step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' && !identityVerifiedAt
+    ? 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
+    : null
+}
+
 /** What completing the CR invoices: price minus deposit, to two decimals. */
 export function crBalance({ price, deposit }: Pick<ChangeRequestDetail, 'price' | 'deposit'>) {
   return Math.max(0, Math.round(((price ?? 0) - deposit) * 100) / 100)

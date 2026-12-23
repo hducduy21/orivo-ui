@@ -47,6 +47,7 @@ const load = (data: Partial<ChangeRequestDetail> = {}) =>
   vi.mocked(changeRequestsApi.get).mockResolvedValue(ok(data))
 const ready = {
   step: 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' as ProjectStep,
+  identityVerifiedAt: '2026-12-17T00:00:00Z',
   appendixAvailable: true,
 }
 
@@ -190,12 +191,12 @@ describe('owner signs the appendix (US-28)', () => {
     expect(sign()).toHaveProperty('disabled', true)
   })
 
-  it('sends the payload and shows awaiting identity verification with the new PDF', async () => {
+  it('sends the payload and shows awaiting the Orivo signature with the new PDF', async () => {
     load(ready)
     vi.mocked(changeRequestsApi.customerSign).mockResolvedValue(
       ok({
         ...ready,
-        step: 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION',
+        step: 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN',
         customerSignedAt: '2026-12-17T01:00:00Z',
       }),
     )
@@ -209,7 +210,7 @@ describe('owner signs the appendix (US-28)', () => {
       signPlace: 'Đà Nẵng',
     })
     expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain(
-      t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'),
+      t('step.CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN'),
     )
     expect(screen.queryByRole('checkbox')).toBeNull()
     // BUG-127: a success state replaces the signing form.
@@ -246,6 +247,23 @@ describe('owner signs the appendix (US-28)', () => {
       await waitFor(() => expect(changeRequestsApi.get).toHaveBeenCalledTimes(2))
     },
   )
+
+  it('offers no signing before the identity is verified', async () => {
+    load({ ...ready, identityVerifiedAt: null })
+    await renderAs('app')
+    await screen.findByTitle(t('cr.appendix.title'))
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain(
+      t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'),
+    )
+  })
+
+  it('keeps withdraw available while waiting for the Orivo signature', async () => {
+    load({ ...ready, step: 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN' })
+    await renderAs('app')
+    expect(button('cr.actions.withdraw')).toBeTruthy()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
 
   it('has no signing panel for admins', async () => {
     load(ready)

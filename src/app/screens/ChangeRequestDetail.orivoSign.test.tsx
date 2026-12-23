@@ -112,9 +112,21 @@ afterEach(() => {
 })
 
 describe('Orivo signature of the appendix (US-30)', () => {
-  it('is disabled with a hint until verified, then enables without a reload', async () => {
+  it('is offered only after the owner signed', async () => {
     load()
-    vi.mocked(changeRequestsApi.verifyIdentity).mockResolvedValue(ok({ identityVerifiedAt: AT }))
+    await renderAs('admin')
+    expect(signButton()).toBeNull()
+    cleanup()
+    load({ step: 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN', identityVerifiedAt: AT })
+    await renderAs('admin')
+    expect(signButton()).not.toBeNull()
+  })
+
+  it('keeps an appendix signed before this order: disabled until verified, then enabled', async () => {
+    load({ customerSignedAt: AT })
+    vi.mocked(changeRequestsApi.verifyIdentity).mockResolvedValue(
+      ok({ customerSignedAt: AT, identityVerifiedAt: AT }),
+    )
     await renderAs('admin')
     expect(screen.getByText(t('contractView.orivoSign.waiting'))).toBeTruthy()
     expect(signButton()!.disabled).toBe(true)
@@ -134,7 +146,7 @@ describe('Orivo signature of the appendix (US-30)', () => {
   })
 
   it('signs and shows the signed state with the deposit invoice and payments link', async () => {
-    load({ identityVerifiedAt: AT })
+    load({ step: 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN', identityVerifiedAt: AT })
     vi.mocked(changeRequestsApi.orivoSign).mockResolvedValue(ok(signed))
     await renderAs('admin')
     draw()
@@ -162,7 +174,7 @@ describe('Orivo signature of the appendix (US-30)', () => {
     'CONTRACT_SIGNING_FAILED',
     'generic',
   ])('shows a localized message for %s', async (code) => {
-    load({ identityVerifiedAt: AT })
+    load({ step: 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN', identityVerifiedAt: AT })
     vi.mocked(changeRequestsApi.orivoSign).mockRejectedValue(failure(code))
     await renderAs('admin')
     draw()
@@ -175,7 +187,7 @@ describe('Orivo signature of the appendix (US-30)', () => {
   it.each(['IDENTITY_NOT_VERIFIED', 'INVALID_STEP', 'CHANGE_REQUEST_CLOSED', 'PROJECT_CANCELLED'])(
     'shows %s and reloads the CR',
     async (code) => {
-      load({ identityVerifiedAt: AT })
+      load({ step: 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN', identityVerifiedAt: AT })
       vi.mocked(changeRequestsApi.orivoSign).mockRejectedValue(failure(code))
       await renderAs('admin')
       draw()
