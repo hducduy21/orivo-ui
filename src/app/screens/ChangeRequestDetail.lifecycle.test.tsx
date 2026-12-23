@@ -2,13 +2,20 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeRequestsApi } from '../../api/changeRequests'
-import type { ChangeRequestDetail, ChangeRequestInvoice, ProjectStep } from '../../api/types'
+import { invoicesApi } from '../../api/invoices'
+import type {
+  ChangeRequestDetail,
+  ChangeRequestInvoice,
+  InvoiceResponse,
+  ProjectStep,
+} from '../../api/types'
 import { makeT } from '../../data/i18n'
 import { ScreenChangeRequestDetail } from './ChangeRequestDetail'
 
 vi.mock('../../api/changeRequests', () => ({
   changeRequestsApi: { get: vi.fn(), advance: vi.fn(), complete: vi.fn(), cancel: vi.fn() },
 }))
+vi.mock('../../api/invoices', () => ({ invoicesApi: { list: vi.fn() } }))
 vi.mock('../../components/PayOsModal', () => ({
   PayOsModal: ({ invoiceId }: { invoiceId: string }) => <div>payos {invoiceId}</div>,
 }))
@@ -166,13 +173,18 @@ describe('CR lifecycle (US-65)', () => {
       balanceInvoice: balance,
       depositInvoice: { ...balance, id: 'i1', status: 'PAID', paymentMethod: 'MANUAL' },
     })
+    vi.mocked(invoicesApi.list).mockResolvedValue({
+      success: true,
+      message: '',
+      data: [{ id: 'i2', settlement: { method: 'PAYOS_QR' } } as InvoiceResponse],
+    })
     await renderAs('app')
     const deposit = screen.getByRole('region', { name: t('cr.invoices.deposit') })
     expect(deposit.textContent).toContain(t('invoicePaid.manual'))
     expect(within(deposit).queryByRole('button')).toBeNull()
     const card = screen.getByRole('region', { name: t('cr.invoices.balance') })
     expect(within(card).queryByRole('button', { name: t('invoicePaid.action') })).toBeNull()
-    fireEvent.click(within(card).getByRole('button', { name: t('pay.payBtn') }))
+    fireEvent.click(await within(card).findByRole('button', { name: t('pay.payBtn') }))
     expect(screen.getByText('payos i2')).toBeTruthy()
   })
 })

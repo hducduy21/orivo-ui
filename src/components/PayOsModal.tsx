@@ -2,13 +2,15 @@ import { useEffect, useState } from 'react'
 import axios from 'axios'
 import { QRCodeSVG } from 'qrcode.react'
 import { invoicesApi } from '../api/invoices'
-import type { PayOsPaymentResponse } from '../api/types'
+import type { InvoiceResponse, PayOsPaymentResponse } from '../api/types'
 import type { TFn } from '../data/i18n'
 import { formatVND } from '../data/utils'
 import { parseServerDate } from '../data/serverDate'
 import { errorCodeOf } from '../data/authRules'
-import { currencyErrorText } from '../data/currencyErrors'
+import { currencyOf } from '../data/money'
+import { finalPayErrorText } from '../data/payment'
 import { rememberPayOsOrder } from '../data/payosOrders'
+import { ConversionSummary } from './ConversionSummary'
 import { Button, Dialog } from './ui'
 
 const POLL_INTERVAL_MS = 5000
@@ -26,14 +28,21 @@ export function PayOsModal({
   onClose,
   onPaid,
   summary,
+  invoice,
 }: {
   invoiceId: string
+  /** The invoice being paid; a converted quote is shown before the link is created (US-131). */
+  invoice?: Pick<InvoiceResponse, 'amount' | 'currency' | 'settlement'>
   t: TFn
   onClose: () => void
   onPaid: () => void
   /** Project and description shown above the amount (phone sheet). */
   summary?: { project: string; description: string }
 }) {
+  const rate = invoice?.settlement?.exchangeRate
+  const [confirmed, setConfirmed] = useState(false)
+  const quoting = rate != null && !confirmed
+  const [final, setFinal] = useState(false)
   const [data, setData] = useState<PayOsPaymentResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -48,18 +57,25 @@ export function PayOsModal({
         rememberPayOsOrder(result.data.orderCode, invoiceId)
         setData(result.data)
       } else {
-        setError(currencyErrorText(result.message, t) ?? result.message)
+        setError(result.message)
       }
     } catch (err) {
-      if (errorCodeOf(err) === 'INVOICE_CANCELLED') {
+      const code = errorCodeOf(err)
+      const finalText = finalPayErrorText(code, t)
+      if (code === 'INVOICE_CANCELLED') {
         setCancelled(true)
+      } else if (finalText) {
+        setFinal(true)
+        setError(finalText)
       } else if (axios.isAxiosError(err) && err.response?.status === 409) {
         setPaid(true)
       } else {
         const message = axios.isAxiosError(err)
           ? (err.response?.data as { message?: string } | undefined)?.message
           : undefined
-        setError(currencyErrorText(message, t) ?? message ?? t('pay.payos_createError'))
+        setError(
+          code === 'PAYOS_REQUEST_FAILED' || !message ? t('pay.payos_createError') : message,
+        )
       }
     } finally {
       setLoading(false)
@@ -69,6 +85,7 @@ export function PayOsModal({
   function createLink() {
     setLoading(true)
     setError(null)
+    setFinal(false)
     setPaid(false)
     setCancelled(false)
     void fetchLink()
@@ -80,15 +97,18 @@ export function PayOsModal({
     setLinkInvoiceId(invoiceId)
     setLoading(true)
     setError(null)
+    setFinal(false)
+    setConfirmed(false)
     setPaid(false)
     setCancelled(false)
   }
 
   useEffect(() => {
+    if (quoting) return
     // eslint-disable-next-line react-hooks/set-state-in-effect -- async fetch: state is only set after the awaited request (initial state is already loading)
     void fetchLink()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchLink only reads invoiceId and t; re-run per invoice, not per render
-  }, [invoiceId])
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- fetchLink only reads invoiceId and t; re-run per invoice and once the quote is accepted, not per render
+  }, [invoiceId, quoting])
 
   useEffect(() => {
     if (!data || paid || cancelled) return
@@ -164,7 +184,28 @@ export function PayOsModal({
       </div>
 
       <div className="mt-2 flex flex-col items-center gap-4 text-center">
-        {loading && !data && (
+        {quoting && invoice?.settlement && rate != null && (
+          <>
+            {summary && (
+              <div className="wrap-anywhere">
+                <div className="font-semibold text-v2-ink">{summary.project}</div>
+                <div className="text-v2-sm text-v2-ink3">{summary.description}</div>
+              </div>
+            )}
+            <ConversionSummary
+              invoiceAmount={invoice.amount}
+              invoiceCurrency={currencyOf(invoice.currency)}
+              exchangeRate={rate}
+              amount={invoice.settlement.amount}
+              t={t}
+            />
+            <Button className="w-full" onClick={() => setConfirmed(true)}>
+              {t('pay.convert_continue')}
+            </Button>
+          </>
+        )}
+
+        {!quoting && loading && !data && (
           <div role="status" className="py-10 text-v2-base text-v2-ink3">
             {t('pay.payos_creating')}
           </div>
@@ -178,7 +219,7 @@ export function PayOsModal({
             >
               {error}
             </div>
-            <Button onClick={createLink}>{t('pay.payos_tryAgain')}</Button>
+            {!final && <Button onClick={createLink}>{t('pay.payos_tryAgain')}</Button>}
           </div>
         )}
 
@@ -224,6 +265,16 @@ export function PayOsModal({
             <div className="v2-num text-v2-2xl font-bold leading-none tracking-tight text-v2-ink">
               {formatVND(data.amount)}
             </div>
+
+            {data.exchangeRate != null && data.invoiceAmount != null && (
+              <ConversionSummary
+                invoiceAmount={data.invoiceAmount}
+                invoiceCurrency={currencyOf(data.invoiceCurrency)}
+                exchangeRate={data.exchangeRate}
+                amount={data.amount}
+                t={t}
+              />
+            )}
 
             <div className="rounded-v2-xl border border-v2-line bg-white p-4">
               {isExpired ? (

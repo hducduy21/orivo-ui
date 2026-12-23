@@ -1,14 +1,13 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ChangeRequestDetail, ChangeRequestInvoice } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 import { isOpenInvoice } from '../../data/invoiceStatus'
-import { currencyOf, formatMoney } from '../../data/money'
+import { formatMoney } from '../../data/money'
 import { paidMethodLabel } from '../../data/paymentMethod'
 import { parseServerDate } from '../../data/serverDate'
 import { formatUiDate } from '../../data/utils'
 import { MarkAsPaidButton } from '../invoices/MarkAsPaidButton'
-import { PayOsModal } from '../PayOsModal'
+import { CrPayButton } from './CrPayButton'
 
 interface Props {
   invoice: ChangeRequestInvoice
@@ -26,9 +25,8 @@ const STATUS_KEYS = {
   CANCELLED: 'statusCancelled',
 }
 
-/** A CR's deposit or balance invoice: the owner pays it (VND), an admin can mark it paid. */
+/** A CR's deposit or balance invoice: the owner pays it, an admin can mark it paid. */
 export function CrInvoiceCard({ invoice, kind, cr, area, onPaid, t }: Props) {
-  const [paying, setPaying] = useState(false)
   const unpaid = isOpenInvoice(invoice)
   const method = paidMethodLabel(
     { status: invoice.status, paymentMethod: invoice.paymentMethod ?? null },
@@ -63,15 +61,7 @@ export function CrInvoiceCard({ invoice, kind, cr, area, onPaid, t }: Props) {
         )}
       </dl>
       <div className="mt-2.5 flex flex-wrap items-center gap-3">
-        {unpaid && area === 'app' && currencyOf(cr.currency) === 'VND' && (
-          <button
-            type="button"
-            onClick={() => setPaying(true)}
-            className="cursor-pointer rounded-md border-0 bg-(--blue-600) px-3 py-1.5 text-xs font-semibold text-white"
-          >
-            {t('pay.payBtn')}
-          </button>
-        )}
+        {unpaid && area === 'app' && <CrPayButton invoiceId={invoice.id} onPaid={onPaid} t={t} />}
         {unpaid && area === 'admin' && (
           <MarkAsPaidButton
             invoice={invoice}
@@ -85,9 +75,6 @@ export function CrInvoiceCard({ invoice, kind, cr, area, onPaid, t }: Props) {
           {t('cr.orivoSign.payments')}
         </Link>
       </div>
-      {paying && (
-        <PayOsModal invoiceId={invoice.id} t={t} onClose={() => setPaying(false)} onPaid={onPaid} />
-      )}
     </section>
   )
 }

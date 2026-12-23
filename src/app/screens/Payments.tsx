@@ -11,7 +11,8 @@ import { invoicesApi } from '../../api/invoices'
 import { formatUiDateValue } from '../../data/utils'
 import { invoiceTypeLabel } from '../../data/invoiceLabel'
 import { isOpenInvoice } from '../../data/invoiceStatus'
-import { currencyOf, currencyRows, formatMoney } from '../../data/money'
+import { currencyRows, formatMoney } from '../../data/money'
+import { canPayByPayOs } from '../../data/payment'
 import { dueSoonInvoices, isInvoiceOverdue } from '../../data/dueSoon'
 import type { InvoiceResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
@@ -75,8 +76,6 @@ export function ScreenPayments({ t }: { t: TFn }) {
     if (status === 'CANCELLED') return t('pay.statusCancelled')
     return status
   }
-
-  const canPay = (inv: InvoiceResponse) => currencyOf(inv.currency) === 'VND'
 
   // Phones: the QR sheet names the invoice it pays.
   const paying = list.find((inv) => inv.id === payOsInvoiceId)
@@ -148,7 +147,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                 <span className="min-w-[120px] text-right font-bold tabular-nums text-v2-ink wrap-anywhere compact:col-span-2 compact:col-start-1 compact:min-w-0 compact:text-left">
                   {formatMoney(inv.amount, inv.currency)}
                 </span>
-                {canPay(inv) && (
+                {canPayByPayOs(inv) && (
                   <Button
                     className="compact:col-start-2 compact:row-start-1 compact:row-span-2 compact:self-center"
                     aria-label={`${t('pay.payNow')} ${inv.invoiceNumber}`}
@@ -199,7 +198,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                     {formatMoney(inv.amount, inv.currency)}
                   </b>
                   <Pill tone={STATUS_TONE[inv.status] ?? 'gray'}>{statusLabel(inv.status)}</Pill>
-                  {isOpenInvoice(inv) && canPay(inv) && (
+                  {isOpenInvoice(inv) && canPayByPayOs(inv) && (
                     <Button
                       variant="secondary"
                       aria-label={`${t('pay.payBtn')} ${inv.invoiceNumber}`}
@@ -246,7 +245,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
                     <Pill tone={STATUS_TONE[inv.status] ?? 'gray'}>{statusLabel(inv.status)}</Pill>
                   </td>
                   <td className="text-right">
-                    {isOpenInvoice(inv) && canPay(inv) && (
+                    {isOpenInvoice(inv) && canPayByPayOs(inv) && (
                       <Button
                         variant="secondary"
                         aria-label={`${t('pay.payBtn')} ${inv.invoiceNumber}`}
@@ -266,6 +265,7 @@ export function ScreenPayments({ t }: { t: TFn }) {
       {payOsInvoiceId && (
         <PayOsModal
           invoiceId={payOsInvoiceId}
+          invoice={paying}
           summary={
             compact && paying
               ? { project: paying.projectName, description: typeLabel(paying) }

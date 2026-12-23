@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { invoicesApi } from '../../api/invoices'
@@ -21,6 +21,10 @@ const invoice = (currency: string) =>
     currency,
     status: 'PENDING',
     createdAt: '2026-01-01T00:00:00Z',
+    settlement:
+      currency === 'VND'
+        ? { method: 'PAYOS_QR', currency: 'VND', amount: 2000, exchangeRate: null, fixed: false }
+        : null,
   }) as InvoiceResponse
 
 async function show(currency: string) {
@@ -42,10 +46,56 @@ describe('ScreenPayments PayOS action', () => {
     expect(screen.getAllByRole('button', { name: /INV-VND/ })).toHaveLength(2)
   })
 
-  it('hides PayOS for a USD invoice', async () => {
+  it('hides PayOS when the server quotes no PayOS payment (GLOBAL)', async () => {
     await show('USD')
     expect(screen.queryByRole('button', { name: /INV-USD/ })).toBeNull()
     expect(screen.getAllByText('2.000,00 USD')).toHaveLength(2)
+  })
+})
+
+describe('ScreenPayments converted USD invoice (US-131)', () => {
+  const usd = {
+    ...invoice('USD'),
+    settlement: {
+      method: 'PAYOS_QR' as const,
+      currency: 'VND',
+      amount: 52000000,
+      exchangeRate: 26000,
+      fixed: false,
+    },
+  }
+
+  async function open() {
+    vi.mocked(invoicesApi.list).mockResolvedValue({ success: true, message: '', data: [usd] })
+    vi.mocked(invoicesApi.stats).mockResolvedValue({ success: false, message: '', data: null })
+    render(<MemoryRouter><ScreenPayments t={t} /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: `${t('pay.payNow')} INV-USD` }))
+  }
+
+  it('shows amount, rate and VND before creating the link', async () => {
+    vi.mocked(invoicesApi.payos).mockClear()
+    vi.mocked(invoicesApi.payos).mockReturnValue(new Promise(() => {}))
+    await open()
+    const dialog = screen.getByRole('dialog')
+    expect(dialog.textContent).toContain('2.000,00 USD')
+    expect(dialog.textContent).toContain('1 USD = 26.000 VND')
+    expect(dialog.textContent).toContain('52.000.000 VND')
+    expect(invoicesApi.payos).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: t('pay.convert_continue') }))
+    expect(invoicesApi.payos).toHaveBeenCalledWith('USD')
+  })
+
+  it('explains a refused amount without offering a retry', async () => {
+    vi.mocked(invoicesApi.payos).mockRejectedValue({
+      isAxiosError: true,
+      response: { status: 400, data: { code: 'PAYMENT_AMOUNT_OUT_OF_RANGE', message: 'x' } },
+    })
+    await open()
+    fireEvent.click(screen.getByRole('button', { name: t('pay.convert_continue') }))
+    expect((await within(screen.getByRole('dialog')).findByRole('alert')).textContent).toBe(
+      t('pay.errors.PAYMENT_AMOUNT_OUT_OF_RANGE'),
+    )
+    expect(screen.queryByRole('button', { name: t('pay.payos_tryAgain') })).toBeNull()
   })
 })
 
