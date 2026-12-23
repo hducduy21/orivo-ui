@@ -86,6 +86,8 @@ export interface ApiResult<T> {
   data: T | null
 }
 
+export type CustomerCountry = 'VIETNAM' | 'GLOBAL'
+
 export interface UserProfileResponse {
   id: string
   email: string

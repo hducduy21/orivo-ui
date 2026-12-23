@@ -40,8 +40,12 @@ export function fromLocationState(state: unknown): string | null {
 
 /** Survives the Google OAuth round trip. */
 export function savePostLoginPath(path: string | null): void {
-  if (path) sessionStorage.setItem(KEY, path)
-  else sessionStorage.removeItem(KEY)
+  try {
+    if (path) sessionStorage.setItem(KEY, path)
+    else sessionStorage.removeItem(KEY)
+  } catch {
+    // storage unavailable: sign-in goes to the zone dashboard
+  }
 }
 
 export function takePostLoginPath(): string | null {

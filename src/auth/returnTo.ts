@@ -14,7 +14,11 @@ export function saveReturnTo(path: string): void {
 }
 
 export function consumeReturnTo(): void {
-  sessionStorage.removeItem(KEY)
+  try {
+    sessionStorage.removeItem(KEY)
+  } catch {
+    // storage unavailable: nothing to remove
+  }
 }
 
 /** The stored path, or `null` when there is none, it expired or it is not allowed. */

@@ -26,6 +26,7 @@ function toSession(data: AuthResponse): AuthSession {
     email: data.email,
     fullName: data.fullName,
     role: data.role,
+    country: data.country,
   }
 }
 

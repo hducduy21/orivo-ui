@@ -1,4 +1,5 @@
 import { apiClient } from './client'
+import type { CustomerCountry } from './types'
 
 export interface AuthResponse {
   token: string
@@ -8,6 +9,8 @@ export interface AuthResponse {
   email: string
   fullName: string
   role: 'ADMIN' | 'CUSTOMER'
+  /** US-126; absent until the backend sends it. */
+  country?: CustomerCountry
 }
 
 export interface ApiResult<T> {

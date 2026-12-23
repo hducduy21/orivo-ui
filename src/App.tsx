@@ -42,6 +42,7 @@ import { ChatLinkRedirect } from './components/ChatLinkRedirect'
 import { ChatWidgetProvider } from './components/ChatWidgetContext'
 import { useAsync } from './hooks/useAsync'
 import { useUnreadCount } from './hooks/useUnreadCount'
+import { useUiLanguage } from './hooks/useUiLanguage'
 import { userApi } from './api/user'
 import { ProjectInvitePage } from './invite/ProjectInvitePage'
 import { publicLeadsApi } from './api/leads'
@@ -115,6 +116,17 @@ function LandingRoute({ lang, setLang }: { lang: Lang; setLang: (l: AppLang) => 
   )
 }
 
+/** Read once per visit; `null` when there is none or storage is unavailable. */
+function takeSessionNotice(): string | null {
+  try {
+    const notice = sessionStorage.getItem('orivo_session_expired')
+    if (notice) sessionStorage.removeItem('orivo_session_expired')
+    return notice
+  } catch {
+    return null
+  }
+}
+
 function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
@@ -127,8 +139,7 @@ function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) =>
   const returnTo = peekReturnTo()
   if (session) return <Navigate to={returnTo ?? postLoginTarget(from, session.role)} replace />
   const googleError = searchParams.get('error') ?? undefined
-  const notice = sessionStorage.getItem('orivo_session_expired')
-  if (notice) sessionStorage.removeItem('orivo_session_expired')
+  const notice = takeSessionNotice()
   const sessionExpired = notice === '1'
   const accountNotice = notice === 'ACCOUNT_BANNED' || notice === 'ACCOUNT_DISABLED' ? notice : undefined
   return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(returnTo ?? postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} />
@@ -290,16 +301,17 @@ function AdminShell({ dark, setDark, lang, setLang }: {
   )
 }
 
-export default function App() {
+function AppRoutes() {
   const [dark, setDark] = useState(false)
-  const [lang, setLang] = useState<AppLang>('vi')
+  const { session } = useAuth()
+  const [lang, setLang] = useUiLanguage(session?.country)
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
   }, [dark])
 
   return (
-    <AuthProvider>
+    <>
       <RouteMeta />
       <Routes>
         <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} />} />
@@ -318,6 +330,14 @@ export default function App() {
         <Route path="/admin/*" element={<AdminRoute t={makeT(lang)}><UserProfileProvider><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></AdminRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+    </>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
     </AuthProvider>
   )
 }

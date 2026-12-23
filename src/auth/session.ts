@@ -1,3 +1,5 @@
+import type { CustomerCountry } from '../api/types'
+
 export interface AuthSession {
   token: string
   refreshToken: string
@@ -5,6 +7,7 @@ export interface AuthSession {
   email: string
   fullName: string
   role: 'ADMIN' | 'CUSTOMER'
+  country?: CustomerCountry
 }
 
 const KEY = 'orivo_session'
