@@ -2,6 +2,7 @@ import { useState, type ReactNode, type CSSProperties } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge, StagePipeline } from '../../../components/shared'
+import { activityText } from '../../../data/systemText'
 import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
 import { parseCalendarDate, parseServerDate } from '../../../data/serverDate'
 import { currencyOf, formatMoney } from '../../../data/money'
@@ -709,7 +710,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                   {activity.map((a, i) => (
                     <div key={a.id} style={{ padding: '10px 0', borderTop: i ? '1px solid var(--app-border)' : 'none' }}>
                       <div className="wrap-anywhere" style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.45 }}>
-                        <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {a.action}
+                        <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {activityText(a.action, t)}
                       </div>
                       <ActivityChanges changes={a.changes} currency={currency} t={t} />
                       <div title={parseServerDate(a.createdAt).toLocaleString()} style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>

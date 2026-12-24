@@ -3,6 +3,7 @@ export const periodEn = {
   details: {
     period: 'Period {from} – {to}',
     calc: '{points} points × {rate}',
+    calcOne: '{points} point × {rate}',
     voided: 'Cancelled by Orivo: {reason}',
   },
   billing: {
@@ -24,7 +25,8 @@ export const periodEn = {
     noteHint:
       'Clause 5.4 of the contract promises a list of the completed work items: write it in this note.',
     preview: '{points} points × {rate} = {amount}',
-    previewEmpty: 'Enter the points to see the amount ({rate} per point).',
+    previewOne: '{points} point × {rate} = {amount}',
+    previewEmpty: 'Enter the points to see the amount ({rate}).',
     submit: 'Create invoice',
     submitAmount: 'Create invoice of {amount}',
     anyway: 'Create anyway',
@@ -77,6 +79,7 @@ export const periodVi: typeof periodEn = {
   details: {
     period: 'Kỳ {from} – {to}',
     calc: '{points} point × {rate}',
+    calcOne: '{points} point × {rate}',
     voided: 'Orivo đã huỷ: {reason}',
   },
   billing: {
@@ -98,7 +101,8 @@ export const periodVi: typeof periodEn = {
     noteHint:
       'Điều 5.4 của hợp đồng cam kết có danh sách hạng mục công việc đã hoàn thành: hãy ghi vào ghi chú này.',
     preview: '{points} point × {rate} = {amount}',
-    previewEmpty: 'Nhập số point để xem số tiền ({rate} mỗi point).',
+    previewOne: '{points} point × {rate} = {amount}',
+    previewEmpty: 'Nhập số point để xem số tiền ({rate}).',
     submit: 'Tạo hoá đơn',
     submitAmount: 'Tạo hoá đơn {amount}',
     anyway: 'Vẫn tạo',

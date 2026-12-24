@@ -16,7 +16,7 @@ export function PeriodInvoiceDetails({ invoice, t }: { invoice: InvoiceResponse;
         })}
       </div>
       <div>
-        {t('period.details.calc', {
+        {t(`period.details.${period.storyPoints === 1 ? 'calcOne' : 'calc'}`, {
           points: period.storyPoints,
           rate: rateText(period.pointRate, currency, t),
         })}

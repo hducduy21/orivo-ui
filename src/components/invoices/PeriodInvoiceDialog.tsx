@@ -265,7 +265,7 @@ export function PeriodInvoiceDialog({
           <div aria-live="polite" className="text-[13.5px] font-semibold text-(--app-ink)">
             {amount === null
               ? t('period.create.previewEmpty', { rate })
-              : t('period.create.preview', {
+              : t(`period.create.${points === 1 ? 'previewOne' : 'preview'}`, {
                   points: points ?? 0,
                   rate,
                   amount: formatMoney(amount, currency),

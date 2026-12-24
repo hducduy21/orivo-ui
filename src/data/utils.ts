@@ -88,8 +88,7 @@ export function formatVND(amount: number): string {
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—'
   const date = parseCalendarDate(iso) ?? parseServerDate(iso)
-  if (getDisplayLang() === 'en') return formatDay(date, true)
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return formatDay(date, getDisplayLang() === 'en')
 }
 
 /** List/table date per UI language (`20/12/2026` vi, `20 Dec 2026` en); accepts date-only values and timestamps. */
@@ -112,8 +111,7 @@ export function formatCalendarDate(date: string | null | undefined): string {
   if (!date) return '—'
   const day = parseCalendarDate(date)
   if (!day) return date
-  if (getDisplayLang() === 'en') return formatDay(day, true)
-  return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatDay(day, getDisplayLang() === 'en')
 }
 
 const EXTENSION_MIME_TYPES: Record<string, string> = {

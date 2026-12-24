@@ -23,7 +23,7 @@ describe('English money and dates (US-129)', () => {
   it('leaves Vietnamese unchanged', () => {
     expect(formatMoney(2000, 'USD')).toBe('2.000,00 USD')
     expect(formatMoney(50000000, 'VND')).toBe('50.000.000 VND')
-    expect(formatDate('2026-12-24')).toBe('Dec 24')
+    expect(formatDate('2026-12-24')).toBe('24/12/2026')
   })
 
   it('reads and writes money inputs with English marks', () => {

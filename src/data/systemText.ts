@@ -18,6 +18,7 @@ const FIXED_ACTIVITIES: Record<string, string> = {
   'Signer information submitted': 'signerSubmitted',
   'Identity verified by Orivo': 'identityVerified',
   'Orivo signed the contract': 'orivoSigned',
+  'Customer signed the contract': 'customerSigned',
 }
 
 /** `CR-0n <event>` */
@@ -73,6 +74,18 @@ const AMOUNT_ACTIVITIES: [RegExp, string][] = [
 /** An estimate with priced development days appends them to the sentence. */
 const ESTIMATE_WITH_DAYS = /^Estimated the project cost at (.+) with (\d+) development days?$/
 
+/** Rate and invoice activities (US-137, US-140); `invoice` is the number, plus any `(CR-0n)`. */
+const PATTERN_ACTIVITIES: [RegExp, string, string[]][] = [
+  [/^Proposed a rate of (.+) per story point$/, 'rateProposed', ['amount']],
+  [/^Confirmed the rate of (.+) per story point$/, 'rateConfirmed', ['amount']],
+  [/^Period invoice (\S+) issued for (\d+) story points?$/, 'periodIssued', ['invoice', 'n']],
+  [/^Invoice (\S+) voided$/, 'invoiceVoided', ['invoice']],
+  [/^Invoice (\S+) paid via PayOS QR$/, 'invoicePaidPayos', ['invoice']],
+  [/^Balance invoice (\S+) issued$/, 'balanceIssued', ['invoice']],
+  [/^Payment marked as paid outside the app for invoice (.+)$/, 'markedPaid', ['invoice']],
+  [/^SWIFT transfer confirmed for invoice (.+)$/, 'swiftConfirmed', ['invoice']],
+]
+
 export function activityText(action: string, t: TFn): string {
   const estimate = ESTIMATE_WITH_DAYS.exec(action)
   if (estimate) {
@@ -88,6 +101,17 @@ export function activityText(action: string, t: TFn): string {
   if (files) return t('activity.actions.filesAdded', { n: files[1] })
   const stage = STAGES[/^Stage advanced to (\w+)$/.exec(action)?.[1] ?? '']
   if (stage) return t('activity.actions.stageAdvanced', { stage: t(`stage.${stage}`) })
+  for (const [pattern, key, names] of PATTERN_ACTIVITIES) {
+    const match = pattern.exec(action)
+    if (!match) continue
+    const params = Object.fromEntries(
+      names.map((name, i) => [
+        name,
+        name === 'amount' ? localizeAmounts(match[i + 1], t) : match[i + 1],
+      ]),
+    )
+    return t(`activity.actions.${params.n === '1' ? `${key}One` : key}`, params)
+  }
   for (const [pattern, key] of AMOUNT_ACTIVITIES) {
     const match = pattern.exec(action)
     if (match) return t(`activity.actions.${key}`, { amount: localizeAmounts(match[1], t) })

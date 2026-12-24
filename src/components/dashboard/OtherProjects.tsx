@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import type { ProjectSummaryResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
-import { isContinuous, stageText } from '../../data/continuous'
+import { isContinuous, continuousStateText } from '../../data/continuous'
 import { ContinuousValue } from '../ContinuousValue'
 import { formatMoney } from '../../data/money'
 import { displayProgress, stageFromStep } from '../../data/projectStep'
@@ -55,7 +55,7 @@ export function OtherProjects({ t, projects }: { t: TFn; projects: ProjectSummar
                     {p.status === 'PAUSED' || p.status === 'CANCELLED'
                       ? t(`projectStatus.${p.status}`)
                       : isContinuous(p)
-                        ? stageText(p.step, t)
+                        ? continuousStateText(p, t)
                         : t(`stage.${STAGE_KEYS[idx]}`)}
                   </Pill>
                 </span>

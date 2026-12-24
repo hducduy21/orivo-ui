@@ -27,7 +27,7 @@ import { displayProgress, stageFromStep } from '../../data/projectStep'
 import { getTypeLabel } from '../../data/utils'
 import type { TFn } from '../../data/i18n'
 import { ContinuousValue } from '../../components/ContinuousValue'
-import { continuousStateText, isContinuous, stageText } from '../../data/continuous'
+import { continuousStateText, isContinuous } from '../../data/continuous'
 
 function ListSkeleton({ t }: { t: TFn }) {
   return (
@@ -46,7 +46,7 @@ function StatusPill({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
   const stage = stageFromStep(p.step)
   return (
     <Pill tone={STAGE_TONE[stage]}>
-      {isContinuous(p) ? stageText(p.step, t) : t(`stage.${stage.toLowerCase()}`)}
+      {isContinuous(p) ? continuousStateText(p, t) : t(`stage.${stage.toLowerCase()}`)}
     </Pill>
   )
 }
