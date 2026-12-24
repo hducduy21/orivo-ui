@@ -19,6 +19,7 @@ import { getSession } from '../../auth/session'
 import { currencyErrorText } from '../../data/currencyErrors'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, SELECTABLE_CONTRACT_KEYS, type EntityTypeKey, type TimelineKey } from '../../data/projectOptions'
 import { isValidAccountPhone, isValidEmail } from '../../data/authRules'
+import { SELECTABLE_PROJECT_TYPES } from '../../data/projectTypes'
 
 type Step = 0 | 1 | 2 | 3
 
@@ -28,14 +29,13 @@ const TYPE_ICONS: Record<ProjectType, React.ReactNode> = {
   BOT: <Ico.msg />,
   SHEET_APP: <Ico.doc />,
   MOBILE_APP: <Ico.bolt />,
+  BUSINESS_SITE: <Ico.bag />,
   OTHER: <Ico.spark />,
 }
 
-const VISIBLE_TYPES: ProjectType[] = ['WEBSITE', 'TOOLS', 'BOT', 'SHEET_APP', 'MOBILE_APP', 'OTHER']
-
 const TYPE_I18N_KEY: Record<ProjectType, string> = {
   WEBSITE: 'website', TOOLS: 'tools', BOT: 'bot',
-  SHEET_APP: 'sheet_app', MOBILE_APP: 'mobile_app', OTHER: 'other',
+  SHEET_APP: 'sheet_app', MOBILE_APP: 'mobile_app', BUSINESS_SITE: 'business_site', OTHER: 'other',
 }
 
 
@@ -512,7 +512,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             <div className="v2-field">
               <div id="newp-label-type" className="v2-label">{t('newp_extra.productTypeLabel')}{req}</div>
               <div {...groupProps('type')} className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-                {VISIBLE_TYPES.map((tp) => {
+                {SELECTABLE_PROJECT_TYPES.map((tp) => {
                   const key = TYPE_I18N_KEY[tp]
                   return (
                     <button key={tp} type="button" aria-pressed={type === tp} onClick={() => { setType(tp); clear('type') }} className={`${optionCard(type === tp)} !flex-row !items-center gap-3`}>

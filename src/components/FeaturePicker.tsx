@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { TFn } from '../data/i18n'
 import { FEATURES_MAX_COUNT, FEATURE_MAX } from '../data/projectLimits'
-import { FEATURE_GROUPS, presetFeatureValue, isPresetFeature } from '../data/projectOptions'
+import { FEATURE_GROUPS, featureLabel, presetFeatureValue, isPresetFeature } from '../data/projectOptions'
 
 const MAX_FEATURE_LENGTH = Math.min(100, FEATURE_MAX)
 
@@ -58,7 +58,7 @@ export function FeaturePicker({ value, onChange, t, compact = false, inputId, er
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: compact ? 6 : 7, marginBottom: 8 }}>
           {customFeatures.map((feat) => (
             <span key={feat} style={{ ...chip(true), cursor: 'default', display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              {feat}
+              {featureLabel(feat, t)}
               <button type="button" onClick={() => toggle(feat)} aria-label={t('newp_extra.removeFeature')}
                 style={{ background: 'none', border: 'none', color: 'inherit', cursor: 'pointer', padding: 0, fontSize: 14, lineHeight: 1 }}>×</button>
             </span>

@@ -58,6 +58,8 @@ New code: prefer small feature-oriented components; do not grow the large screen
 - `/project-invite#{token}`: the token stays in the URL fragment and is sent only in the `X-Invite-Token` header. Never log it or put it in a query string. The route is noindex (`NOINDEX_PREFIXES`).
 - Return after login/register: `auth/returnTo.ts` (sessionStorage, 30 min, `/project-invite` only) wins over `postLogin` for every role; consumed when the invite page is reached signed in, cleared on logout.
 
+- Project types offered for new items and the edit-form rule for retired `SHEET_APP`: `data/projectTypes.ts`. Feature presets are stored as English labels (`data/projectOptions.ts`): when removing or rewording a preset, keep the old label in `LEGACY_FEATURE_KEYS`.
+
 ## API client
 - Always go through `apiClient` in `src/api/client.ts` (baseURL `VITE_API_BASE_URL`); one module per resource in `src/api/`, types in `src/api/types.ts`.
 - Request interceptor adds `Authorization: Bearer`. On 401 it refreshes once via `rawClient` (`/api/auth/refresh`, shared in-flight promise), retries, otherwise clears the session and dispatches `auth:logout`. BUG-048: a refresh with no HTTP response (offline), 5xx, 408 or 429 keeps the session and retries with backoff (1 s doubling to 30 s, at once on `online`); the promise stays pending meanwhile. Only a 401/403/other 4xx refusal or the refresh token `exp` (30-day session cap) passing calls `forceLogout`. BUG-132: if the request retried with the fresh token is 401 again, the interceptor also calls `forceLogout()` (no further retry: `_retry`), so the user lands on /login with the session-expired notice instead of an inline "Unauthorized".

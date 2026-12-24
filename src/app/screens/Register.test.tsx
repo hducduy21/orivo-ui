@@ -179,3 +179,32 @@ describe('register consent (US-13)', () => {
     expect(consent().checked).toBe(false)
   })
 })
+
+describe('register form layout (FIX-1)', () => {
+  const label = (id: string) => document.querySelector(`label[for="${id}"]`)?.textContent
+
+  it('has no account type block and always offers the company field', () => {
+    setup()
+    // The country choice (US-126) is the only button group left on the form.
+    expect(screen.getByRole('group')).toBe(screen.getByRole('group', { name: tVi('country.label') }))
+    expect(document.getElementById('reg-company')).toBeTruthy()
+  })
+
+  it('marks required fields only, without an "optional" suffix', () => {
+    setup()
+    for (const [id, key] of [['reg-name', 'lbl_name'], ['reg-email', 'lbl_email'], ['reg-password', 'lbl_password'], ['reg-confirm', 'lbl_confirm']])
+      expect(label(id)).toBe(`${tVi(`register.${key}`)}*`)
+    expect(label('reg-phone')).toBe('Số điện thoại')
+    expect(label('reg-company')).toBe('Tên công ty')
+  })
+
+  it('sends the company name when filled in', async () => {
+    vi.mocked(authApi.register).mockResolvedValue({ success: true, message: '', data: null })
+    const { type, fillPassword, submit } = setup()
+    fillPassword('Abcdefg1')
+    type('ph_company', 'Acme')
+    submit()
+    await vi.waitFor(() => expect(authApi.register).toHaveBeenCalled())
+    expect(vi.mocked(authApi.register).mock.calls[0][0].companyName).toBe('Acme')
+  })
+})

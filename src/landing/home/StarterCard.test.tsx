@@ -25,7 +25,7 @@ const type = (label: string, value: string) =>
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
 function toContact() {
-  click(/Website/)
+  click(/^Web app/)
   click(c.next)
   type(c.descLabel, 'Cửa hàng cà phê')
   click(c.next)
@@ -41,7 +41,7 @@ describe('StarterCard', () => {
 
   it('requires a description, defaults to ORIVO_ESTIMATE and keeps values on back', () => {
     setup()
-    click(/Website/)
+    click(/^Web app/)
     click(c.next)
     expect(
       screen.getByRole('button', { name: c.timelines.ORIVO_ESTIMATE }).getAttribute('aria-pressed'),
@@ -50,7 +50,7 @@ describe('StarterCard', () => {
     expect(screen.getByRole('alert').textContent).toBe(c.errors.description)
     type(c.descLabel, 'abc')
     click(c.back)
-    expect(screen.getByRole('button', { name: /Website/ }).getAttribute('aria-pressed')).toBe(
+    expect(screen.getByRole('button', { name: /^Web app/ }).getAttribute('aria-pressed')).toBe(
       'true',
     )
     click(c.next)
@@ -86,7 +86,7 @@ describe('StarterCard', () => {
     })
     click(c.restart)
     expect(screen.getByRole('heading', { name: c.q1 })).toBeTruthy()
-    expect(screen.getByRole('button', { name: /Website/ }).getAttribute('aria-pressed')).toBe(
+    expect(screen.getByRole('button', { name: /^Web app/ }).getAttribute('aria-pressed')).toBe(
       'false',
     )
   })
@@ -144,7 +144,7 @@ describe('StarterCard with the lead API (US-107)', () => {
 
   it('returns to the step of a server field error and keeps the values', async () => {
     await send(axiosError(400, { data: { fieldErrors: { description: 'too long' } } }))
-    await waitFor(() => screen.getByRole('heading', { name: c.q2('Website') }))
+    await waitFor(() => screen.getByRole('heading', { name: c.q2(c.types.WEBSITE.t) }))
     expect(screen.getByText(c.errors.description)).toBeTruthy()
     expect((screen.getByLabelText(c.descLabel) as HTMLTextAreaElement).value).toBe('Cửa hàng cà phê')
   })

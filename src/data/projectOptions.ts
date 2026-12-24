@@ -17,11 +17,18 @@ export type ContractKey = typeof CONTRACT_KEYS[number]
 /** Preset features, grouped for the picker. Values are i18n keys under `newp.featuresList`. */
 export type FeatureGroup = { groupKey: string; keys: string[] }
 export const FEATURE_GROUPS: FeatureGroup[] = [
-  { groupKey: 'content', keys: ['contact', 'blog', 'cms', 'faq', 'gallery', 'testimonials', 'countdown', 'search', 'newsletter'] },
-  { groupKey: 'commerce', keys: ['shop', 'booking', 'payment', 'subscription', 'wishlist', 'comparison', 'loyalty', 'affiliate'] },
-  { groupKey: 'users', keys: ['auth', 'social_login', 'dashboard', 'forum', 'reviews', 'live_chat', 'chat'] },
-  { groupKey: 'media', keys: ['video', 'map', 'dark_mode', 'pwa', 'accessibility'] },
-  { groupKey: 'ops', keys: ['analytics', 'push_notification', 'file_upload', 'api_integration', 'i18n', 'careers'] },
+  { groupKey: 'accounts', keys: ['auth', 'social_login', 'roles', 'profile', 'otp'] },
+  { groupKey: 'operations', keys: ['admin_panel', 'crud', 'approval', 'reports', 'import_export', 'search', 'audit_log'] },
+  { groupKey: 'sales', keys: ['cart', 'orders', 'payment', 'subscription', 'booking', 'discount', 'invoice'] },
+  { groupKey: 'engagement', keys: ['push_notification', 'email_sms', 'chat', 'reviews', 'ai_assistant'] },
+  { groupKey: 'system', keys: ['api_integration', 'file_upload', 'map', 'i18n', 'cms', 'backup'] },
+]
+
+/** Former presets: no longer offered, but still translated on projects and leads that saved them. */
+const LEGACY_FEATURE_KEYS = [
+  'contact', 'blog', 'faq', 'gallery', 'testimonials', 'countdown', 'newsletter', 'shop', 'wishlist',
+  'comparison', 'loyalty', 'affiliate', 'dashboard', 'forum', 'live_chat', 'video', 'dark_mode', 'pwa',
+  'accessibility', 'analytics', 'careers',
 ]
 
 /**
@@ -31,16 +38,20 @@ export const FEATURE_GROUPS: FeatureGroup[] = [
 const tEn = makeT('en')
 export const presetFeatureValue = (key: string): string => tEn(`newp.featuresList.${key}`)
 
-const PRESET_KEY_BY_VALUE = new Map(
-  FEATURE_GROUPS.flatMap((g) => g.keys).map((key) => [presetFeatureValue(key).toLowerCase(), key]),
-)
+const keyByValue = (keys: string[]) =>
+  new Map(keys.map((key) => [presetFeatureValue(key).toLowerCase(), key]))
+
+const PRESET_KEY_BY_VALUE = keyByValue(FEATURE_GROUPS.flatMap((g) => g.keys))
+const LEGACY_KEY_BY_VALUE = keyByValue(LEGACY_FEATURE_KEYS)
 
 /** Localized label for a stored feature; custom features are shown as typed. */
 export function featureLabel(value: string, t: TFn): string {
-  const key = PRESET_KEY_BY_VALUE.get(value.trim().toLowerCase())
+  const stored = value.trim().toLowerCase()
+  const key = PRESET_KEY_BY_VALUE.get(stored) ?? LEGACY_KEY_BY_VALUE.get(stored)
   return key ? t(`newp.featuresList.${key}`) : value
 }
 
+/** True only for presets the picker offers: a legacy value is listed with the custom ones. */
 export function isPresetFeature(value: string): boolean {
   return PRESET_KEY_BY_VALUE.has(value.trim().toLowerCase())
 }

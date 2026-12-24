@@ -19,14 +19,14 @@ import {
   registerPasswordError,
 } from '../../data/authRules'
 
-type AccountType = 'personal' | 'business' | 'store' | 'agency'
-
-const ACCOUNT_TYPES: { key: AccountType; hasCompany: boolean }[] = [
-  { key: 'personal', hasCompany: false },
-  { key: 'business', hasCompany: true },
-  { key: 'store', hasCompany: true },
-  { key: 'agency', hasCompany: true },
-]
+// Marks a required field. Hidden from screen readers: the control already exposes "required".
+function RequiredMark() {
+  return (
+    <span aria-hidden="true" className="ml-0.5 text-red-600">
+      *
+    </span>
+  )
+}
 
 export function ScreenRegister({
   onRegister,
@@ -43,7 +43,6 @@ export function ScreenRegister({
   globalInvite?: boolean
 }) {
   const { register } = useAuth()
-  const [accountType, setAccountType] = useState<AccountType>('personal')
   const [fullName, setFullName] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -58,8 +57,6 @@ export function ScreenRegister({
   // Follows the language until the visitor picks one (US-126).
   const [countryChoice, setCountryChoice] = useState<CustomerCountry | null>(null)
   const country = countryChoice ?? (globalInvite ? 'GLOBAL' : countryForLang(lang))
-
-  const selectedType = ACCOUNT_TYPES.find((t) => t.key === accountType)!
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -130,41 +127,11 @@ export function ScreenRegister({
       visualTitle={t('register.visualTitle')}
       visualSub={t('register.visualSub')}
     >
-      <div role="group" aria-labelledby="reg-type-label" className="flex flex-col gap-1.5">
-        <span id="reg-type-label" className="text-[13px] font-semibold text-[var(--app-ink)]">
-          {t('register.typeLabel')}
-        </span>
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(170px,100%),1fr))] gap-2.5">
-          {ACCOUNT_TYPES.map((at) => {
-            const active = accountType === at.key
-            return (
-              <button
-                key={at.key}
-                type="button"
-                aria-pressed={active}
-                onClick={() => setAccountType(at.key)}
-                className={`flex min-h-16 cursor-pointer flex-col justify-center gap-0.5 rounded-xl border px-4 py-3.5 text-left ${
-                  active
-                    ? 'border-[#0B5FFF] bg-[var(--blue-50)] shadow-[inset_0_0_0_1px_#0B5FFF]'
-                    : 'border-[var(--app-border)] bg-[var(--app-surface)] hover:border-[#5C82FF]'
-                }`}
-              >
-                <b className="text-sm font-semibold text-[var(--app-ink)]">
-                  {t(`register.types.${at.key}.l`)}
-                </b>
-                <span className="text-[13px] text-[var(--app-ink2)]">
-                  {t(`register.types.${at.key}.d`)}
-                </span>
-              </button>
-            )
-          })}
-        </div>
-      </div>
-
       <form onSubmit={handleSubmit} className="flex flex-col gap-[18px]">
         <div className="flex flex-col gap-1.5">
           <label htmlFor="reg-name" className="text-[13px] font-semibold text-[var(--app-ink)]">
             {t('register.lbl_name')}
+            <RequiredMark />
           </label>
           <input
             id="reg-name"
@@ -186,6 +153,7 @@ export function ScreenRegister({
         <div className="flex flex-col gap-1.5">
           <label htmlFor="reg-email" className="text-[13px] font-semibold text-[var(--app-ink)]">
             {t('register.lbl_email')}
+            <RequiredMark />
           </label>
           <input
             id="reg-email"
@@ -207,6 +175,7 @@ export function ScreenRegister({
         <div className="flex flex-col gap-1.5">
           <label htmlFor="reg-password" className="text-[13px] font-semibold text-[var(--app-ink)]">
             {t('register.lbl_password')}
+            <RequiredMark />
           </label>
           <input
             id="reg-password"
@@ -229,6 +198,7 @@ export function ScreenRegister({
         <div className="flex flex-col gap-1.5">
           <label htmlFor="reg-confirm" className="text-[13px] font-semibold text-[var(--app-ink)]">
             {t('register.lbl_confirm')}
+            <RequiredMark />
           </label>
           <input
             id="reg-confirm"
@@ -267,31 +237,26 @@ export function ScreenRegister({
           />
           {fieldError('phone')}
         </div>
-        {selectedType.hasCompany && (
-          <div className="flex flex-col gap-1.5">
-            <label
-              htmlFor="reg-company"
-              className="text-[13px] font-semibold text-[var(--app-ink)]"
-            >
-              {t('register.lbl_company')}
-            </label>
-            <input
-              id="reg-company"
-              className={AUTH_INPUT}
-              type="text"
-              value={companyName}
-              onChange={(e) => {
-                setCompanyName(e.target.value)
-                clearError('companyName')
-              }}
-              maxLength={TEXT_MAX}
-              {...errProps('companyName')}
-              placeholder={t('register.ph_company')}
-              autoComplete="organization"
-            />
-            {fieldError('companyName')}
-          </div>
-        )}
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor="reg-company" className="text-[13px] font-semibold text-[var(--app-ink)]">
+            {t('register.lbl_company')}
+          </label>
+          <input
+            id="reg-company"
+            className={AUTH_INPUT}
+            type="text"
+            value={companyName}
+            onChange={(e) => {
+              setCompanyName(e.target.value)
+              clearError('companyName')
+            }}
+            maxLength={TEXT_MAX}
+            {...errProps('companyName')}
+            placeholder={t('register.ph_company')}
+            autoComplete="organization"
+          />
+          {fieldError('companyName')}
+        </div>
 
         <CountryChoice
           t={t}
@@ -307,6 +272,7 @@ export function ScreenRegister({
         <ConsentCheckbox
           id="register-consent"
           t={t}
+          required
           checked={consent}
           onChange={(v) => {
             setConsent(v)

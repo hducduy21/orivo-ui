@@ -20,15 +20,17 @@ export const COVER_BY_TYPE: Record<ProjectType, string> = {
   BOT: 'linear-gradient(135deg, #10B981, #0B5FFF)',
   SHEET_APP: 'linear-gradient(135deg, #16A34A, #059669)',
   MOBILE_APP: 'linear-gradient(135deg, #F59E0B, #F43F5E)',
+  BUSINESS_SITE: 'linear-gradient(135deg, #EC4899, #8B5CF6)',
   OTHER: 'linear-gradient(135deg, #6B7280, #374151)',
 }
 
 export const TYPE_LABELS: Record<ProjectType, string> = {
-  WEBSITE: 'Website',
-  TOOLS: 'Tools',
-  BOT: 'Bot',
+  WEBSITE: 'Web app',
+  TOOLS: 'Management system',
+  BOT: 'AI & Chatbot',
   SHEET_APP: 'Sheet App',
   MOBILE_APP: 'Mobile App',
+  BUSINESS_SITE: 'Website & Online store',
   OTHER: 'Other',
 }
 
@@ -70,6 +72,7 @@ export function getTypeLabel(type: ProjectType, t: TFn): string {
     BOT: t('newp.types.bot.l'),
     SHEET_APP: t('newp.types.sheet_app.l'),
     MOBILE_APP: t('newp.types.mobile_app.l'),
+    BUSINESS_SITE: t('newp.types.business_site.l'),
     OTHER: t('newp.types.other.l'),
   }
   return map[type] ?? type
