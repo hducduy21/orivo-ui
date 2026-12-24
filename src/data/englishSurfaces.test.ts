@@ -86,6 +86,15 @@ describe('server-written texts (US-129)', () => {
       'Dự án đã chuyển sang giai đoạn Bàn giao',
     )
     expect(activityText('Stage advanced to Handover', en)).toBe('Stage advanced to Handover')
+    expect(
+      activityText('Estimated the project cost at USD 2,000.00 with 30 development days', vi),
+    ).toMatch(/^Đã báo giá dự án 2\.000,00\sUSD với 30 ngày phát triển$/)
+    expect(
+      activityText('Estimated the project cost at VND 50,000,000 with 30 development days', vi),
+    ).toMatch(/^Đã báo giá dự án 50\.000\.000\s(VND|₫) với 30 ngày phát triển$/)
+    expect(
+      activityText('Estimated the project cost at USD 2,000.00 with 1 development day', en),
+    ).toMatch(/with 1 development day$/)
     expect(activityText('Stage advanced to Confirmation', en)).toBe('Stage advanced to Confirm')
     expect(activityText('Stage advanced to HANDOVER', en)).toBe('Stage advanced to Handover')
     expect(activityText('Stage advanced to HANDOVER', vi)).toBe(

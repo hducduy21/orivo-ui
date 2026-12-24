@@ -70,7 +70,16 @@ const AMOUNT_ACTIVITIES: [RegExp, string][] = [
   [/^Confirmed the price estimate of (.+)$/, 'priceConfirmed'],
 ]
 
+/** An estimate with priced development days appends them to the sentence. */
+const ESTIMATE_WITH_DAYS = /^Estimated the project cost at (.+) with (\d+) development days?$/
+
 export function activityText(action: string, t: TFn): string {
+  const estimate = ESTIMATE_WITH_DAYS.exec(action)
+  if (estimate) {
+    const [, amount, days] = estimate
+    const key = days === '1' ? 'costEstimatedOneDay' : 'costEstimatedDays'
+    return t(`activity.actions.${key}`, { amount: localizeAmounts(amount, t), n: days })
+  }
   const fixed = FIXED_ACTIVITIES[action]
   if (fixed) return t(`activity.actions.${fixed}`)
   const cr = /^(CR-\d+) (.+)$/.exec(action)
