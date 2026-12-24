@@ -8,6 +8,9 @@ export interface SignupPreferences {
   language?: AppLang
 }
 
+/** Google sign-in sends no country: a new account is asked for it afterwards. */
+export type GooglePreferences = Pick<SignupPreferences, 'language'>
+
 export interface AuthResponse {
   token: string
   tokenType: string
@@ -18,6 +21,8 @@ export interface AuthResponse {
   role: 'ADMIN' | 'CUSTOMER'
   /** US-126; absent until the backend sends it. */
   country?: CustomerCountry
+  /** `false` only for a Google account that has not chosen its country; missing = confirmed. */
+  countryConfirmed?: boolean
 }
 
 export interface ApiResult<T> {
@@ -47,7 +52,7 @@ export const authApi = {
       .post<ApiResult<null>>('/api/auth/logout', { refreshToken })
       .then((r) => r.data),
 
-  googleAuth: (code: string, redirectUri: string, privacyPolicyAccepted: boolean, preferences: SignupPreferences = {}) =>
+  googleAuth: (code: string, redirectUri: string, privacyPolicyAccepted: boolean, preferences: GooglePreferences = {}) =>
     apiClient
       .post<ApiResult<AuthResponse>>('/api/auth/google', { code, redirectUri, privacyPolicyAccepted, ...preferences })
       .then((r) => r.data),

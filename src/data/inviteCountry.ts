@@ -1,6 +1,6 @@
 /**
  * US-127: an invite of a GLOBAL lead makes the invite, sign-in and register pages default to
- * English and "Global". Kept for this tab only (it survives the Google redirect) and never stored
+ * English (the register country to "Global"). Kept for this tab only (it survives the Google redirect) and never stored
  * as the visitor's own language choice.
  */
 const KEY = 'orivo.inviteGlobal'

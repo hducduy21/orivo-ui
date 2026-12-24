@@ -3,7 +3,7 @@ import type { CustomerCountry } from '../api/types'
 import { CUSTOMER_COUNTRIES } from '../data/country'
 import type { TFn } from '../data/i18n'
 
-/** US-126: the two-option "Vietnamese / Global" control of the auth pages. */
+/** US-126: the two-option "Vietnamese / Global" control (register and the first-time modal). */
 export function CountryChoice({
   t,
   value,
@@ -12,7 +12,7 @@ export function CountryChoice({
   error,
 }: {
   t: TFn
-  value: CustomerCountry
+  value: CustomerCountry | null
   onChange: (country: CustomerCountry) => void
   hint?: string
   error?: string

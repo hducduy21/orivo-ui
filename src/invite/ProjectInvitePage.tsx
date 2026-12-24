@@ -5,9 +5,11 @@ import { projectInviteApi } from '../api/leads'
 import { userApi } from '../api/user'
 import type { CustomerCountry } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
+import { COUNTRY_NOT_CONFIRMED, useRequireCountry } from '../auth/countryGateContext'
 import { consumeReturnTo, saveReturnTo } from '../auth/returnTo'
 import { getSession } from '../auth/session'
 import { Button } from '../components/shared'
+import { errorCodeOf } from '../data/authRules'
 import { makeT, type AppLang, type TFn } from '../data/i18n'
 import { parseServerDate } from '../data/serverDate'
 import { formatUiDate } from '../data/utils'
@@ -69,6 +71,7 @@ function Invite({
 }) {
   const navigate = useNavigate()
   const { session, logout } = useAuth()
+  const requireCountry = useRequireCountry()
   const [sending, setSending] = useState(false)
   const inFlight = useRef(false)
   const [failed, setFailed] = useState(false)
@@ -91,19 +94,36 @@ function Invite({
     navigate(path)
   }
 
+  /** The claim, asking for the country first when the account has none yet (US-126). */
+  async function claim() {
+    if (session?.countryConfirmed === false && !(await requireCountry())) return null
+    try {
+      return await projectInviteApi.claim(token)
+    } catch (err) {
+      if (errorCodeOf(err) !== COUNTRY_NOT_CONFIRMED) throw err
+      return (await requireCountry()) ? projectInviteApi.claim(token) : null
+    }
+  }
+
   async function activate() {
     if (inFlight.current) return
     inFlight.current = true
     setSending(true)
     setFailed(false)
     try {
-      const result = await projectInviteApi.claim(token)
+      const result = await claim()
+      if (!result) {
+        inFlight.current = false
+        setSending(false)
+        return
+      }
       if (!result.success || !result.data) throw new Error(result.message)
       navigate(`/app/projects/${result.data.projectId}`)
       return
     } catch (err) {
       const status = axios.isAxiosError(err) ? err.response?.status : undefined
-      if (status === 409) setClosed('claimed')
+      if (errorCodeOf(err) === COUNTRY_NOT_CONFIRMED) setFailed(true)
+      else if (status === 409) setClosed('claimed')
       else if (status === 410) setClosed('expired')
       else if (status === 404) setClosed('notAvailable')
       else if (status === 401) goTo('/login')

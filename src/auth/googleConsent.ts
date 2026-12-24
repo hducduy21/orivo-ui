@@ -1,4 +1,4 @@
-import type { SignupPreferences } from '../api/auth'
+import type { GooglePreferences } from '../api/auth'
 
 const KEY = 'orivo.googleConsent'
 const PREFERENCES_KEY = 'orivo.googleSignup'
@@ -17,22 +17,19 @@ export function takeGoogleConsent(): boolean {
   return accepted
 }
 
-/** US-126: country and language travel with the consent flag. */
-export function saveGoogleSignup(preferences: SignupPreferences): void {
+/** US-126: an explicit UI language travels with the consent flag. */
+export function saveGoogleSignup(preferences: GooglePreferences): void {
   sessionStorage.setItem(PREFERENCES_KEY, JSON.stringify(preferences))
 }
 
 /** Reads and clears them; unknown values are dropped so that the server applies its defaults. */
-export function takeGoogleSignup(): SignupPreferences {
+export function takeGoogleSignup(): GooglePreferences {
   const raw = sessionStorage.getItem(PREFERENCES_KEY)
   sessionStorage.removeItem(PREFERENCES_KEY)
   try {
     const value = JSON.parse(raw ?? '{}') as Record<string, unknown> | null
-    const { country, language } = value ?? {}
-    return {
-      ...(country === 'VIETNAM' || country === 'GLOBAL' ? { country } : {}),
-      ...(language === 'vi' || language === 'en' ? { language } : {}),
-    }
+    const language = value?.language
+    return language === 'vi' || language === 'en' ? { language } : {}
   } catch {
     return {}
   }

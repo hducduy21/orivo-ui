@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useCallback, useEffect, type ReactNode } from 'react'
 import axios from 'axios'
 import { isAccountCode, loginThrottleOf, type LogoutReason } from '../api/client'
-import { authApi, type AuthResponse, type SignupPreferences } from '../api/auth'
+import { authApi, type AuthResponse, type GooglePreferences, type SignupPreferences } from '../api/auth'
 import type { CustomerCountry } from '../api/types'
 import { errorCodeOf, fieldErrorsOf } from '../data/authRules'
 import { consumeReturnTo } from './returnTo'
@@ -13,8 +13,8 @@ interface AuthContextValue {
   session: AuthSession | null
   login: (email: string, password: string) => Promise<{ success: boolean; message: string; throttledMinutes?: number | null; accountCode?: LogoutReason; code?: string }>
   register: (data: RegisterInput) => Promise<{ success: boolean; message: string; code?: string; fieldErrors?: Record<string, string> }>
-  loginWithGoogle: (code: string, redirectUri: string, privacyPolicyAccepted: boolean, preferences?: SignupPreferences) => Promise<{ success: boolean; message: string; code?: string }>
-  /** US-126: keeps the stored session in step with a country saved in Settings. */
+  loginWithGoogle: (code: string, redirectUri: string, privacyPolicyAccepted: boolean, preferences?: GooglePreferences) => Promise<{ success: boolean; message: string; code?: string }>
+  /** US-126: keeps the stored session in step with a saved (and therefore confirmed) country. */
   updateCountry: (country: CustomerCountry) => void
   logout: () => Promise<void>
 }
@@ -30,6 +30,7 @@ function toSession(data: AuthResponse): AuthSession {
     fullName: data.fullName,
     role: data.role,
     country: data.country,
+    countryConfirmed: data.countryConfirmed,
   }
 }
 
@@ -87,7 +88,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
-  const loginWithGoogle = useCallback(async (code: string, redirectUri: string, privacyPolicyAccepted: boolean, preferences?: SignupPreferences) => {
+  const loginWithGoogle = useCallback(async (code: string, redirectUri: string, privacyPolicyAccepted: boolean, preferences?: GooglePreferences) => {
     try {
       const result = await authApi.googleAuth(code, redirectUri, privacyPolicyAccepted, preferences)
       if (result.success && result.data) {
@@ -104,8 +105,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const updateCountry = useCallback((country: CustomerCountry) => {
     // Read from storage: the tokens there may be newer than the ones in state (refresh).
     const current = getSession()
-    if (!current || current.country === country) return
-    const next = { ...current, country }
+    if (!current || (current.country === country && current.countryConfirmed !== false)) return
+    const next = { ...current, country, countryConfirmed: true }
     setSession(next)
     setSessionState(next)
   }, [])

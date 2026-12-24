@@ -10,6 +10,7 @@ export function HomeHeader({
   setLang,
   dashboardPath,
   onStart,
+  current,
 }: {
   c: HomeCopy['nav']
   lang: AppLang
@@ -17,20 +18,29 @@ export function HomeHeader({
   /** Set when a session exists: replaces "Sign in" with a dashboard link. */
   dashboardPath?: string
   onStart: () => void
+  /** Set on the About page: section links then point back to the home page. */
+  current?: 'about'
 }) {
   const [open, setOpen] = useState(false)
+  const home = current ? '/' : ''
   const links = (
     <>
-      <a href="#cong-du-an" onClick={() => setOpen(false)}>
+      <a href={`${home}#cong-du-an`} onClick={() => setOpen(false)}>
         {c.portal}
       </a>
-      <a href="#quy-trinh" onClick={() => setOpen(false)}>
+      <a href={`${home}#quy-trinh`} onClick={() => setOpen(false)}>
         {c.process}
       </a>
-      <a href="#vi-sao" onClick={() => setOpen(false)}>
+      <a href={`${home}#vi-sao`} onClick={() => setOpen(false)}>
         {c.why}
       </a>
-      <Link to="/company#about">{c.about}</Link>
+      <Link
+        to="/company#about"
+        aria-current={current === 'about' ? 'page' : undefined}
+        onClick={() => setOpen(false)}
+      >
+        {c.about}
+      </Link>
     </>
   )
   const account = dashboardPath ? (
@@ -46,7 +56,7 @@ export function HomeHeader({
   return (
     <header className="lp3-nav">
       <nav aria-label={c.label}>
-        <a href="#top" aria-label={c.home} className="lp3-brand">
+        <a href={current ? '/' : '#top'} aria-label={c.home} className="lp3-brand">
           <OrivoLockup dark height={28} />
         </a>
         <div className="links">{links}</div>

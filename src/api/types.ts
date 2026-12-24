@@ -103,6 +103,7 @@ export interface UserProfileResponse {
   displayTitle: string | null
   role: UserRole
   country?: CustomerCountry
+  countryConfirmed?: boolean
   avatarHue: number
   /** Null when the user has no avatar: do not request GET /api/users/{id}/avatar (BUG-049). */
   avatarUrl: string | null

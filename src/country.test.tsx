@@ -111,7 +111,7 @@ describe('register country (US-126)', () => {
 })
 
 describe('Google sign-up preferences (US-126)', () => {
-  it('stores the country next to the consent before the redirect', () => {
+  it('shows no country control and stores no country before the redirect', () => {
     render(
       <MemoryRouter>
         <AuthProvider>
@@ -119,17 +119,18 @@ describe('Google sign-up preferences (US-126)', () => {
         </AuthProvider>
       </MemoryRouter>,
     )
-    expect(pressed('Global')).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Vietnamese' }))
+    expect(screen.queryByRole('button', { name: 'Global' })).toBeNull()
     const link = screen.getByRole('link', { name: new RegExp(t('signin.google')) })
     link.addEventListener('click', (e) => e.preventDefault())
     fireEvent.click(link)
-    expect(takeGoogleSignup()).toEqual({ country: 'VIETNAM' })
     expect(takeGoogleSignup()).toEqual({})
+    localStorage.setItem(UI_LANG_KEY, 'en')
+    fireEvent.click(link)
+    expect(takeGoogleSignup()).toEqual({ language: 'en' })
   })
 
-  it('drops unknown stored values', () => {
-    saveGoogleSignup({ country: 'MARS' as never, language: 'en' })
+  it('drops a stored country and unknown values', () => {
+    saveGoogleSignup({ country: 'GLOBAL', language: 'en' } as never)
     expect(takeGoogleSignup()).toEqual({ language: 'en' })
   })
 })

@@ -1,6 +1,12 @@
 import type { HomeCopy } from './homeCopy'
 
-export function FinalCta({ c, onStart }: { c: HomeCopy['final']; onStart: () => void }) {
+export function FinalCta({
+  c,
+  onStart,
+}: {
+  c: Omit<HomeCopy['final'], 'note'> & { note?: string }
+  onStart: () => void
+}) {
   return (
     <section className="hm-final">
       <div className="rv">
@@ -9,7 +15,7 @@ export function FinalCta({ c, onStart }: { c: HomeCopy['final']; onStart: () => 
         <button type="button" className="hm-final-btn" onClick={onStart}>
           {c.cta}
         </button>
-        <p className="hm-final-note">{c.note}</p>
+        {c.note && <p className="hm-final-note">{c.note}</p>}
       </div>
     </section>
   )
