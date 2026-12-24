@@ -1,13 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
-import { MemoryRouter } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
 import type { ReactElement } from 'react'
 import { AboutSection } from './AboutSection'
 import { CareersSection } from './CareersSection'
 import { TeamSection } from './TeamSection'
 import { CompanyPage } from './CompanyPage'
 import { TEAM } from './teamData'
-import { sortedTimeline } from './aboutData'
+import { ABOUT_COPY } from './aboutData'
 import { LandingFooter } from '../LandingFooter'
 import { COMPANY_PAGES, PUBLIC_PATH } from './publicRoutes'
 
@@ -31,31 +31,26 @@ describe('LandingFooter', () => {
 })
 
 describe('AboutSection', () => {
-  it('renders the single 2027 entry', () => {
-    renderPage(<AboutSection lang="vi" />)
-    expect(screen.getByText('2027')).toBeTruthy()
-    expect(screen.getByText('Chúng tôi bắt đầu tại đây')).toBeTruthy()
-  })
-  it('sorts entries ascending and renders new ones from data', () => {
-    const e = (year: string) => ({ year, title: { vi: `v${year}`, en: `e${year}` } })
-    expect(sortedTimeline([e('2029'), e('2027'), e('2028')]).map((x) => x.year)).toEqual([
-      '2027',
-      '2028',
-      '2029',
-    ])
-    renderPage(<AboutSection lang="en" entries={[e('2028'), e('2027')]} />)
-    const list = screen.getByRole('list', { name: 'About' })
-    expect(
-      within(list)
-        .getAllByRole('listitem')
-        .map((li) => li.textContent),
-    ).toEqual(['2027e2027', '2028e2028'])
+  it.each(['vi', 'en'] as const)('renders story, mission and three values (%s)', (lang) => {
+    renderPage(<AboutSection lang={lang} />)
+    const c = ABOUT_COPY[lang]
+    expect(screen.getByRole('heading', { level: 1, name: c.story.title })).toBeTruthy()
+    expect(screen.getByRole('img', { name: c.story.compareLabel })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: c.mission.eyebrow })).toBeTruthy()
+    for (const v of c.values.items)
+      expect(screen.getByRole('heading', { level: 3, name: v.t })).toBeTruthy()
   })
 })
 
 describe('CareersSection', () => {
-  it('shows empty state and no form/contact', () => {
+  it('reveals the empty open positions from the banner button, with no form', () => {
     renderPage(<CareersSection lang="en" />)
+    const button = screen.getByRole('button', { name: 'See open positions →' })
+    const panel = document.getElementById('careers-open') as HTMLElement
+    expect(panel.hidden).toBe(true)
+    fireEvent.click(button)
+    expect(panel.hidden).toBe(false)
+    expect(button.getAttribute('aria-expanded')).toBe('true')
     expect(screen.getByText('No open positions yet')).toBeTruthy()
     expect(document.querySelector('form, input[type=file]')).toBeNull()
   })
@@ -96,7 +91,54 @@ describe('TeamSection', () => {
   })
 })
 
+function Where() {
+  const { pathname, hash } = useLocation()
+  return <output>{pathname + hash}</output>
+}
+
 describe('CompanyPage', () => {
+  it('uses the home navigation with links back to the home sections', () => {
+    renderPage(<CompanyPage lang="vi" setLang={setLang} />)
+    const nav = screen.getByRole('navigation', { name: 'Chính' })
+    const hrefs = within(nav)
+      .getAllByRole('link')
+      .map((a) => a.getAttribute('href'))
+    expect(hrefs).toEqual(
+      expect.arrayContaining(['/', '/#cong-du-an', '/#quy-trinh', '/#vi-sao', '/login']),
+    )
+    expect(within(nav).getByRole('link', { name: 'Giới thiệu' }).getAttribute('aria-current')).toBe(
+      'page',
+    )
+    expect(document.title).toBe('Giới thiệu · Orivo')
+  })
+  it('start buttons lead to the home starter card when signed out', () => {
+    render(
+      <MemoryRouter initialEntries={['/company']}>
+        <Routes>
+          <Route path="/company" element={<CompanyPage lang="en" setLang={setLang} />} />
+          <Route path="/" element={<Where />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Start a project →' }))
+    expect(screen.getByRole('status').textContent).toBe('/#starter')
+  })
+  it('start buttons use the in-app flow when signed in', () => {
+    const start = vi.fn()
+    renderPage(
+      <CompanyPage
+        lang="en"
+        setLang={setLang}
+        dashboardPath="/app/dashboard"
+        onStartInApp={start}
+      />,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Start a project →' }))
+    expect(start).toHaveBeenCalled()
+    expect(screen.getByRole('link', { name: 'Dashboard' }).getAttribute('href')).toBe(
+      '/app/dashboard',
+    )
+  })
   it('renders About, Team, Careers in order with anchors', () => {
     renderPage(<CompanyPage lang="en" setLang={setLang} />)
     const ids = Array.from(document.querySelectorAll('section.pg-anchor')).map((n) => n.id)
@@ -105,6 +147,8 @@ describe('CompanyPage', () => {
   it('footer links point to the company anchors', () => {
     renderPage(<LandingFooter lang="en" />)
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
-    expect(hrefs).toEqual(expect.arrayContaining(['/company#about', '/company#team', '/company#careers']))
+    expect(hrefs).toEqual(
+      expect.arrayContaining(['/company#about', '/company#team', '/company#careers']),
+    )
   })
 })

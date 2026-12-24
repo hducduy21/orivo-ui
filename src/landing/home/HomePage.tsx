@@ -11,7 +11,7 @@ import { ProcessSection } from './ProcessSection'
 import { WhySection } from './WhySection'
 import { FinalCta } from './FinalCta'
 import { LandingFooter } from '../LandingFooter'
-import { focusStarter } from './focusStarter'
+import { focusStarter, STARTER_ID } from './focusStarter'
 import '../landing.css'
 import './home.css'
 
@@ -37,7 +37,8 @@ export function HomePage({
   // Links such as `/#quy-trinh` from other pages: the section only exists after render.
   useEffect(() => {
     const id = window.location.hash.slice(1)
-    if (id) document.getElementById(id)?.scrollIntoView?.()
+    if (id === STARTER_ID) focusStarter()
+    else if (id) document.getElementById(id)?.scrollIntoView?.()
   }, [])
   return (
     <div className="lp3 hm">

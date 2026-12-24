@@ -10,24 +10,28 @@ const INTRO: Record<Lang, string> = {
 
 export function TeamSection({ lang }: { lang: Lang }) {
   return (
-    <section id="team" aria-labelledby="team-h" className="pg-anchor">
-      <h2 id="team-h" className="pg-h2">
-        {PAGE_LABEL[lang].team}
-      </h2>
-      <p className="muted pg-lead">{INTRO[lang]}</p>
-      <ul className="tm-grid">
-        {TEAM.map((m) => (
-          <li key={m.slug} className="glass tm-card">
-            <TeamAvatar member={m} />
-            <h3 className="tm-name">{m.name}</h3>
-            <div className="tm-role">{m.role}</div>
-            <div className="muted tm-country">
-              <span aria-hidden="true">{m.flag}</span> {m.country[lang]}
-            </div>
-            {m.agent && <code className="tm-agent">{m.agent}</code>}
-          </li>
-        ))}
-      </ul>
+    <section id="team" aria-labelledby="team-h" className="pg-anchor ab-team">
+      <div className="w">
+        <div className="rv ab-intro">
+          <h2 id="team-h" className="ab-title">
+            {PAGE_LABEL[lang].team}
+          </h2>
+          <p className="muted ab-lead">{INTRO[lang]}</p>
+        </div>
+        <ul className="tm-grid">
+          {TEAM.map((m) => (
+            <li key={m.slug} className="glass tm-card">
+              <TeamAvatar member={m} />
+              <h3 className="tm-name">{m.name}</h3>
+              <div className="tm-role">{m.role}</div>
+              <div className="muted tm-country">
+                <span aria-hidden="true">{m.flag}</span> {m.country[lang]}
+              </div>
+              {m.agent && <code className="tm-agent">{m.agent}</code>}
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }

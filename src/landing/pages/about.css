@@ -1,0 +1,320 @@
+/* About page (/company), on top of the .lp3.hm rules in ../home/home.css. */
+.lp3.hm.ab .links a[aria-current='page'] {
+  color: #fff;
+  font-weight: 700;
+}
+.ab h2.eyebrow {
+  font-family: inherit;
+}
+.ab .ab-intro {
+  max-width: 980px;
+  margin-bottom: 44px;
+}
+.ab .ab-title {
+  margin: 0;
+  font-size: clamp(30px, 4.6vw, 46px);
+  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #fff;
+}
+.ab .ab-lead {
+  margin: 14px 0 0;
+  max-width: 68ch;
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* story */
+.ab .ab-story {
+  padding: 110px 24px;
+  background: var(--ink-950);
+}
+.ab .ab-story-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 56px;
+  align-items: start;
+}
+.ab .ab-prose {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.ab .ab-prose p,
+.ab .ab-closing {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.75;
+  color: #d1d5db;
+}
+.ab .ab-closing {
+  margin-top: 44px;
+}
+.ab .ab-compare {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  padding: 28px;
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ab .ab-compare-h {
+  margin-bottom: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #9ca3af;
+}
+.ab .ab-compare-h.orivo {
+  color: #8aa8ff;
+}
+.ab .ab-chain,
+.ab .ab-chain-item,
+.ab .ab-problems {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.ab .ab-step {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  font-size: 13px;
+  color: #d1d5db;
+}
+.ab .ab-arrow {
+  font-size: 14px;
+  color: #6b7280;
+}
+.ab .ab-problems {
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fca5a5;
+}
+.ab .ab-rule {
+  height: 1px;
+  background: rgba(255, 255, 255, 0.1);
+}
+.ab .ab-agents {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.ab .ab-agents span {
+  padding: 9px 10px;
+  border-radius: 10px;
+  background: rgba(11, 95, 255, 0.16);
+  border: 1px solid rgba(92, 130, 255, 0.45);
+  font-size: 12px;
+  font-weight: 600;
+  color: #dbe5ff;
+  text-align: center;
+}
+.ab .ab-parallel {
+  margin-top: 12px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #6ee7b7;
+}
+
+/* mission */
+.ab .ab-mission {
+  padding: 120px 24px;
+  text-align: center;
+  background:
+    radial-gradient(700px 420px at 50% 50%, rgba(11, 95, 255, 0.22), transparent 70%), #05070f;
+}
+.ab .ab-mission > div {
+  max-width: 1040px;
+  margin: 0 auto;
+}
+.ab .ab-mission p {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(23px, 3.6vw, 38px);
+  line-height: 1.3;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  color: #fff;
+}
+.ab .ab-mission p span {
+  background: linear-gradient(100deg, #a9bcff, #4a78ff 45%, #2f6bff 60%, #34d399);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* values */
+.ab .ab-values {
+  padding: 100px 24px;
+  background: var(--ink-950);
+}
+.ab .ab-values .eyebrow {
+  margin-bottom: 44px;
+}
+.ab .ab-value-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  perspective: 1200px;
+}
+.ab .ab-value {
+  padding: 34px 30px;
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(255, 255, 255, 0.01));
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ab .ab-value-num {
+  font-family: var(--font-display);
+  font-size: 44px;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  color: #fff;
+  text-shadow:
+    1px 1px 0 var(--blue-400),
+    2px 2px 0 #4a72ff,
+    3px 3px 0 var(--blue-500),
+    4px 4px 0 var(--blue-600),
+    5px 5px 0 var(--blue-700),
+    10px 12px 22px rgba(0, 0, 0, 0.6);
+}
+.ab .ab-value h3 {
+  margin: 28px 0 12px;
+  font-size: 24px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: #fff;
+}
+.ab .ab-value p {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.65;
+  color: #9ca3af;
+}
+
+/* team */
+.ab .ab-team {
+  padding: 100px 24px;
+  background: #05070f;
+}
+.ab .ab-team .tm-grid {
+  gap: 16px;
+}
+.ab .ab-team .tm-card {
+  padding: 24px;
+  border-radius: 24px;
+}
+
+/* careers */
+.ab .ab-careers {
+  padding: 40px 24px 100px;
+}
+.ab .ab-banner {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 32px;
+  border-radius: 32px;
+  border: 1px solid rgba(92, 130, 255, 0.3);
+  background:
+    radial-gradient(520px 340px at 100% 0%, rgba(11, 95, 255, 0.4), transparent 70%), #0d1222;
+}
+.ab .ab-banner-copy {
+  flex: 1 1 560px;
+  min-width: 0;
+}
+.ab .ab-banner h2 {
+  margin: 0 0 14px;
+  font-size: clamp(28px, 4vw, 40px);
+  line-height: 1.1;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: #fff;
+}
+.ab .ab-banner-copy p {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.6;
+  color: #d1d5db;
+}
+.ab .ab-banner-btn {
+  min-height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 14px;
+  background: var(--blue-600);
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 12px 30px rgba(11, 95, 255, 0.4);
+}
+.ab .ab-open {
+  flex: 1 0 100%;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+.ab .ab-open h3 {
+  margin-bottom: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  color: #c7d2fe;
+}
+.ab .ab-open p {
+  margin: 6px 0 0;
+  max-width: 68ch;
+}
+
+/* final call to action */
+.ab .hm-final {
+  padding: 40px 24px 120px;
+}
+.ab .hm-final-title {
+  font-size: clamp(34px, 6vw, 64px);
+  line-height: 1;
+}
+
+@media (max-width: 820px) {
+  .ab .ab-story,
+  .ab .ab-mission,
+  .ab .ab-values,
+  .ab .ab-team {
+    padding: 64px 16px;
+  }
+  .ab .ab-story-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .ab .ab-value-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ab .ab-careers {
+    padding: 24px 16px 64px;
+  }
+  .ab .ab-banner {
+    padding: 28px 20px;
+    border-radius: 24px;
+  }
+  .ab .ab-banner-copy {
+    flex-basis: 100%;
+  }
+  .ab .hm-final {
+    padding: 24px 16px 72px;
+  }
+}

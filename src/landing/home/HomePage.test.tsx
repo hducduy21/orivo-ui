@@ -62,3 +62,12 @@ describe('home page calls to action', () => {
     expect(document.activeElement?.id).toBe('starter')
   })
 })
+
+describe('home page hash', () => {
+  it('focuses the starter card when opened at #starter', () => {
+    window.history.replaceState(null, '', '/#starter')
+    setup('en')
+    expect(document.activeElement?.id).toBe('starter')
+    window.history.replaceState(null, '', '/')
+  })
+})

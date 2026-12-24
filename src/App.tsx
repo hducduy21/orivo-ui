@@ -99,22 +99,34 @@ function deriveAdminRoute(pathname: string): AdminRouteKey {
   return 'dashboard'
 }
 
-function LandingRoute({ lang, setLang }: { lang: Lang; setLang: (l: AppLang) => void }) {
+/** Header/CTA targets of a signed-in user on the public pages; empty when signed out. */
+function useAccountLinks() {
   const { session } = useAuth()
   const navigate = useNavigate()
-  usePageMeta({ ...LANDING_META[lang], path: '/', lang })
   // US-107: a signed-in user never leaves a lead; each role starts a project in its own flow.
   const account = session
     ? session.role === 'ADMIN'
       ? { dashboardPath: '/admin/dashboard', start: '/admin/leads/new' }
       : { dashboardPath: '/app/dashboard', start: '/app/projects/new' }
     : null
+  return {
+    dashboardPath: account?.dashboardPath,
+    onStartInApp: account ? () => navigate(account.start) : undefined,
+  }
+}
+
+function CompanyRoute({ lang, setLang }: { lang: Lang; setLang: (l: AppLang) => void }) {
+  return <CompanyPage lang={lang} setLang={setLang} {...useAccountLinks()} />
+}
+
+function LandingRoute({ lang, setLang }: { lang: Lang; setLang: (l: AppLang) => void }) {
+  const account = useAccountLinks()
+  usePageMeta({ ...LANDING_META[lang], path: '/', lang })
   return (
     <HomePage
       lang={lang}
       setLang={setLang}
-      dashboardPath={account?.dashboardPath}
-      onStartInApp={account ? () => navigate(account.start) : undefined}
+      {...account}
       onSubmitLead={publicLeadsApi.submit}
     />
   )
@@ -328,7 +340,7 @@ function AppRoutes() {
       <RouteMeta lang={lang as Lang} />
       <Routes>
         <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} />} />
-        <Route path="/company" element={<CompanyPage lang={lang as Lang} setLang={setLang} />} />
+        <Route path="/company" element={<CompanyRoute lang={lang as Lang} setLang={setLang} />} />
         <Route path="/about" element={<Navigate to="/company#about" replace />} />
         <Route path="/team" element={<Navigate to="/company#team" replace />} />
         <Route path="/careers" element={<Navigate to="/company#careers" replace />} />
