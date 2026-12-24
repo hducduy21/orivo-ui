@@ -8,12 +8,15 @@ type Props = {
   /** Project price and currency from the API; the deposit text is simpler without a price. */
   price?: number | null
   currency?: string | null
+  /** Continuous development has no deposit (US-137). */
+  continuous?: boolean
 }
 
 /** Shown after the customer signed: the next step is the 50% deposit. */
-export function SignSuccessPanel({ t, projectId, price, currency }: Props) {
-  const next =
-    price != null && price > 0
+export function SignSuccessPanel({ t, projectId, price, currency, continuous }: Props) {
+  const next = continuous
+    ? t('continuous.sign.successNext')
+    : price != null && price > 0
       ? t('sign.successNext', { amount: formatMoney(depositOf(price, currency), currency) })
       : t('sign.successNextNoAmount')
   return (
@@ -39,9 +42,11 @@ export function SignSuccessPanel({ t, projectId, price, currency }: Props) {
         {t('sign.successTitle')}
       </h2>
       <p className="m-0 text-v2-ink2">{next}</p>
-      <Link to="/app/payments" className="v2-btn v2-btn-primary no-underline">
-        {t('sign.payDeposit')}
-      </Link>
+      {!continuous && (
+        <Link to="/app/payments" className="v2-btn v2-btn-primary no-underline">
+          {t('sign.payDeposit')}
+        </Link>
+      )}
       <Link
         to={`/app/projects/${projectId}`}
         className="inline-flex min-h-11 items-center font-semibold text-v2-blue no-underline hover:underline"

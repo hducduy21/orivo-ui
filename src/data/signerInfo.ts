@@ -22,12 +22,17 @@ const ID_PATTERNS = { CCCD: /^\d{12}$/, PASSPORT: /^[A-Za-z0-9]{6,9}$/ } as cons
 const PHONE = /^\+?[0-9 .-]{8,20}$/
 
 /** Saved signer information wins; otherwise name, phone and email come from the account. */
-export function prefillSigner(profile: UserProfileResponse): SignerForm {
+export function prefillSigner(
+  profile: UserProfileResponse,
+  country = profile.country,
+): SignerForm {
+  // US-129: a global signer usually has a passport, not a Vietnamese ID card.
+  const defaultIdType: ContractSignerIdType = country === 'GLOBAL' ? 'PASSPORT' : 'CCCD'
   const saved = profile.signerInfo
   if (saved) {
     return {
       name: saved.name ?? '',
-      idType: saved.idType ?? 'CCCD',
+      idType: saved.idType ?? defaultIdType,
       idNumber: saved.idNumber ?? '',
       phone: saved.phone ?? '',
       email: saved.email ?? '',
@@ -36,11 +41,29 @@ export function prefillSigner(profile: UserProfileResponse): SignerForm {
   }
   return {
     name: profile.fullName ?? '',
-    idType: 'CCCD',
+    idType: defaultIdType,
     idNumber: '',
     phone: profile.phone ?? '',
     email: profile.email ?? '',
     address: '',
+  }
+}
+
+/** The information already in this contract wins over the profile. */
+export function initialSigner(
+  contract: ContractInfo | null | undefined,
+  profile: UserProfileResponse,
+  country = profile.country,
+): SignerForm {
+  const signer = contract?.signer
+  if (!signer) return prefillSigner(profile, country)
+  return {
+    name: signer.name ?? '',
+    idType: signer.idType ?? (country === 'GLOBAL' ? 'PASSPORT' : 'CCCD'),
+    idNumber: signer.idNumber ?? '',
+    phone: signer.phone ?? '',
+    email: signer.email ?? '',
+    address: signer.address ?? '',
   }
 }
 

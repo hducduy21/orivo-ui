@@ -14,6 +14,7 @@ import {
   type SpecDraft,
   type SpecKind,
 } from '../data/projectSpecs'
+import { isPausedError } from '../data/projectPause'
 import { Button, Card } from './shared'
 import { Card as V2Card } from './ui'
 
@@ -135,7 +136,11 @@ export function ProjectSpecList({ kind, projectId, entries, t, editable, onSaved
       onSaved?.()
     } catch (err) {
       setErrors(serverFieldErrors(err))
-      const text = axios.isAxiosError<ApiResult<unknown>>(err) ? err.response?.data?.message : null
+      const text = isPausedError(err)
+        ? t('pause.errorPaused')
+        : axios.isAxiosError<ApiResult<unknown>>(err)
+          ? err.response?.data?.message
+          : null
       setMessage({
         ok: false,
         text: contractLockErrorText(text, t) ?? (text || t('specs.saveFailed')),

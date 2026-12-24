@@ -2,20 +2,22 @@ import { useState, type ReactNode, type CSSProperties } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge, StagePipeline } from '../../../components/shared'
-import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
-import { parseCalendarDate, parseServerDate } from '../../../data/serverDate'
+import { activityText } from '../../../data/systemText'
+import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob, formatDate, formatUiDateTime } from '../../../data/utils'
 import { currencyOf, formatMoney } from '../../../data/money'
 import { ownPaid } from '../../../data/projectBalance'
 import { isValidEmail } from '../../../data/authRules'
 import { currencyErrorText } from '../../../data/currencyErrors'
 import { CONTRACT_LOCKED_MESSAGE, contractLockErrorText, isContractField } from '../../../data/contractLock'
 import { PriceForm } from '../../../components/PriceForm'
+import { PointRateForm } from '../../../components/PointRateForm'
+import { canAdvanceProject, continuousErrorText, continuousStateText, isContinuous, rateText } from '../../../data/continuous'
 import { MoneyInput } from '../../../components/MoneyInput'
 import { invalidAmountKey } from '../../../data/money'
 import { cleanFeatures, fieldErrorsText, localizeProjectFieldErrors, maxLengthOf, projectFieldErrors } from '../../../data/projectLimits'
 import { entityPositionServerError, isEntityPositionTooLong } from '../../../data/entityPosition'
-import { canAdvanceStage, canSetPrice, priceStateOf, stageFromStep, stepLabel } from '../../../data/projectStep'
-import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
+import { canSetPrice, priceStateOf, stageFromStep, projectStepLabel } from '../../../data/projectStep'
+import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, SELECTABLE_CONTRACT_KEYS, featureLabel } from '../../../data/projectOptions'
 import { projectTypeOptions } from '../../../data/projectTypes'
 import { FeaturePicker } from '../../../components/FeaturePicker'
 import { ActivityChanges } from '../../../components/ActivityChanges'
@@ -24,9 +26,18 @@ import { ProjectSpecList } from '../../../components/ProjectSpecList'
 import { ChangeRequestsPanel } from '../../../components/projectDetail/ChangeRequestsPanel'
 import { ContractDocumentsPanel } from '../../../components/projectDetail/contract/ContractDocumentsPanel'
 import { AdminProgressUpload } from '../../../components/projectDetail/AdminProgressUpload'
+import { AdminLifecycleActions } from '../../../components/projectDetail/AdminLifecycleActions'
+import { AdminPauseActions } from '../../../components/projectDetail/AdminPauseActions'
+import { AdminPausedNote } from '../../../components/projectDetail/AdminPausedNote'
+import { AdminCancelAction } from '../../../components/projectDetail/AdminCancelAction'
+import { AdminCancelledNote } from '../../../components/projectDetail/AdminCancelledNote'
+import { isPaused, isPausedError } from '../../../data/projectPause'
+import { handoverInvoiceText, lifecycleErrorText } from '../../../data/lifecycle'
 import { ProjectInvoices } from '../../../components/invoices/ProjectInvoices'
+import { BillingSummary } from '../../../components/invoices/BillingSummary'
+import { PeriodInvoiceButton } from '../../../components/invoices/PeriodInvoiceButton'
 import { ProjectDetailTabs } from '../../../components/projectDetail/ProjectDetailTabs'
-import { defaultTabFor } from '../../../components/projectDetail/tabs'
+import { defaultTabFor, hiddenTabsFor } from '../../../components/projectDetail/tabs'
 import { useProjectTab } from '../../../components/projectDetail/useProjectTab'
 import { STAGES } from '../../../data/mock'
 import { OrivoSignPanel } from '../../../components/OrivoSignPanel'
@@ -37,18 +48,18 @@ import { isAccessDenied } from '../../../data/accessDenied'
 import { adminApi } from '../../../api/admin'
 import { leadErrorMessage } from '../../../data/leadErrors'
 import { projectsApi } from '../../../api/projects'
-import type { AdminUpdateProjectRequest, ProjectDetailResponse, ProjectLinks, ProjectType } from '../../../api/types'
+import type { AdminUpdateProjectRequest, ProjectDetailResponse, ProjectLinks, ProjectStatus, ProjectType } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 
 /** The form edits links as flat fields; they are nested under `links` only when loading and saving. */
-type Draft = Omit<AdminUpdateProjectRequest, 'links'> & ProjectLinks
+type Draft = Omit<AdminUpdateProjectRequest, 'links'> & ProjectLinks & { status?: ProjectStatus }
 type FieldKey = keyof Draft
 type FieldKind = 'text' | 'textarea' | 'url' | 'email' | 'date' | 'money' | 'select' | 'bool' | 'features'
 type Option = { value: string; label: string }
-interface Field { key: FieldKey; kind: FieldKind; options?: Option[]; wide?: boolean; required?: boolean }
+interface Field { key: FieldKey; kind: FieldKind; options?: Option[]; wide?: boolean; required?: boolean; readOnly?: boolean }
 interface Section { titleKey: string; fields: Field[] }
 
-const STATUSES = ['ACTIVE', 'COMPLETED', 'CANCELLED']
+const STATUSES = ['ACTIVE', 'PAUSED', 'COMPLETED', 'CANCELLED']
 
 function buildSections(t: TFn, savedType?: ProjectType): Section[] {
   const opts = (values: readonly string[], label: (v: string) => string): Option[] => values.map((v) => ({ value: v, label: label(v) }))
@@ -58,7 +69,8 @@ function buildSections(t: TFn, savedType?: ProjectType): Section[] {
       fields: [
         { key: 'name', kind: 'text', required: true },
         { key: 'type', kind: 'select', required: true, options: opts(projectTypeOptions(savedType), (v) => getTypeLabel(v as ProjectType, t)) },
-        { key: 'status', kind: 'select', required: true, options: opts(STATUSES, (v) => t(`admin.projectDetail.statuses.${v}`)) },
+        // US-123: the status only changes through the lifecycle actions.
+        { key: 'status', kind: 'select', readOnly: true, options: opts(STATUSES, (v) => t(`admin.projectDetail.statuses.${v}`)) },
         { key: 'dueDate', kind: 'date' },
         { key: 'description', kind: 'textarea', wide: true },
       ],
@@ -152,15 +164,12 @@ function normalize(value: unknown, kind: FieldKind): unknown {
   return value
 }
 
-function fullDate(iso: string): string {
-  return (parseCalendarDate(iso) ?? parseServerDate(iso)).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
-}
-
 function errorMessage(err: unknown, fallback: string, t: TFn): string {
+  if (isPausedError(err)) return t('pause.errorPaused')
   const message = axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message : undefined
   const details = fieldErrorsText(projectFieldErrors(err))
   if (details) return `${message ?? fallback}\n${details}`
-  return currencyErrorText(message, t) ?? contractLockErrorText(message, t) ?? message ?? fallback
+  return continuousErrorText(err, t) ?? currencyErrorText(message, t) ?? contractLockErrorText(message, t) ?? message ?? fallback
 }
 
 const inputStyle: CSSProperties = {
@@ -211,6 +220,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
     base: `/admin/projects/${id}`,
     step: project?.step,
     crId,
+    hidden: hiddenTabsFor(!!project && isContinuous(project)),
   })
 
   if (loading && !project) {
@@ -229,6 +239,10 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
   const currency = currencyOf(p.currency ?? p.budgetCurrency)
   const locked = p.contractDataLocked === true
   const isLocked = (key: FieldKey) => locked && isContractField(key)
+  const paused = isPaused(p)
+  const cancelled = p.status === 'CANCELLED'
+  /** No edits while paused; a cancelled project is final. */
+  const frozen = paused || cancelled
 
   function refreshAll() {
     refetch()
@@ -256,7 +270,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
     const original = pickDraft(p, keys)
     const changes: Record<string, unknown> = {}
     for (const f of fields) {
-      if (isLocked(f.key)) continue
+      if (f.readOnly || isLocked(f.key)) continue
       const next = normalize(draft[f.key], f.kind)
       if (JSON.stringify(next) !== JSON.stringify(normalize(original[f.key], f.kind))) changes[f.key] = next
     }
@@ -322,13 +336,13 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
       setFieldErrors({ name: localized.name, entityEmail: localized.entityEmail })
       setMessage({ ok: false, text: errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
       // Confirmed elsewhere in the meantime: reload so the fields turn read-only.
-      if (axios.isAxiosError(err) && err.response?.data?.message === CONTRACT_LOCKED_MESSAGE) refreshAll()
+      if (isPausedError(err) || (axios.isAxiosError(err) && err.response?.data?.message === CONTRACT_LOCKED_MESSAGE)) refreshAll()
     } finally {
       setSaving(false)
     }
   }
 
-  async function runAction(action: () => Promise<unknown>, onDone?: () => void, toErrorText?: (err: unknown) => string) {
+  async function runAction(action: () => Promise<unknown>, onDone?: () => void, toErrorText?: (err: unknown) => string, reloadOnError = false) {
     setBusy(true)
     setMessage(null)
     try {
@@ -337,9 +351,18 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
       refreshAll()
     } catch (err) {
       setMessage({ ok: false, text: toErrorText ? toErrorText(err) : errorMessage(err, t('admin.projectDetail.saveFailed'), t) })
+      // The page was out of date: show what the server has now, keeping the message.
+      if (reloadOnError || isPausedError(err)) refreshAll()
     } finally {
       setBusy(false)
     }
+  }
+
+  function advanceStage() {
+    const question = t('admin.projects.advanceStageConfirm', { name: p.name })
+    // Only BUILD -> HANDOVER bills the balance.
+    const invoice = p.step === 'BUILD' ? handoverInvoiceText(p, t) : null
+    if (window.confirm(invoice ? `${question}\n\n${invoice}` : question)) runAction(() => adminApi.advanceStage(p.id))
   }
 
   async function openReference(refId: string) {
@@ -366,7 +389,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
       case 'select': return f.options?.find((o) => o.value === v)?.label ?? String(v)
       case 'bool': return v ? t('admin.projectDetail.yes') : t('admin.projectDetail.no')
       case 'money': return formatMoney(v as number, currency)
-      case 'date': return fullDate(v as string)
+      case 'date': return formatDate(v as string)
       case 'url': return <a href={v as string} target="_blank" rel="noreferrer" style={{ color: 'var(--blue-600)', wordBreak: 'break-all' }}>{v as string}</a>
       case 'features':
         return (
@@ -404,7 +427,9 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
         return (
           <select id={id} value={(v as string) ?? ''} onChange={(e) => setField(f.key, e.target.value || null)} style={{ ...inputStyle, appearance: 'auto' }}>
             {!f.required && offersEmpty(f.key) && <option value="">—</option>}
-            {f.options?.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+            {f.options
+              ?.filter((o) => f.key !== 'contractType' || o.value === flatProject(p)[f.key] || (SELECTABLE_CONTRACT_KEYS as readonly string[]).includes(o.value))
+              .map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
           </select>
         )
       case 'bool':
@@ -444,7 +469,10 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
   const idx = stageIndex(stageFromStep(p.step))
   const outstanding = p.price != null ? Math.max(p.price - ownPaid(p), 0) : null
   const priceConfirmed = priceStateOf(p) === 'CONFIRMED'
-  const canEstimate = !locked && canSetPrice(p)
+  const canEstimate = !locked && !cancelled && canSetPrice(p)
+  const continuous = isContinuous(p)
+  /** The model may only be changed during requirement analysis (US-137). */
+  const modelFixed = p.step !== 'REQUIREMENT_ANALYSIS'
   // Where the admin has something to do at this step.
   const actionTab = canEstimate || defaultTabFor(p.step) === 'contract' ? defaultTabFor(p.step) : null
 
@@ -461,7 +489,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
             {p.status === 'ACTIVE' && <span style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.statuses.${p.status}`)}</span>}
           </div>
           <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 6 }}>
-            {p.code} · {p.customerName} · {t('admin.projectDetail.createdOn', { date: fullDate(p.createdAt) })}
+            {p.code} · {p.customerName} · {t(`country.${p.country ?? 'VIETNAM'}`)} · {t('admin.projectDetail.createdOn', { date: formatDate(p.createdAt) })}
           </div>
         </div>
       </div>
@@ -472,16 +500,23 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
         </div>
       )}
 
+      {paused && <AdminPausedNote info={p.statusInfo} t={t} />}
+      {cancelled && <AdminCancelledNote info={p.statusInfo} t={t} continuous={isContinuous(p)} />}
+
       <Card pad={24} style={{ marginBottom: 18 }}>
         <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
           <div>
             <div style={labelStyle}>{t('dash.currentStage')}</div>
             <div className="text-lg font-bold text-(--app-ink)">
-              {p.status === 'ACTIVE' ? t(`stage.${STAGES[idx].key}`) : t(`projectStatus.${p.status}`)}
+              {continuous && p.status === 'ACTIVE'
+                ? continuousStateText(p, t)
+                : p.status === 'ACTIVE' || paused ? t(`stage.${STAGES[idx].key}`) : t(`projectStatus.${p.status}`)}
             </div>
-            <div className="mt-1 text-[13px] text-(--app-ink2)">
-              {t('admin.projectDetail.f_progress')}: {p.progress}%
-            </div>
+            {!continuous && (
+              <div className="mt-1 text-[13px] text-(--app-ink2)">
+                {t('admin.projectDetail.f_progress')}: {p.progress}%
+              </div>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {p.status === 'ACTIVE' && actionTab && actionTab !== tab && (
@@ -489,21 +524,29 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                 {t('projectTabs.open', { tab: t(`projectTabs.${actionTab}`) })}
               </button>
             )}
-            {canAdvanceStage(p.step) && (
-              <button disabled={busy} style={{ ...smallBtn, opacity: busy ? 0.6 : 1 }}
-                onClick={() => { if (window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) runAction(() => adminApi.advanceStage(p.id)) }}>
+            {(p.status === 'ACTIVE' || paused) && canAdvanceProject(p) && (
+              <button disabled={busy || paused} style={{ ...smallBtn, opacity: busy || paused ? 0.6 : 1 }} onClick={advanceStage}>
                 {t('admin.projects.advanceStage')} →
               </button>
             )}
+            <AdminLifecycleActions project={p} t={t} busy={busy}
+              onRun={(action) => runAction(action, undefined, (err) => lifecycleErrorText(err, t), true)} />
+            <AdminPauseActions project={p} t={t} busy={busy || saving}
+              onDone={() => { setEditing(false); setMessage(null); refreshAll() }}
+              onError={(err) => { setMessage({ ok: false, text: lifecycleErrorText(err, t) }); refreshAll() }} />
+            <AdminCancelAction project={p} t={t} busy={busy || saving}
+              onDone={() => { setEditing(false); setMessage(null); refreshAll() }}
+              onError={(err) => { setMessage({ ok: false, text: lifecycleErrorText(err, t) }); refreshAll() }} />
           </div>
         </div>
-        <StagePipeline stage={idx} status={p.status} t={t} />
+        <StagePipeline stage={idx} status={p.status} t={t} noHandover={continuous} />
       </Card>
 
       <ProjectDetailTabs
         active={tab}
         onSelect={select}
         t={t}
+        hidden={hiddenTabsFor(continuous)}
         panels={{
           info: (
             <>
@@ -514,7 +557,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
               <Button size="sm" onClick={handleSave} disabled={saving}>{saving ? t('admin.projectDetail.saving') : t('admin.projectDetail.save')}</Button>
             </>
           ) : (
-            <Button size="sm" onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null); setPositionError(''); setFieldErrors({}) }}>{t('admin.projectDetail.edit')}</Button>
+            <Button size="sm" disabled={frozen} onClick={() => { setDraft(pickDraft(p, keys)); setEditing(true); setMessage(null); setPositionError(''); setFieldErrors({}) }}>{t('admin.projectDetail.edit')}</Button>
           )}
         </div>
 
@@ -531,7 +574,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
             <SectionCard key={s.titleKey} title={t(`admin.projectDetail.${s.titleKey}`)}>
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px 20px' }}>
                 {s.fields.filter((f) => !isHidden(f.key)).map((f) => {
-                  const inEdit = editing && !isLocked(f.key)
+                  const inEdit = editing && !f.readOnly && !isLocked(f.key) && !(f.key === 'contractType' && modelFixed)
                   // The feature picker is a group of controls, so it has no single input to label.
                   const Label = inEdit && f.kind !== 'features' ? 'label' : 'div'
                   return (
@@ -544,8 +587,8 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
               </div>
             </SectionCard>
           ))}
-          <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable={!locked} onSaved={refreshAll} />
-          <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable={!locked} onSaved={refreshAll} />
+          <ProjectSpecList key={`features-${p.id}`} kind="featureSpecs" projectId={p.id} entries={p.featureSpecs} t={t} editable={!locked && !frozen} onSaved={refreshAll} />
+          <ProjectSpecList key={`nonFunctional-${p.id}`} kind="nonFunctional" projectId={p.id} entries={p.nonFunctional} t={t} editable={!locked && !frozen} onSaved={refreshAll} />
         </div>
 
         {/* Side: management, money, files, audit */}
@@ -555,19 +598,19 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
               <div>
                 <div style={labelStyle}>{t('admin.projectDetail.f_lead')}</div>
                 <div style={{ fontSize: 14, color: 'var(--app-ink)', marginBottom: 8 }}>{p.leadName ?? empty}</div>
-                <div style={{ display: 'flex', gap: 6 }}>
+                {!cancelled && <div style={{ display: 'flex', gap: 6 }}>
                   <input value={leadValue} onChange={(e) => setLeadValue(e.target.value)} placeholder={t('admin.projects.assignLeadPlaceholder')} style={inputStyle} />
                   <button disabled={busy || !leadValue.trim()} style={{ ...primaryBtn, opacity: busy || !leadValue.trim() ? 0.6 : 1, whiteSpace: 'nowrap' }}
                     onClick={() => runAction(() => adminApi.assignLead(p.id, leadValue.trim()), () => setLeadValue(''), (err) => leadErrorMessage(err, t))}>
                     {t('admin.projects.assignLead')}
                   </button>
-                </div>
+                </div>}
               </div>
 
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginBottom: 6 }}>
-                  <div style={{ ...labelStyle, marginBottom: 0 }}>{t('admin.projectDetail.f_price')}</div>
-                  <span style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{stepLabel(p.step, t)}</span>
+                  <div style={{ ...labelStyle, marginBottom: 0 }}>{t(continuous ? 'continuous.rateLabel' : 'admin.projectDetail.f_price')}</div>
+                  <span style={{ padding: '2px 8px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 11.5, fontWeight: 600, color: 'var(--app-ink2)' }}>{projectStepLabel(p, t)}</span>
                 </div>
                 <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '4px 12px', fontSize: 13.5, fontVariantNumeric: 'tabular-nums', marginBottom: canEstimate ? 12 : 0 }}>
                   {p.price != null && (
@@ -575,11 +618,28 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                       <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_price')}</span><span style={{ textAlign: 'right', fontWeight: 600 }}>{formatMoney(p.price, currency)}</span>
                     </>
                   )}
-                  <span style={{ color: 'var(--app-ink2)' }}>{t('contractLock.days')}</span><span data-testid="development-days" style={{ textAlign: 'right' }}>{p.developmentDays ?? empty}</span>
+                  {continuous ? (
+                    <>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('continuous.rateLabel')}</span><span data-testid="point-rate" style={{ textAlign: 'right', fontWeight: 600 }}>{rateText(p.pointRate, currency, t)}</span>
+                      {!p.billing && ownPaid(p) > 0 && (
+                        <>
+                          <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(ownPaid(p), currency)}</span>
+                        </>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <span style={{ color: 'var(--app-ink2)' }}>{t('contractLock.days')}</span><span data-testid="development-days" style={{ textAlign: 'right' }}>{p.developmentDays ?? empty}</span>
+                    </>
+                  )}
                   {p.price != null && priceConfirmed && (
                     <>
                       <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_paid')}</span><span style={{ textAlign: 'right' }}>{formatMoney(ownPaid(p), currency)}</span>
-                      <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatMoney(outstanding ?? 0, currency)}</span>
+                      {!cancelled && (
+                        <>
+                          <span style={{ color: 'var(--app-ink2)' }}>{t('admin.projectDetail.f_outstanding')}</span><span style={{ textAlign: 'right' }}>{formatMoney(outstanding ?? 0, currency)}</span>
+                        </>
+                      )}
                     </>
                   )}
                   {!!p.crPaid && (
@@ -589,18 +649,33 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                   )}
                 </div>
                 {canEstimate && (
-                  <>
-                    <PriceForm key={p.id} currency={currency} price={p.price} developmentDays={p.developmentDays} busy={busy} t={t}
-                      onSubmit={(price, days, reset) => runAction(() => adminApi.setPrice(p.id, price, days), reset)} />
-                    <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{t('admin.projectDetail.priceNote')}</div>
-                  </>
+                  <fieldset disabled={paused} className="m-0 min-w-0 border-0 p-0">
+                    {continuous ? (
+                      <PointRateForm key={p.id} currency={currency} pointRate={p.pointRate} defaultPointRate={p.defaultPointRate} busy={busy} t={t}
+                        onSubmit={(rate, reset) => runAction(() => adminApi.setPointRate(p.id, rate), reset)} />
+                    ) : (
+                      <PriceForm key={p.id} currency={currency} price={p.price} developmentDays={p.developmentDays} busy={busy} t={t}
+                        onSubmit={(price, days, reset) => runAction(() => adminApi.setPrice(p.id, price, days), reset)} />
+                    )}
+                    <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 6 }}>{t(continuous ? 'continuous.admin.note' : 'admin.projectDetail.priceNote')}</div>
+                  </fieldset>
                 )}
               </div>
             </div>
           </SectionCard>
 
           <SectionCard title={t('invoicePaid.projectTitle')}>
-            <ProjectInvoices key={p.id} projectCode={p.code} version={`${p.step}|${p.paid}|${p.crPaid ?? 0}`} onPaid={refreshAll} t={t} />
+            {continuous && p.billing && (
+              <div className="mb-3">
+                <BillingSummary billing={p.billing} currency={currency} t={t} />
+              </div>
+            )}
+            {continuous && p.status === 'ACTIVE' && p.step === 'BUILD' && p.pointRate != null && (
+              <div className="mb-3">
+                <PeriodInvoiceButton key={p.id} projectId={p.id} pointRate={p.pointRate} currency={currency} onCreated={refreshAll} t={t} />
+              </div>
+            )}
+            <ProjectInvoices key={p.id} projectCode={p.code} version={`${p.step}|${p.paid}|${p.crPaid ?? 0}|${p.projectBalance?.issued ?? false}|${p.status}|${p.billing?.invoiceCount ?? 0}|${p.billing?.billedAmount ?? 0}`} onPaid={refreshAll} t={t} />
           </SectionCard>
 
           <SectionCard title={t('admin.projectDetail.sec_files')}>
@@ -630,10 +705,10 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                   {activity.map((a, i) => (
                     <div key={a.id} style={{ padding: '10px 0', borderTop: i ? '1px solid var(--app-border)' : 'none' }}>
                       <div className="wrap-anywhere" style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.45 }}>
-                        <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {a.action}
+                        <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {activityText(a.action, t, p.currency)}
                       </div>
                       <ActivityChanges changes={a.changes} currency={currency} t={t} />
-                      <div title={parseServerDate(a.createdAt).toLocaleString()} style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
+                      <div title={formatUiDateTime(a.createdAt, t)} style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
                     </div>
                   ))}
                 </div>

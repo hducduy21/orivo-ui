@@ -3,8 +3,14 @@ import { Fragment, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { changeRequestsApi } from '../../../api/changeRequests'
 import type { ChangeRequestDetail } from '../../../api/types'
-import { crActionError, isStaleCrError } from '../../../data/changeRequestActions'
+import {
+  appendixWaitingStep,
+  canSignAppendix,
+  crActionError,
+  isStaleCrError,
+} from '../../../data/changeRequestActions'
 import type { TFn } from '../../../data/i18n'
+import { isCrFrozen } from '../../../data/projectPause'
 import { useAsync } from '../../../hooks/useAsync'
 import { AppendixGeneration } from '../../changeRequests/AppendixGeneration'
 import { AppendixIdentity } from '../../changeRequests/AppendixIdentity'
@@ -57,11 +63,16 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
     )
   }
 
-  const allowed = cr.status === 'ACTIVE' && !cr.projectCancelled
+  const allowed = cr.status === 'ACTIVE' && !isCrFrozen(cr)
+  const waitingStep = area === 'app' && allowed ? appendixWaitingStep(cr) : null
   const actions = {
     t,
     cr,
     reloading: loading,
+    onReload: () => {
+      refetch()
+      onChanged()
+    },
     onStart: () => setFailure(''),
     onUpdated: (next: ChangeRequestDetail) => {
       setUpdated({ base: data, cr: next })
@@ -96,6 +107,14 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
           {t('cr.detail.frozen')}
         </div>
       )}
+      {cr.projectStatus === 'PAUSED' && (
+        <div
+          role="note"
+          className="rounded-lg border border-(--accent-amber) bg-(--app-surface) px-3.5 py-2.5 text-[13px] text-(--app-ink)"
+        >
+          {t('pause.crNote')}
+        </div>
+      )}
       {allowed && (
         <AppendixGeneration
           {...actions}
@@ -112,16 +131,14 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
           <AppendixOrivoSign key={`orivo-${cr.id}`} {...actions} />
         </Fragment>
       )}
-      {area === 'app' &&
-        allowed &&
-        cr.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' && (
-          <div
-            role="status"
-            className="rounded-lg border border-(--app-border) bg-(--app-surface) px-4 py-3 text-sm font-semibold text-(--app-ink)"
-          >
-            {t(`step.${cr.step}`)}
-          </div>
-        )}
+      {waitingStep && (
+        <div
+          role="status"
+          className="rounded-lg border border-(--app-border) bg-(--app-surface) px-4 py-3 text-sm font-semibold text-(--app-ink)"
+        >
+          {t(`step.${waitingStep}`)}
+        </div>
+      )}
       {cr.appendixAvailable ? (
         <AppendixSection
           key={[cr.id, cr.appendixGeneratedAt, cr.customerSignedAt, cr.orivoSignedAt].join('|')}
@@ -130,7 +147,7 @@ export function AppendixDocumentPane({ crId, projectId, area, t, onChanged }: Pr
           aside={
             area === 'app' && signed
               ? () => <AppendixSignSuccess cr={cr} t={t} />
-              : area === 'app' && allowed && cr.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+              : area === 'app' && allowed && canSignAppendix(cr)
                 ? (viewable) => (
                     <AppendixSigning
                       viewable={viewable}

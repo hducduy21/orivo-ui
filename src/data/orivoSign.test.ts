@@ -5,14 +5,20 @@ import { makeT } from './i18n'
 
 const base = {
   status: 'ACTIVE',
-  step: 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION',
+  step: 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN',
 } as ProjectDetailResponse
 
 describe('orivo sign gating', () => {
-  it('shows the panel only at the identity step of an active project', () => {
+  it('shows the panel only once the customer has signed, on an active project', () => {
     expect(showOrivoSignPanel(base)).toBe(true)
     expect(showOrivoSignPanel({ ...base, step: 'CONFIRM_CONTRACT_SIGNED' })).toBe(false)
     expect(showOrivoSignPanel({ ...base, status: 'CANCELLED' })).toBe(false)
+  })
+  it('keeps a contract signed before the verify-first order signable at the identity step', () => {
+    const step = 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' as const
+    expect(showOrivoSignPanel({ ...base, step })).toBe(false)
+    const contract = { number: 'FP-1', type: 'FIXED_PRICE' as const, signPlace: 'Hue' }
+    expect(showOrivoSignPanel({ ...base, step, contract })).toBe(true)
   })
   it('enables signing only after the request exists', () => {
     expect(orivoSignEnabled(base)).toBe(false)

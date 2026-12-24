@@ -14,6 +14,7 @@ const ERROR_KEYS: Record<string, string> = {
 }
 
 function errorText(message: string | undefined, t: TFn): string {
+  if (message === 'The project is paused') return t('pause.errorPaused')
   const key = message ? ERROR_KEYS[message] : undefined
   if (key) return t(`admin.projectDetail.contract.${key}`)
   return message || t('admin.projectDetail.contract.failed')

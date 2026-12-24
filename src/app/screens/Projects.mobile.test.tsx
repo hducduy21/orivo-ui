@@ -173,13 +173,21 @@ describe.each([
 
   it('opens the contract signing page', async () => {
     vi.mocked(projectsApi.contractDocuments).mockResolvedValue(ok([]))
-    await press(project('CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'), t('projectDetail.action.sign'))
+    const verified = { ...project('CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'), identityVerifiedAt: '2026-12-01T00:00:00Z' }
+    await press(verified, t('projectDetail.action.sign'))
     expect(screen.getByText('sign page')).toBeTruthy()
+  })
+
+  it('asks for the signer information while the identity is not verified', async () => {
+    vi.mocked(projectsApi.contractDocuments).mockResolvedValue(ok([]))
+    await press(project('CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'), t('projectDetail.action.confirmSigner'))
+    expect(screen.getByText('sign page')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: t('projectDetail.action.sign') })).toBeNull()
   })
 
   it('opens the change request of the appendix to sign', async () => {
     vi.mocked(projectsApi.contractDocuments).mockResolvedValue(
-      ok([{ type: 'APPENDIX', changeRequestId: 'c1', status: 'AWAITING_CUSTOMER_SIGNATURE' }]),
+      ok([{ type: 'APPENDIX', changeRequestId: 'c1', status: 'AWAITING_CUSTOMER_SIGNATURE', identityVerifiedAt: '2026-12-01T00:00:00Z' }]),
     )
     await press(project('BUILD'), t('projectDetail.action.signAppendices'))
     expect(await screen.findByText('appendix page')).toBeTruthy()

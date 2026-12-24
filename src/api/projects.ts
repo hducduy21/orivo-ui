@@ -3,6 +3,7 @@ import type {
   ApiResult, ContractDocument, ProjectSummaryResponse, ProjectDetailResponse,
   ProjectActivityResponse, ProjectReferenceResponse, CreateProjectRequest,
   PriceConfirmationRequest, SignerInfoRequest, CustomerSignRequest,
+  SignCodeResponse,
 } from './types'
 
 export const projectsApi = {
@@ -77,13 +78,18 @@ export const projectsApi = {
       .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/contract/regenerate`, data)
       .then((r) => r.data),
 
+  requestSignCode: (id: string) =>
+    apiClient
+      .post<ApiResult<SignCodeResponse>>(`/api/projects/${id}/contract/sign-code`)
+      .then((r) => r.data),
+
   customerSign: (id: string, data: CustomerSignRequest) =>
     apiClient
       .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/contract/customer-sign`, data)
       .then((r) => r.data),
 
-  submitPriceDecision: (id: string, status: PriceConfirmationRequest['status']) =>
+  submitPriceDecision: (id: string, status: PriceConfirmationRequest['status'], pointRate?: number) =>
     apiClient
-      .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/price-confirmation`, { status } satisfies PriceConfirmationRequest)
+      .post<ApiResult<ProjectDetailResponse>>(`/api/projects/${id}/price-confirmation`, (pointRate === undefined ? { status } : { status, pointRate }) satisfies PriceConfirmationRequest)
       .then((r) => r.data),
 }

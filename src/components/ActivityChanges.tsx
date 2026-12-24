@@ -2,6 +2,7 @@ import type { ActivityChange } from '../api/types'
 import type { TFn } from '../data/i18n'
 import { formatMoney } from '../data/money'
 import { stepLabel } from '../data/projectStep'
+import { formatUiDateValue } from '../data/utils'
 
 /** Returns the translation, or null when the key is missing (makeT echoes the path back). */
 function tryT(t: TFn, path: string): string | null {
@@ -17,9 +18,25 @@ function humanize(field: string): string {
 
 function formatValue(field: string, value: string | null, t: TFn, currency?: string): string {
   if (value == null || value === '') return t('activity.empty')
-  if ((field === 'price' || field === 'budget') && !Number.isNaN(Number(value))) {
+  if ((field === 'price' || field === 'budget' || field === 'pointRate') && !Number.isNaN(Number(value))) {
     return formatMoney(Number(value), currency)
   }
+  if (field === 'timeline') {
+    // Rows from before the rebrand say FIS_ESTIMATE.
+    const key = value === 'FIS_ESTIMATE' ? 'ORIVO_ESTIMATE' : value
+    return tryT(t, `newp_extra.timelines.${key}.l`) ?? value
+  }
+  if (field === 'entity.type') return tryT(t, `newp_extra.entityTypes.${value}.l`) ?? value
+  if (field === 'nda' && (value === 'true' || value === 'false'))
+    return t(`activity.values.${value === 'true' ? 'yes' : 'no'}`)
+  if (field === 'featureSpecs' || field === 'nonFunctional') {
+    const n = /^(\d+) entr(?:y|ies)$/.exec(value)?.[1]
+    return n ? t(`activity.values.${n === '1' ? 'entriesOne' : 'entries'}`, { n }) : value
+  }
+  if (field === 'dueDate') return formatUiDateValue(value, t)
+  if (field === 'type' && value === 'BUSINESS_SITE') return t('activity.values.businessSite')
+  if (field === 'type') return tryT(t, `newp.types.${value.toLowerCase()}.l`) ?? value
+  if (field === 'contractType') return tryT(t, `newp_extra.contracts.${value}.l`) ?? value
   if (field === 'step') return stepLabel(value, t)
   if (field === 'status') return tryT(t, `admin.projectDetail.statuses.${value}`) ?? value
   if (field === 'stage') return tryT(t, `stage.${value.toLowerCase().replace(/_/g, '')}`) ?? value

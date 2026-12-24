@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { changeRequestsApi } from '../../api/changeRequests'
 import type { ChangeRequestDetail } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { appendixWaitingStep, canSignAppendix } from '../../data/changeRequestActions'
 import { formatMoney } from '../../data/money'
 import { stageFromStep, stepLabel } from '../../data/projectStep'
 import { stageIndex } from '../../data/utils'
@@ -49,10 +50,9 @@ function pillOf(cr: ChangeRequestDetail, t: TFn): { tone: PillTone; text: string
     const tone = { COMPLETED: 'green', REJECTED: 'red', CANCELLED: 'gray' } as const
     return { tone: tone[cr.status], text: t(`cr.status.${cr.status}`) }
   }
-  const mine =
-    cr.step === 'CONFIRM_PRICE_WAITING_CONFIRMATION' ||
-    cr.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
-  return { tone: mine ? 'amber' : 'blue', text: stepLabel(cr.step, t) }
+  if (cr.projectStatus === 'PAUSED') return { tone: 'amber', text: t('projectStatus.PAUSED') }
+  const mine = cr.step === 'CONFIRM_PRICE_WAITING_CONFIRMATION' || canSignAppendix(cr)
+  return { tone: mine ? 'amber' : 'blue', text: stepLabel(appendixWaitingStep(cr) ?? cr.step, t) }
 }
 
 /** Customer view of a change request (UI v2): header, stepper, state panel and summary cards. */
@@ -66,7 +66,8 @@ export function CustomerCrView(props: Props) {
   const pill = pillOf(cr, t)
   const stage = stageIndex(stageFromStep(cr.step))
   const projectLink = `/app/projects/${cr.projectId}`
-  const signing = actionsAllowed && cr.step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+  const signing = actionsAllowed && canSignAppendix(cr)
+  const waitingStep = actionsAllowed ? appendixWaitingStep(cr) : null
   const fullySigned = Boolean(cr.orivoSignedAt)
 
   const top = (
@@ -100,9 +101,9 @@ export function CustomerCrView(props: Props) {
         </Card>
       )}
       <AppendixSignedInfo cr={cr} t={t} area="app" onInvoicePaid={props.onInvoicePaid} />
-      {actionsAllowed && cr.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' && (
+      {waitingStep && (
         <div role="status" className="v2-card v2-card-pad font-semibold">
-          {t(`step.${cr.step}`)}
+          {t(`step.${waitingStep}`)}
         </div>
       )}
     </>
@@ -197,7 +198,9 @@ export function CustomerCrView(props: Props) {
 
         <Card className="px-5 py-4">
           <section aria-label={t('dash.currentStage')}>
-            <p className="m-0 mb-3 text-v2-sm text-v2-ink2">{stepLabel(cr.step, t)}</p>
+            <p className="m-0 mb-3 text-v2-sm text-v2-ink2">
+              {stepLabel(appendixWaitingStep(cr) ?? cr.step, t)}
+            </p>
             <Stepper
               label={t('changeRequest.stepperLabel')}
               steps={STAGES.map((s) => t(`stage.${s}`))}

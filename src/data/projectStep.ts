@@ -97,3 +97,13 @@ export function stepLabel(step: string, t: TFn): string {
   const label = t(key)
   return label === key ? step : label
 }
+
+/** A project's own contract waits for the signer information until the identity is verified. */
+export function projectStepLabel(
+  { step, identityVerifiedAt }: Pick<ProjectDetailResponse, 'step' | 'identityVerifiedAt'>,
+  t: TFn,
+): string {
+  return step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' && !identityVerifiedAt
+    ? t('step.CONFIRM_CONTRACT_AWAITING_SIGNER_INFO')
+    : stepLabel(step, t)
+}

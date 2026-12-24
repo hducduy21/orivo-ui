@@ -3,6 +3,7 @@ import type { ProjectDetailResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 import { canCreateChangeRequest } from '../../../data/changeRequest'
 import { formatMoney } from '../../../data/money'
+import { isContinuous, rateText, stageText } from '../../../data/continuous'
 import { stageFromStep } from '../../../data/projectStep'
 import { formatDate, getTypeLabel } from '../../../data/utils'
 import { Button, Pill } from '../../ui'
@@ -28,14 +29,21 @@ export function ProjectHeader({
   const stage = stageFromStep(p.step)
   const active = p.status === 'ACTIVE'
   const subtitle =
-    getTypeLabel(p.type, t) + (p.price != null ? ' · ' + formatMoney(p.price, p.currency) : '')
+    getTypeLabel(p.type, t) +
+    (isContinuous(p)
+      ? p.pointRate != null ? ' · ' + rateText(p.pointRate, p.currency, t) : ''
+      : p.price != null ? ' · ' + formatMoney(p.price, p.currency) : '')
   return (
     <header className="mb-5 compact:mb-[18px] flex flex-wrap items-start justify-between gap-4">
       <div className="min-w-0 compact:w-full">
         <div className="mb-1.5 flex flex-wrap items-center gap-2.5 text-[13px] text-(--v2-ink3)">
           <span className="font-mono tracking-[0.04em]">{p.code}</span>
-          <Pill tone={active ? STAGE_TONE[stage] : 'gray'}>
-            {active ? t(`stage.${stage.toLowerCase()}`) : t(`projectStatus.${p.status}`)}
+          <Pill tone={active ? STAGE_TONE[stage] : p.status === 'PAUSED' ? 'amber' : 'gray'}>
+            {!active
+              ? t(`projectStatus.${p.status}`)
+              : isContinuous(p)
+                ? stageText(p.step, t)
+                : t(`stage.${stage.toLowerCase()}`)}
           </Pill>
           <span>{t('projectDetail.ordered', { date: formatDate(p.createdAt) })}</span>
         </div>

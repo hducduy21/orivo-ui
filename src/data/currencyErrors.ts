@@ -5,7 +5,6 @@ const CURRENCY_ERRORS: Record<string, string> = {
   'Currency must be VND or USD': 'money.errorUnsupportedCurrency',
   'The project currency cannot be changed': 'money.errorCurrencyNotChangeable',
   'A VND price must be a whole number': 'money.errorPriceDecimals',
-  'Online payment is only available for VND invoices': 'money.errorPaymentCurrency',
 }
 
 /** Localized text for a known currency error, otherwise null. */

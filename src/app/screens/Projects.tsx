@@ -17,6 +17,7 @@ import { PriceDecisionDialog } from '../../components/projectDetail/header/Price
 import { ProjectHeader } from '../../components/projectDetail/header/ProjectHeader'
 import { StageCard } from '../../components/projectDetail/header/StageCard'
 import { useBannerData } from '../../components/projectDetail/header/useBannerData'
+import { isAppendixToSign } from '../../data/contractDocuments'
 import { appendicesToSign, bannerFor, payableInvoice } from '../../data/projectBanner'
 import type { BannerAction } from '../../data/projectBanner'
 import { ChangeRequestsPanel } from '../../components/projectDetail/ChangeRequestsPanel'
@@ -26,7 +27,10 @@ import { useReferences } from '../../components/projectDetail/info/useReferences
 import { ProgressPanel } from '../../components/projectDetail/ProgressPanel'
 import { ProjectDetailTabs } from '../../components/projectDetail/ProjectDetailTabs'
 import { useProjectTab } from '../../components/projectDetail/useProjectTab'
+import { hiddenTabsFor } from '../../components/projectDetail/tabs'
 import { formatMoney } from '../../data/money'
+import { continuousErrorText, isContinuous } from '../../data/continuous'
+import { isPaused, isPausedError } from '../../data/projectPause'
 import type { TFn } from '../../data/i18n'
 
 function DetailSkeleton({ t }: { t: TFn }) {
@@ -60,10 +64,12 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
   const [submittingPrice, setSubmittingPrice] = useState(false)
   const [priceError, setPriceError] = useState('')
   const [decision, setDecision] = useState<'CONFIRMED' | 'RE_ESTIMATE' | null>(null)
+  const hiddenTabs = hiddenTabsFor(!!project && isContinuous(project))
   const { tab, select, openCrId } = useProjectTab({
     base: `/app/projects/${projectId}`,
     step: project?.step,
     crId,
+    hidden: hiddenTabs,
   })
 
   const { documents, invoices } = useBannerData(projectId, project?.step, project?.status === 'ACTIVE')
@@ -89,13 +95,20 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
     setPriceError('')
     setSubmittingPrice(true)
     try {
-      const result = await projectsApi.submitPriceDecision(p.id, status)
+      const result = isContinuous(p) && status === 'CONFIRMED' && p.pointRate != null
+        ? await projectsApi.submitPriceDecision(p.id, status, p.pointRate)
+        : await projectsApi.submitPriceDecision(p.id, status)
       if (result.success) {
         refetchProject()
         if (status === 'CONFIRMED') select('contract')
       } else setPriceError(result.message || t('common.saveFailed'))
     } catch (err) {
-      setPriceError(axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? t('common.saveFailed') : t('common.saveFailed'))
+      if (isPausedError(err)) {
+        setPriceError(t('pause.errorPaused'))
+        refetchProject()
+        return
+      }
+      setPriceError(continuousErrorText(err, t) ?? (axios.isAxiosError(err) ? (err.response?.data as { message?: string })?.message ?? t('common.saveFailed') : t('common.saveFailed')))
       // 409: the step moved on elsewhere (e.g. another tab), so reload it.
       if (axios.isAxiosError(err) && err.response?.status === 409) refetchProject()
     } finally {
@@ -104,15 +117,27 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
   }
   const appendices = appendicesToSign(documents)
   const banner = p.status === 'ACTIVE'
-    ? bannerFor(p.step, appendices, payableInvoice(p.step, p.code, invoices))
+    ? bannerFor(
+        p.step,
+        appendices,
+        payableInvoice(p.step, p.code, invoices),
+        !!p.identityVerifiedAt,
+      )
     : null
-  const bannerTitle = banner
+  const continuous = isContinuous(p)
+  const rate = p.pointRate != null ? formatMoney(p.pointRate, p.currency) : '—'
+  const rateBanner = continuous && banner?.key === 'CONFIRM_PRICE_WAITING_CONFIRMATION'
+  const bannerTitle = rateBanner
+    ? t('continuous.banner.title', { rate })
+    : banner
     ? t(`projectDetail.banner.${banner.key}.${banner.key === 'APPENDICES' && appendices > 1 ? 'titleMany' : 'title'}`, {
         price: p.price != null ? formatMoney(p.price, p.currency) : '—',
         n: appendices,
       })
     : ''
-  const bannerDesc = banner
+  const bannerDesc = rateBanner
+    ? t('continuous.billingRule')
+    : banner
     ? t(`projectDetail.banner.${banner.key}.${banner.key === 'CONFIRM_PRICE_WAITING_CONFIRMATION' && p.developmentDays == null ? 'descNoDays' : 'desc'}`, {
         days: p.developmentDays ?? 0,
       })
@@ -121,17 +146,15 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
     if (a === 'confirmPrice') setDecision('CONFIRMED')
     else if (a === 'reEstimate') setDecision('RE_ESTIMATE')
     // BUG-150: go to the signing form itself; selecting a tab does nothing when it is already open.
-    else if (a === 'sign') navigate(`/app/projects/${p.id}/contract`)
+    else if (a === 'sign' || a === 'confirmSigner') navigate(`/app/projects/${p.id}/contract`)
     else {
-      const crId = documents?.find(
-        (d) => d.type === 'APPENDIX' && d.status === 'AWAITING_CUSTOMER_SIGNATURE',
-      )?.changeRequestId
+      const crId = documents?.find(isAppendixToSign)?.changeRequestId
       if (crId) navigate(`/app/projects/${p.id}/change-requests/${crId}`)
       else select('contract')
     }
   }
   // Phones: a change request is its own page (design), not a tab under the project summary.
-  if (compact && crId)
+  if (compact && crId && !continuous)
     return (
       <div className="rsp-page v2-page">
         <ChangeRequestsPanel v2 project={p} area="app" crId={crId} t={t} onInvoicePaid={refetchProject} />
@@ -156,7 +179,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
 
       <StageCard t={t} project={p} documents={documents}>
         {!compact && bannerEl}
-        {p.status !== 'ACTIVE' && <StatusBanner t={t} status={p.status} />}
+        {p.status !== 'ACTIVE' && <StatusBanner t={t} status={p.status} info={p.statusInfo} continuous={continuous} />}
         {priceError && <div role="alert" className="text-[12.5px] text-red-600">{priceError}</div>}
       </StageCard>
       <PriceDecisionDialog
@@ -164,6 +187,7 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
         kind={decision}
         price={p.price != null ? formatMoney(p.price, p.currency) : '—'}
         busy={submittingPrice}
+        message={continuous ? (decision === 'RE_ESTIMATE' ? t('continuous.reEstimateDialog') : t('continuous.confirmDialog', { rate })) : undefined}
         onConfirm={() => decision && handlePriceDecision(decision)}
         onClose={() => setDecision(null)}
       />
@@ -173,9 +197,10 @@ function ProjectDetail({ projectId, crId, t }: { projectId: string; crId?: strin
         onSelect={select}
         t={t}
         v2
+        hidden={hiddenTabs}
         counts={{ contract: documents?.length, 'change-requests': crList.data?.length }}
         panels={{
-          info: <InfoTab project={p} refs={refs} t={t} />,
+          info: <InfoTab project={p} refs={refs} t={t} uploadDisabled={isPaused(p) || p.status === 'CANCELLED'} />,
           contract: <ContractDocumentsPanel v2 project={p} isOwner t={t} onChanged={refetchProject} />,
           progress: <ProgressPanel v2 projectId={p.id} t={t} />,
           'change-requests': <ChangeRequestsPanel v2 project={p} area="app" crId={openCrId} t={t} />,

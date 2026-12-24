@@ -18,6 +18,7 @@ export function avatarUploadErrorMessage(err: unknown, t: TFn): string {
 
 export function referenceUploadErrorMessage(err: unknown, t: TFn): string {
   const code = errorCodeOf(err)
+  if (code === 'PROJECT_PAUSED') return t('pause.errorPaused')
   return code && (REFERENCE_CODES as readonly string[]).includes(code)
     ? t(`uploadErrors.reference.${code}`)
     : t('uploadErrors.reference.generic')

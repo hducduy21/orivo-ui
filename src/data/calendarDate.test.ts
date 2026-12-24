@@ -25,8 +25,8 @@ describe.each(ZONES)('server dates in $zone', ({ zone, offset, localTime }) => {
   it('shows a date-only value as the same calendar day', () => {
     const day = parseCalendarDate('2026-12-31')
     expect([day?.getDate(), day?.getMonth(), day?.getFullYear()]).toEqual([31, 11, 2026])
-    expect(formatDate('2026-12-31')).toBe('Dec 31')
-    expect(formatCalendarDate('2026-12-31')).toBe('Dec 31, 2026')
+    expect(formatDate('2026-12-31')).toBe('31/12/2026')
+    expect(formatCalendarDate('2026-12-31')).toBe('31/12/2026')
   })
 
   it('reads a Z date-time as an instant: just now, then local time', () => {

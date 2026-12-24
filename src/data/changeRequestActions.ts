@@ -33,6 +33,29 @@ export function canCancelCr({ step }: Pick<ChangeRequestDetail, 'step'>): boolea
   return step === 'BUILD' || step === 'HANDOVER'
 }
 
+type AppendixSigningState = Pick<ChangeRequestDetail, 'step' | 'identityVerifiedAt'>
+
+/** The owner signs only after an admin verified the identity for this appendix (US-117). */
+export function canSignAppendix({ step, identityVerifiedAt }: AppendixSigningState): boolean {
+  return step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' && !!identityVerifiedAt
+}
+
+/** The step the owner waits on before or after signing, or null when nothing is awaited. */
+export function appendixWaitingStep({
+  step,
+  identityVerifiedAt,
+}: AppendixSigningState):
+  | 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
+  | 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN'
+  | null {
+  if (step === 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN') return step
+  if (step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION') return step
+  // An appendix from before the verify-first order: unsigned and not verified.
+  return step === 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' && !identityVerifiedAt
+    ? 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
+    : null
+}
+
 /** What completing the CR invoices: price minus deposit, to two decimals. */
 export function crBalance({ price, deposit }: Pick<ChangeRequestDetail, 'price' | 'deposit'>) {
   return Math.max(0, Math.round(((price ?? 0) - deposit) * 100) / 100)
@@ -79,10 +102,12 @@ const ACTION_CODES = [
   'APPENDIX_TEMPLATE_MISSING',
   'CONTRACT_GENERATION_FAILED',
   'IDENTITY_NOT_VERIFIED',
+  'DOCUMENT_CHANGED',
 ]
 
 /** These mean the CR changed since it was loaded: reload it. */
 const STALE_CODES = [
+  'PROJECT_PAUSED',
   'INVALID_STEP',
   'CHANGE_REQUEST_CLOSED',
   'PROJECT_CANCELLED',
@@ -90,11 +115,13 @@ const STALE_CODES = [
   'PRICE_NOT_AWAITING_CONFIRMATION',
   'PRICE_CHANGED',
   'IDENTITY_NOT_VERIFIED',
+  'DOCUMENT_CHANGED',
 ]
 
 /** Localized message for a failed CR action, by `code`; the backend text is never shown. */
 export function crActionError(err: unknown, t: TFn): string {
   const code = errorCodeOf(err)
+  if (code === 'PROJECT_PAUSED') return t('pause.errorPaused')
   return t(`cr.actions.errors.${code && ACTION_CODES.includes(code) ? code : 'generic'}`)
 }
 

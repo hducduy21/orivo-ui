@@ -44,6 +44,9 @@ export function ScreenAdminClients({ t }: { t: TFn }) {
                   <div style={{ fontSize: 12, color: 'var(--app-ink3)', marginTop: 2 }}>
                     {c.companyName ? c.companyName + ' · ' : ''}{t('admin.clients.since')} {formatDate(c.createdAt)}
                   </div>
+                  <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 2 }}>
+                    {t('country.label')}: {t(`country.${c.country ?? 'VIETNAM'}`)}
+                  </div>
                 </div>
               </div>
 
@@ -71,6 +74,7 @@ export function ScreenAdminClients({ t }: { t: TFn }) {
                     return (
                       <span key={p.id} style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '4px 9px', background: 'var(--ink-50)', border: '1px solid var(--app-border)', borderRadius: 999, fontSize: 12, color: 'var(--app-ink)' }}>
                         <span style={{ width: 7, height: 7, borderRadius: 4, background: projectColor(idx, p.status) }} />{p.name}
+                        {p.status === 'PAUSED' && <span className="text-(--app-ink2)">· {t('projectStatus.PAUSED')}</span>}
                       </span>
                     )
                   })}

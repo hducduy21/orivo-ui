@@ -25,7 +25,7 @@ const scrollIntoView = vi.fn()
 function fillEntity() {
   click(t(`newp_extra.entityTypes.${entity}.l`))
   type(nameInput(), 'Acme')
-  type(screen.getByPlaceholderText('vd. 123 Nguyễn Huệ, Q1, TP.HCM'), '1 Main St')
+  type(screen.getByPlaceholderText(t('newp_extra.addressPh')), '1 Main St')
   type(screen.getByPlaceholderText('901 234 567'), '901234567')
 }
 
@@ -70,7 +70,7 @@ describe('new project wizard on phones', () => {
     vi.mocked(projectsApi.create).mockReturnValue(new Promise(() => {}))
     fillEntity()
     click(t('common.continue'))
-    type(screen.getByPlaceholderText('vd. Website bán hàng Orivo Studio'), 'Shop')
+    type(screen.getByPlaceholderText(t('newp_extra.namePh')), 'Shop')
     type(screen.getByPlaceholderText(t('newp_extra.descPh')), 'A shop')
     click(t('newp_extra.timelines.URGENT.l'))
     click(t('newp.types.website.l'))

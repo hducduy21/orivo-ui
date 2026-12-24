@@ -3,6 +3,7 @@ import type { CustomerSignRequest } from '../../api/types'
 import { errorCodeOf } from '../../data/authRules'
 import { isStaleCrError } from '../../data/changeRequestActions'
 import { serverFieldErrors } from '../../data/projectSpecs'
+import { codeErrorOf } from '../../data/signCode'
 import { SigningForm, type SignOutcome } from '../SigningForm'
 import type { CrActionProps } from './useCrAction'
 
@@ -23,6 +24,7 @@ export function AppendixSigning({
   onStart,
   onUpdated,
   onError,
+  onReload,
   onSigned,
 }: CrActionProps & { viewable: boolean; onSigned?: () => void }) {
   async function submit(request: CustomerSignRequest): Promise<SignOutcome> {
@@ -34,6 +36,8 @@ export function AppendixSigning({
       onSigned?.()
       return { ok: true }
     } catch (err) {
+      const codeError = codeErrorOf(err)
+      if (codeError) return { ok: false, codeError }
       // The CR moved on: the screen shows the reason and reloads, which removes this panel.
       if (isStaleCrError(err)) {
         onError(err)
@@ -50,6 +54,20 @@ export function AppendixSigning({
     }
   }
 
+  async function requestCode() {
+    onStart()
+    const { data } = await changeRequestsApi.requestSignCode(cr.id)
+    if (!data) throw new Error('No signing code')
+    return data
+  }
+
+  function refused(err: unknown): boolean {
+    // The form explains a regenerated appendix itself; the shared text is written for admins.
+    if (!isStaleCrError(err) || errorCodeOf(err) === 'DOCUMENT_CHANGED') return false
+    onError(err)
+    return true
+  }
+
   return (
     <SigningForm
       ready={viewable && !reloading}
@@ -58,6 +76,9 @@ export function AppendixSigning({
       hideTitle
       agreeLabel={t('cr.sign.agree')}
       t={t}
+      onRequestCode={requestCode}
+      onRequestRefused={refused}
+      onReload={() => onReload?.()}
       onSubmit={submit}
     />
   )

@@ -1,6 +1,7 @@
 import { useEffect } from 'react'
 import type { AppLang } from '../../data/i18n'
 import type { Lang } from '../../data/copy'
+import { countryForLang } from '../../data/country'
 import { HOME_COPY } from './homeCopy'
 import type { LeadSubmission } from './lead'
 import { HomeHeader } from './HomeHeader'
@@ -48,7 +49,12 @@ export function HomePage({
         onStart={start}
       />
       <main>
-        <Hero c={c} onSubmit={onSubmitLead} onRedirect={onStartInApp} />
+        <Hero
+          c={c}
+          defaultCountry={countryForLang(lang)}
+          onSubmit={onSubmitLead}
+          onRedirect={onStartInApp}
+        />
         <PortalSection c={c.portal} />
         <ProcessSection c={c.process} />
         <WhySection c={c.why} />

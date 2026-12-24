@@ -4,6 +4,13 @@ export const PROJECT_TABS = ['info', 'contract', 'progress', 'change-requests'] 
 
 export type ProjectTab = (typeof PROJECT_TABS)[number]
 
+const NO_CHANGE_REQUESTS: readonly ProjectTab[] = ['change-requests']
+
+/** Continuous development has no Change Requests (US-141). */
+export function hiddenTabsFor(continuous: boolean): readonly ProjectTab[] | undefined {
+  return continuous ? NO_CHANGE_REQUESTS : undefined
+}
+
 export function isProjectTab(value: string | null): value is ProjectTab {
   return (PROJECT_TABS as readonly string[]).includes(value ?? '')
 }

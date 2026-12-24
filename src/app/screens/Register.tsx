@@ -4,6 +4,10 @@ import { AuthLayout, AUTH_INPUT, AUTH_PRIMARY } from '../../components/AuthLayou
 import { useAuth } from '../../auth/AuthContext'
 import { ConsentCheckbox } from '../../components/ConsentCheckbox'
 import type { TFn, AppLang } from '../../data/i18n'
+import { CountryChoice } from '../../components/CountryChoice'
+import { countryForLang } from '../../data/country'
+import { readStoredLang } from '../../data/uiLanguage'
+import type { CustomerCountry } from '../../api/types'
 import {
   PASSWORD_MAX,
   PHONE_INPUT_PATTERN,
@@ -29,11 +33,14 @@ export function ScreenRegister({
   t,
   lang,
   setLang,
+  globalInvite,
 }: {
   onRegister: () => void
   t: TFn
   lang: AppLang
   setLang: (l: AppLang) => void
+  /** US-127: reached from the invite of a GLOBAL lead. */
+  globalInvite?: boolean
 }) {
   const { register } = useAuth()
   const [fullName, setFullName] = useState('')
@@ -47,6 +54,9 @@ export function ScreenRegister({
   const [consent, setConsent] = useState(false)
   const [consentError, setConsentError] = useState(false)
   const [loading, setLoading] = useState(false)
+  // Follows the language until the visitor picks one (US-126).
+  const [countryChoice, setCountryChoice] = useState<CustomerCountry | null>(null)
+  const country = countryChoice ?? (globalInvite ? 'GLOBAL' : countryForLang(lang))
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
@@ -66,6 +76,7 @@ export function ScreenRegister({
     setConsentError(!consent)
     if (Object.keys(clientErrors).length > 0 || !consent) return
     setLoading(true)
+    const language = readStoredLang()
     const result = await register({
       fullName,
       email,
@@ -73,6 +84,8 @@ export function ScreenRegister({
       ...(phone ? { phone } : {}),
       ...(companyName ? { companyName } : {}),
       privacyPolicyAccepted: true,
+      country,
+      ...(language ? { language } : {}),
     })
     setLoading(false)
     if (result.success) {
@@ -244,6 +257,17 @@ export function ScreenRegister({
           />
           {fieldError('companyName')}
         </div>
+
+        <CountryChoice
+          t={t}
+          value={country}
+          onChange={(c) => {
+            setCountryChoice(c)
+            clearError('country')
+          }}
+          hint={t('country.registerHint')}
+          error={fieldErrors.country}
+        />
 
         <ConsentCheckbox
           id="register-consent"

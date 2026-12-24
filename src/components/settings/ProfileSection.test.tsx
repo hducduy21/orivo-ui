@@ -10,7 +10,7 @@ vi.mock('../../api/user', () => ({
 }))
 vi.mock('../../auth/AuthContext', () => {
   const session = { token: 't', refreshToken: 'r' }
-  return { useAuth: () => ({ session }) }
+  return { useAuth: () => ({ session, updateCountry: vi.fn() }) }
 })
 vi.mock('../../hooks/useAvatar', () => ({ useAvatar: () => ({ src: undefined, refetch: vi.fn() }) }))
 

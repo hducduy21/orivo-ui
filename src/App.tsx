@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { Routes, Route, Navigate, useNavigate, useLocation, useSearchParams } from 'react-router-dom'
 import { HomePage } from './landing/home/HomePage'
 import { ScreenSignIn } from './app/screens/SignIn'
@@ -22,6 +22,7 @@ import { ScreenAdminPayments } from './app/screens/admin/Payments'
 import { ScreenAdminMessages } from './app/screens/admin/Messages'
 import { ScreenAdminNotifications } from './app/screens/admin/Notifications'
 import { ScreenAdminSettings } from './app/screens/admin/Settings'
+import { ScreenAdminPaymentSettings } from './app/screens/admin/PaymentSettings'
 import { ScreenAdminLeads } from './app/screens/admin/Leads'
 import { ScreenAdminLeadNew } from './app/screens/admin/LeadNew'
 import { ScreenAdminLeadDetail } from './app/screens/admin/LeadDetail'
@@ -42,6 +43,8 @@ import { ChatLinkRedirect } from './components/ChatLinkRedirect'
 import { ChatWidgetProvider } from './components/ChatWidgetContext'
 import { useAsync } from './hooks/useAsync'
 import { useUnreadCount } from './hooks/useUnreadCount'
+import { useUiLanguage } from './hooks/useUiLanguage'
+import { INVITE_FLOW_PATHS, readInviteGlobal, storeInviteGlobal } from './data/inviteCountry'
 import { userApi } from './api/user'
 import { ProjectInvitePage } from './invite/ProjectInvitePage'
 import { publicLeadsApi } from './api/leads'
@@ -50,13 +53,14 @@ import { makeT } from './data/i18n'
 import { CompanyPage } from './landing/pages/CompanyPage'
 import type { AppLang } from './data/i18n'
 import type { Lang } from './data/copy'
+import type { CustomerCountry } from './api/types'
 
 type RouteKey = 'dashboard' | 'projects' | 'project-detail' | 'contract' | 'cr-new' | 'cr-detail' | 'new' | 'payments' | 'notifications' | 'settings'
 
 const TOPBAR: Record<RouteKey, (t: ReturnType<typeof makeT>, name?: string) => { title: string; sub?: string; breadcrumbs?: string[] }> = {
   dashboard: (t) => ({ title: t('nav.dashboard') }),
   projects: (t) => ({ title: t('nav.projects') }),
-  'project-detail': (t, name) => ({ title: name ?? 'Project', breadcrumbs: [t('nav.projects'), name ?? ''] }),
+  'project-detail': (t, name) => ({ title: name ?? t('nav.projects'), breadcrumbs: [t('nav.projects'), name ?? ''] }),
   contract: (t) => ({ title: t('contractView.title'), breadcrumbs: [t('nav.projects'), t('contractView.title')] }),
   'cr-new': (t) => ({ title: t('cr.new'), breadcrumbs: [t('nav.projects'), t('cr.new')] }),
   'cr-detail': (t) => ({ title: t('cr.detail.title'), breadcrumbs: [t('nav.projects'), t('cr.detail.title')] }),
@@ -81,7 +85,7 @@ function deriveRoute(pathname: string): { key: RouteKey; projectName?: string } 
   return { key: 'dashboard' }
 }
 
-type AdminRouteKey = 'dashboard' | 'projects' | 'leads' | 'clients' | 'messages' | 'payments' | 'notifications' | 'settings'
+type AdminRouteKey = 'dashboard' | 'projects' | 'leads' | 'clients' | 'messages' | 'payments' | 'notifications' | 'settings' | 'paymentSettings'
 
 function deriveAdminRoute(pathname: string): AdminRouteKey {
   if (pathname.startsWith('/admin/projects')) return 'projects'
@@ -91,6 +95,7 @@ function deriveAdminRoute(pathname: string): AdminRouteKey {
   if (pathname.startsWith('/admin/payments')) return 'payments'
   if (pathname.startsWith('/admin/notifications')) return 'notifications'
   if (pathname.startsWith('/admin/settings')) return 'settings'
+  if (pathname.startsWith('/admin/payment-settings')) return 'paymentSettings'
   return 'dashboard'
 }
 
@@ -115,7 +120,18 @@ function LandingRoute({ lang, setLang }: { lang: Lang; setLang: (l: AppLang) => 
   )
 }
 
-function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
+/** Read once per visit; `null` when there is none or storage is unavailable. */
+function takeSessionNotice(): string | null {
+  try {
+    const notice = sessionStorage.getItem('orivo_session_expired')
+    if (notice) sessionStorage.removeItem('orivo_session_expired')
+    return notice
+  } catch {
+    return null
+  }
+}
+
+function LoginRoute({ lang, setLang, globalInvite }: { lang: AppLang; setLang: (l: AppLang) => void; globalInvite: boolean }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { session } = useAuth()
@@ -127,19 +143,18 @@ function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) =>
   const returnTo = peekReturnTo()
   if (session) return <Navigate to={returnTo ?? postLoginTarget(from, session.role)} replace />
   const googleError = searchParams.get('error') ?? undefined
-  const notice = sessionStorage.getItem('orivo_session_expired')
-  if (notice) sessionStorage.removeItem('orivo_session_expired')
+  const notice = takeSessionNotice()
   const sessionExpired = notice === '1'
   const accountNotice = notice === 'ACCOUNT_BANNED' || notice === 'ACCOUNT_DISABLED' ? notice : undefined
-  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(returnTo ?? postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} />
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(returnTo ?? postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} globalInvite={globalInvite} />
 }
 
-function RegisterRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
+function RegisterRoute({ lang, setLang, globalInvite }: { lang: AppLang; setLang: (l: AppLang) => void; globalInvite: boolean }) {
   const navigate = useNavigate()
   const { session } = useAuth()
   const returnTo = peekReturnTo()
   if (session) return <Navigate to={returnTo ?? '/app'} replace />
-  return <ScreenRegister t={makeT(lang)} lang={lang} setLang={setLang} onRegister={() => navigate(returnTo ?? '/app')} />
+  return <ScreenRegister t={makeT(lang)} lang={lang} setLang={setLang} globalInvite={globalInvite} onRegister={() => navigate(returnTo ?? '/app')} />
 }
 
 function AppShell({ dark, setDark, lang, setLang }: {
@@ -281,6 +296,7 @@ function AdminShell({ dark, setDark, lang, setLang }: {
             <Route path="payments" element={<ScreenAdminPayments t={t} />} />
             <Route path="notifications" element={<ScreenAdminNotifications t={t} onMarkRead={refetchUnread} />} />
             <Route path="settings" element={<ScreenAdminSettings t={t} />} />
+            <Route path="payment-settings" element={<ScreenAdminPaymentSettings t={t} />} />
             <Route path="*" element={<ZoneFallback zone="admin" />} />
           </Routes>
         </main>
@@ -290,26 +306,35 @@ function AdminShell({ dark, setDark, lang, setLang }: {
   )
 }
 
-export default function App() {
+function AppRoutes() {
   const [dark, setDark] = useState(false)
-  const [lang, setLang] = useState<AppLang>('vi')
+  const { session } = useAuth()
+  const { pathname } = useLocation()
+  // US-127: the invite of a GLOBAL lead defaults the pages around it to English and "Global".
+  const [inviteGlobal, setInviteGlobal] = useState(readInviteGlobal)
+  const onLeadCountry = useCallback((country: CustomerCountry) => {
+    storeInviteGlobal(country === 'GLOBAL')
+    setInviteGlobal(country === 'GLOBAL')
+  }, [])
+  const globalInvite = inviteGlobal && INVITE_FLOW_PATHS.includes(pathname)
+  const [lang, setLang] = useUiLanguage(session?.country ?? (globalInvite ? 'GLOBAL' : undefined))
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
   }, [dark])
 
   return (
-    <AuthProvider>
-      <RouteMeta />
+    <>
+      <RouteMeta lang={lang as Lang} />
       <Routes>
         <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} />} />
         <Route path="/company" element={<CompanyPage lang={lang as Lang} setLang={setLang} />} />
         <Route path="/about" element={<Navigate to="/company#about" replace />} />
         <Route path="/team" element={<Navigate to="/company#team" replace />} />
         <Route path="/careers" element={<Navigate to="/company#careers" replace />} />
-        <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
-        <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} />} />
-        <Route path="/project-invite" element={<ProjectInvitePage lang={lang} setLang={setLang} />} />
+        <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} globalInvite={globalInvite} />} />
+        <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} globalInvite={globalInvite} />} />
+        <Route path="/project-invite" element={<ProjectInvitePage lang={lang} setLang={setLang} onLeadCountry={onLeadCountry} />} />
         <Route path="/auth/callback" element={<GoogleCallback />} />
         <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
         <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />
@@ -318,6 +343,14 @@ export default function App() {
         <Route path="/admin/*" element={<AdminRoute t={makeT(lang)}><UserProfileProvider><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></AdminRoute>} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
+    </>
+  )
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <AppRoutes />
     </AuthProvider>
   )
 }

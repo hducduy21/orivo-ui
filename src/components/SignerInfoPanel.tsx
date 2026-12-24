@@ -13,15 +13,17 @@ import {
   type SignerField,
   type SignerForm,
 } from '../data/signerInfo'
-import { fieldGrid, linkButton, stepLabel, stepTitle } from './sign/styles'
+import { fieldGrid, linkButton, notice, stepLabel, stepTitle } from './sign/styles'
 import { Button, Input, Select, Textarea } from './ui'
 
 const INVALID_STEP = "This action is not allowed at the project's current step"
 const NOT_ACTIVE = 'The project is not active'
+const PAUSED = 'The project is paused'
 /** Error responses carry only `message`, so these are matched by the exact text. */
 const ERRORS: Record<string, string> = {
   [INVALID_STEP]: 'contractView.errorInvalidStep',
   [NOT_ACTIVE]: 'contractView.errorNotActive',
+  [PAUSED]: 'pause.errorPaused',
   'Failed to generate the contract': 'contractView.errorGeneration',
   'The contract template (reports/contract.jrxml) is missing': 'contractView.errorGeneration',
   'Contract not found': 'contractView.notFound',
@@ -32,6 +34,12 @@ type Props = {
   projectId: string
   contract: ContractInfo | null | undefined
   initial: SignerForm
+  /** US-129: a global signer is told what to do with a document that is not a passport. */
+  global?: boolean
+  /** The submitted information waits for the identity verification. */
+  awaiting: boolean
+  /** An admin verified the identity for the current document: it may be signed. */
+  verified: boolean
   t: TFn
   onRegenerated: () => void
   /** The project moved on (wrong step / not active); the panel may be removed by the reload. */
@@ -40,11 +48,14 @@ type Props = {
   children?: (ready: boolean) => ReactNode
 }
 
-/** Owner's signer information next to the contract, with "Regenerate". */
+/** Owner's signer information next to the contract: send, wait for verification, sign (US-116). */
 export function SignerInfoPanel({
   projectId,
   contract,
   initial,
+  global = false,
+  awaiting,
+  verified,
   t,
   onRegenerated,
   onStale,
@@ -56,11 +67,31 @@ export function SignerInfoPanel({
   const [serverErrors, setServerErrors] = useState<Record<string, string>>({})
   const [error, setError] = useState('')
   const [busy, setBusy] = useState(false)
-  const [step, setStep] = useState<1 | 2>(1)
+  const [editing, setEditing] = useState(false)
+  // Contract generation time at the last submit; equal until the reloaded project arrives.
+  const [sentFrom, setSentFrom] = useState<string | null>()
 
   const errors = validateSigner(form)
   const valid = Object.keys(errors).length === 0
-  const ready = !busy && isSignerInfoReady(contract, form)
+  const ready = !busy && verified && isSignerInfoReady(contract, form)
+  const sent = sentFrom !== undefined && (contract?.generatedAt ?? null) === sentFrom
+  const phase = editing
+    ? 'form'
+    : awaiting || sent
+      ? 'waiting'
+      : verified && contract?.signerInfoSubmittedAt
+        ? 'sign'
+        : 'form'
+  // US-118: information sent before the verify-first order, to be confirmed once more.
+  const confirmAgain = !verified && !awaiting && !!contract?.signerInfoSubmittedAt
+
+  function stopEditing() {
+    setEditing(false)
+    setForm(initial)
+    setTouched({})
+    setServerErrors({})
+    setError('')
+  }
 
   function set(field: SignerField, value: string) {
     setForm((prev) => ({ ...prev, [field]: value }))
@@ -84,8 +115,9 @@ export function SignerInfoPanel({
       const result = await projectsApi.regenerateContract(projectId, values)
       if (result.success) {
         setForm(values)
+        setSentFrom(contract?.generatedAt ?? null)
+        setEditing(false)
         onRegenerated()
-        setStep(2)
       } else {
         setError(result.message || t('contractView.errorGeneration'))
       }
@@ -95,7 +127,7 @@ export function SignerInfoPanel({
         : ''
       const text = ERRORS[message] ? t(ERRORS[message]) : message || t('common.saveFailed')
       setServerErrors(serverFieldErrors(err))
-      if (message === INVALID_STEP || message === NOT_ACTIVE) onStale(text)
+      if (message === INVALID_STEP || message === NOT_ACTIVE || message === PAUSED) onStale(text)
       else setError(text)
     } finally {
       setBusy(false)
@@ -136,27 +168,42 @@ export function SignerInfoPanel({
     )
   }
 
-  if (step === 2)
+  const summary = (
+    <p className="m-0 mt-1 text-v2-ink3 wrap-anywhere">
+      {t('sign.summary', {
+        name: form.name,
+        idType: t(`contractView.idType.${form.idType}`),
+        idNumber: form.idNumber,
+      })}{' '}
+      <button
+        type="button"
+        className={`${linkButton} inline-flex min-h-11 items-center`}
+        disabled={busy}
+        onClick={() => setEditing(true)}
+      >
+        {t('sign.edit')}
+      </button>
+    </p>
+  )
+
+  if (phase === 'waiting')
+    return (
+      <div className="flex flex-col gap-3">
+        <div role="status">
+          <h2 className={stepTitle}>{t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION')}</h2>
+          <p className="m-0 mt-1 text-v2-ink2">{t('sign.waitingBody')}</p>
+        </div>
+        {summary}
+      </div>
+    )
+
+  if (phase === 'sign')
     return (
       <div className="flex flex-col gap-4">
         <div>
           <div className={stepLabel}>{t('sign.step', { n: 2 })}</div>
           <h2 className={stepTitle}>{t('sign.step2Title')}</h2>
-          <p className="m-0 mt-1 text-v2-ink3">
-            {t('sign.summary', {
-              name: form.name,
-              idType: t(`contractView.idType.${form.idType}`),
-              idNumber: form.idNumber,
-            })}{' '}
-            <button
-              type="button"
-              className={`${linkButton} inline-flex min-h-11 items-center`}
-              disabled={busy}
-              onClick={() => setStep(1)}
-            >
-              {t('sign.edit')}
-            </button>
-          </p>
+          {summary}
         </div>
         {children?.(ready)}
       </div>
@@ -179,6 +226,16 @@ export function SignerInfoPanel({
         </h2>
         <p className="m-0 mt-1 text-v2-ink3">{t('sign.step1Hint')}</p>
       </div>
+      {confirmAgain && (
+        <div role="note" className={notice}>
+          {t('sign.confirmAgain')}
+        </div>
+      )}
+      {verified && (
+        <div role="note" className={notice}>
+          {t('sign.reverifyWarning')}
+        </div>
+      )}
       {textField('name', { autoComplete: 'name', maxLength: SIGNER_MAX.name })}
       <div className={fieldGrid}>
         <Select
@@ -195,7 +252,12 @@ export function SignerInfoPanel({
         {textField('idNumber', {
           autoComplete: 'off',
           // BUG-122: the CCCD rule hint is hidden; its validation and error message stay.
-          hint: form.idType === 'CCCD' ? undefined : t(`contractView.idHint.${form.idType}`),
+          hint:
+            form.idType === 'CCCD'
+              ? undefined
+              : global && form.idType === 'PASSPORT'
+                ? `${t('contractView.idHint.PASSPORT')} ${t('contractView.otherDocumentNote')}`
+                : t(`contractView.idHint.${form.idType}`),
         })}
       </div>
       <div className={fieldGrid}>
@@ -216,8 +278,18 @@ export function SignerInfoPanel({
         </div>
       )}
       <Button type="submit" disabled={busy || !valid} aria-busy={busy}>
-        {busy ? t('contractView.regenerating') : t('sign.updateAndSign')}
+        {busy ? t('contractView.regenerating') : t('sign.sendForVerification')}
       </Button>
+      {editing && (
+        <button
+          type="button"
+          className={`${linkButton} min-h-11 self-start`}
+          disabled={busy}
+          onClick={stopEditing}
+        >
+          {t('sign.keepCurrent')}
+        </button>
+      )}
     </form>
   )
 }

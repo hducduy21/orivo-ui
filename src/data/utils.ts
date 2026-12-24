@@ -2,6 +2,8 @@ import type { ProjectStage, ProjectStatus, ProjectType, ProjectSummaryResponse }
 import { STAGES } from './mock'
 import { businessToday, parseCalendarDate, parseServerDate } from './serverDate'
 import type { TFn } from './i18n'
+import { getDisplayLang } from './displayLang'
+import { formatMoney } from './money'
 import { ownPaid } from './projectBalance'
 
 export const STAGE_ORDER: ProjectStage[] = [
@@ -54,8 +56,12 @@ export function relativeTime(iso: string, t?: TFn): string {
 
 /** `20/12/2026` in Vietnamese, `20 Dec 2026` in English. */
 export function formatUiDate(date: Date, t: TFn): string {
-  const month = t('notif.lang') === 'en' ? 'short' : '2-digit'
-  const day = month === 'short' ? 'numeric' : '2-digit'
+  return formatDay(date, t('notif.lang') === 'en')
+}
+
+function formatDay(date: Date, english: boolean): string {
+  const month = english ? 'short' : '2-digit'
+  const day = english ? 'numeric' : '2-digit'
   return new Intl.DateTimeFormat('en-GB', { day, month, year: 'numeric' }).format(date)
 }
 
@@ -77,17 +83,15 @@ export function isValidPhone(phone: string): boolean {
   return /^\+?\d{9,12}$/.test(phone.replace(/[\s.\-()]/g, ''))
 }
 
-const VND_GROUPING = new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 })
-
 /** For amounts that are always VND (aggregate totals). Project amounts use `formatMoney`. */
 export function formatVND(amount: number): string {
-  return `${VND_GROUPING.format(amount)} VND`
+  return formatMoney(Math.round(amount), 'VND')
 }
 
 export function formatDate(iso: string | null | undefined): string {
   if (!iso) return '—'
   const date = parseCalendarDate(iso) ?? parseServerDate(iso)
-  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  return formatDay(date, getDisplayLang() === 'en')
 }
 
 /** List/table date per UI language (`20/12/2026` vi, `20 Dec 2026` en); accepts date-only values and timestamps. */
@@ -97,12 +101,20 @@ export function formatUiDateValue(value: string | null | undefined, t: TFn): str
   return Number.isNaN(date.getTime()) ? value : formatUiDate(date, t)
 }
 
+/** Date and time of a server timestamp in the browser zone, per UI language. */
+export function formatUiDateTime(value: string, t: TFn): string {
+  const date = parseServerDate(value)
+  if (Number.isNaN(date.getTime())) return value
+  const time = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit' }).format(date)
+  return `${formatUiDate(date, t)} ${time}`
+}
+
 /** For date-only values (`YYYY-MM-DD`): includes the year and never shifts with the time zone. */
 export function formatCalendarDate(date: string | null | undefined): string {
   if (!date) return '—'
   const day = parseCalendarDate(date)
   if (!day) return date
-  return day.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  return formatDay(day, getDisplayLang() === 'en')
 }
 
 const EXTENSION_MIME_TYPES: Record<string, string> = {
@@ -130,6 +142,14 @@ export type AdminFlag = 'unpriced' | 'overdue' | 'unpaid'
 
 /** Best-effort attention flag derived from fields already on `ProjectSummaryResponse` — the backend has no dedicated flag field. */
 export function adminProjectFlag(p: ProjectSummaryResponse): AdminFlag | null {
+  // US-124/125: a paused or cancelled project is never flagged.
+  if (p.status === 'PAUSED' || p.status === 'CANCELLED') return null
+  if (p.contractType === 'CONTINUOUS') {
+    // US-141: no price and no handover; a rate takes the price's place.
+    if (p.pointRate == null) return 'unpriced'
+    if (p.status !== 'COMPLETED' && p.dueDate && p.dueDate < businessToday()) return 'overdue'
+    return (p.billing?.outstandingAmount ?? 0) > 0 ? 'unpaid' : null
+  }
   if (p.price == null) return 'unpriced'
   if (p.dueDate && p.dueDate < businessToday() && p.step !== 'HANDOVER') return 'overdue'
   if (ownPaid(p) < p.price) return 'unpaid'
@@ -140,5 +160,6 @@ export function adminProjectFlag(p: ProjectSummaryResponse): AdminFlag | null {
 export function projectColor(stage: number, status?: ProjectStatus | null): string {
   if (status === 'CANCELLED') return 'var(--status-cancelled)'
   if (status === 'COMPLETED') return 'var(--status-completed)'
+  if (status === 'PAUSED') return 'var(--accent-amber)'
   return STAGES[stage].color
 }

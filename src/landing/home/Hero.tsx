@@ -1,3 +1,4 @@
+import type { CustomerCountry } from '../../api/types'
 import type { HomeCopy } from './homeCopy'
 import type { LeadSubmission } from './lead'
 import { Globe } from './Globe'
@@ -14,10 +15,12 @@ export function Hero({
   c,
   onSubmit,
   onRedirect,
+  defaultCountry,
 }: {
   c: HomeCopy
   onSubmit: (values: LeadSubmission) => Promise<void>
   onRedirect?: () => void
+  defaultCountry: CustomerCountry
 }) {
   const { hero } = c
   return (
@@ -55,7 +58,12 @@ export function Hero({
         </div>
         <div className="hm-hero-card">
           <Globe />
-          <StarterCard c={c.starter} onSubmit={onSubmit} onRedirect={onRedirect} />
+          <StarterCard
+            c={c.starter}
+            defaultCountry={defaultCountry}
+            onSubmit={onSubmit}
+            onRedirect={onRedirect}
+          />
         </div>
       </div>
     </section>

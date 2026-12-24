@@ -27,17 +27,20 @@ describe('bannerFor', () => {
     ],
     ['CONFIRM_PRICE_RE_ESTIMATE', 'CONFIRM_PRICE_RE_ESTIMATE', false, []],
     ['CONFIRM_CONTRACT_GENERATING', 'CONTRACT_GENERATING', false, []],
-    [
-      'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN',
-      'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN',
-      true,
-      ['sign'],
-    ],
-    ['CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION', 'CONTRACT_REVIEW', false, []],
+    ['CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION', 'CONTRACT_VERIFY', false, []],
     ['BUILD', 'BUILD', false, []],
     ['HANDOVER', 'HANDOVER', false, []],
   ] as [ProjectStep, string, boolean, string[]][])('%s', (step, key, needs, actions) => {
     expect(bannerFor(step, 0, null)).toEqual({ key, needsAction: needs, actions })
+  })
+
+  it('offers to sign only after the identity is verified', () => {
+    const step = 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN'
+    expect(bannerFor(step, 0, null)).toMatchObject({
+      key: 'CONFIRM_SIGNER',
+      actions: ['confirmSigner'],
+    })
+    expect(bannerFor(step, 0, null, true)).toMatchObject({ key: step, actions: ['sign'] })
   })
 
   it('offers appendices then payment at BUILD', () => {
@@ -66,6 +69,11 @@ describe('payableInvoice', () => {
 describe('document counts', () => {
   const docs = [
     { type: 'CONTRACT', status: 'FULLY_SIGNED' },
+    {
+      type: 'APPENDIX',
+      status: 'AWAITING_CUSTOMER_SIGNATURE',
+      identityVerifiedAt: '2026-12-01T00:00:00Z',
+    },
     { type: 'APPENDIX', status: 'AWAITING_CUSTOMER_SIGNATURE' },
     { type: 'APPENDIX', status: 'FULLY_SIGNED' },
   ] as ContractDocument[]

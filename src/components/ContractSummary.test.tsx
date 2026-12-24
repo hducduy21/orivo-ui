@@ -16,7 +16,7 @@ describe('ContractSummary', () => {
       />,
     )
     expect(screen.getByText('FP-2026-0001')).toBeTruthy()
-    expect(screen.getByText('Jan 1, 2026')).toBeTruthy()
+    expect(screen.getByText('01/01/2026')).toBeTruthy()
   })
 
   it('shows a dash while there is no sign date', () => {

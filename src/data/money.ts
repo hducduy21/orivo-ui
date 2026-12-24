@@ -1,3 +1,6 @@
+import { getDisplayLang } from './displayLang'
+import type { AppLang } from './i18n'
+
 /** Currencies a new project can be created in. Older rows may carry others (EUR/SGD/AUD). */
 export const PROJECT_CURRENCIES = ['VND', 'USD'] as const
 export type ProjectCurrency = (typeof PROJECT_CURRENCIES)[number]
@@ -20,10 +23,39 @@ const NUMBER_FORMATS = [0, 2].map(
     }),
 )
 
-/** `50.000.000 VND`, `2.000,00 USD`. */
-export function formatMoney(amount: number, currency?: string | null): string {
+const ENGLISH_FORMATS = [0, 2].map(
+  (digits) =>
+    new Intl.NumberFormat('en-US', {
+      minimumFractionDigits: digits,
+      maximumFractionDigits: digits,
+    }),
+)
+
+/** `50.000.000 VND`, `2.000,00 USD` in Vietnamese; `VND 50,000,000`, `USD 2,000.00` in English. */
+export function formatMoney(
+  amount: number,
+  currency?: string | null,
+  lang: AppLang = getDisplayLang(),
+): string {
   const code = currencyOf(currency)
-  return `${NUMBER_FORMATS[decimalsOf(code) ? 1 : 0].format(amount)} ${code}`
+  const index = decimalsOf(code) ? 1 : 0
+  return lang === 'en'
+    ? `${code} ${ENGLISH_FORMATS[index].format(amount)}`
+    : `${NUMBER_FORMATS[index].format(amount)} ${code}`
+}
+
+/** An exchange rate, grouped as the UI language writes numbers. */
+export function formatRate(rate: number): string {
+  const locale = getDisplayLang() === 'en' ? 'en-US' : 'de-DE'
+  return new Intl.NumberFormat(locale, { maximumFractionDigits: 4 }).format(rate)
+}
+
+/**
+ * Money inputs follow the language: `2.000,5` in Vietnamese, `2,000.5` in English. The rules below
+ * are written for the Vietnamese marks, so English text is mirrored on the way in and out.
+ */
+function mirror(text: string): string {
+  return getDisplayLang() === 'en' ? text.replace(/[.,]/g, (c) => (c === '.' ? ',' : '.')) : text
 }
 
 /** Half of the price, rounded half-up to the currency's precision (same rule as the backend). */
@@ -114,6 +146,14 @@ export function formatMoneyInput(
   currency: string | null | undefined,
   previous = '',
 ): string {
+  return mirror(formatVietnameseInput(mirror(raw), currency, mirror(previous)))
+}
+
+function formatVietnameseInput(
+  raw: string,
+  currency: string | null | undefined,
+  previous: string,
+): string {
   const text = raw.trim()
   const pattern = patternOf(currency)
   // Only VND commas are thousands separators.
@@ -135,21 +175,33 @@ export function formatMoneyInput(
   return /^\d*$/.test(inserted) && pattern.test(ungrouped) ? group(ungrouped) : text
 }
 
+/**
+ * The input text after the currency changes (no conversion). VND has no decimals, so those of a
+ * valid amount are dropped when switching to it.
+ */
+export function switchInputCurrency(text: string, from: string, to: string): string {
+  const amount = parseMoneyInput(text, from)
+  if (to === 'VND' && amount !== undefined && !Number.isNaN(amount))
+    return amountToInput(Math.trunc(amount))
+  return formatMoneyInput(text, to)
+}
+
 /** `undefined` for an empty input, NaN for text that is not an amount in this currency. */
 export function parseMoneyInput(
   value: string,
   currency: string | null | undefined,
 ): number | undefined {
   if (!value) return undefined
-  if (!patternOf(currency).test(value)) return NaN
-  return Number(value.replace(/\./g, '').replace(',', '.'))
+  const text = mirror(value)
+  if (!patternOf(currency).test(text)) return NaN
+  return Number(text.replace(/\./g, '').replace(',', '.'))
 }
 
 /** The input text for a stored amount, e.g. `2000.5` → `2.000,5`. */
 export function amountToInput(amount: number | null | undefined): string {
   if (amount == null) return ''
   const text = String(amount).replace('.', ',')
-  return DECIMAL_TEXT.test(text) ? group(text) : text
+  return mirror(DECIMAL_TEXT.test(text) ? group(text) : text)
 }
 
 export function hasInvalidDecimals(amount: number | undefined, currency?: string | null): boolean {

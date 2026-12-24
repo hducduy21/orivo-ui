@@ -10,6 +10,7 @@ export function paidMethodLabel(
   if (invoice.paymentMethod === 'MANUAL') return t('invoicePaid.manual')
   if (invoice.paymentMethod === null) return t('invoicePaid.legacy')
   if (invoice.paymentMethod === 'PAYOS_QR') return t('invoicePaid.payos')
+  if (invoice.paymentMethod === 'SWIFT') return t('invoicePaid.swift')
   // Legacy rows may hold free text.
   return invoice.paymentMethod
 }

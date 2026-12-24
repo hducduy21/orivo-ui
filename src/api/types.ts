@@ -17,11 +17,17 @@ export type ProjectDomain =
 export type ProjectMarket = 'B2B' | 'B2C' | 'B2B2C' | 'D2C' | 'INTERNAL'
 export type ProjectComplexity = 'SIMPLE' | 'MODERATE' | 'COMPLEX' | 'ENTERPRISE'
 export type ProjectTimeline = 'URGENT' | 'ORIVO_ESTIMATE' | 'LONG_TERM'
-export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER'
+export type ProjectContractType = 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER' | 'CONTINUOUS'
 
 /** Never a response field (US-67): derived from `step` with `stageFromStep`; also the admin filter value. */
 export type ProjectStage = 'REQUIREMENTS' | 'CONFIRM' | 'BUILD' | 'HANDOVER'
-export type ProjectStatus = 'ACTIVE' | 'COMPLETED' | 'CANCELLED'
+export type ProjectStatus = 'ACTIVE' | 'PAUSED' | 'COMPLETED' | 'CANCELLED'
+
+/** Latest recorded change to the current project status (US-124). */
+export interface ProjectStatusInfo {
+  reason?: string | null
+  changedAt: string
+}
 export type ProjectStep =
   | 'REQUIREMENT_ANALYSIS'
   | 'CONFIRM_PRICE_ESTIMATING'
@@ -37,8 +43,8 @@ export type ProjectStep =
   | 'BUILD'
   | 'HANDOVER'
 export type PriceDecision = 'CONFIRMED' | 'RE_ESTIMATE'
-export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE'
-export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE'
+export type InvoiceKind = 'DEPOSIT' | 'FINAL_BALANCE' | 'PERIOD'
+export type InvoiceStatus = 'PENDING' | 'PAID' | 'OVERDUE' | 'CANCELLED' | 'AWAITING_CONFIRMATION'
 export type NotificationKind = 'BUILD' | 'PAYMENT' | 'UPLOAD' | 'GENERAL'
 export type UserRole = 'ADMIN' | 'CUSTOMER'
 export type EmailLanguage = 'vi' | 'en'
@@ -46,19 +52,29 @@ export type NotificationType =
   | 'ADMIN_LEAD_CREATED'
   | 'ADMIN_LEAD_CLAIMED'
   | 'PRICE_ESTIMATED'
+  | 'POINT_RATE_PROPOSED'
   | 'CONTRACT_READY'
   | 'CONTRACT_SIGNED'
+  | 'SIGNING_PROCESS_CHANGED'
   | 'STAGE_ADVANCED'
   | 'PROJECT_STATUS_CHANGED'
   | 'INVOICE_CREATED'
   | 'PAYMENT_RECEIVED'
   | 'INVOICE_DUE_SOON'
   | 'INVOICE_OVERDUE'
+  | 'INVOICE_VOIDED'
   | 'ADMIN_PROJECT_CREATED'
   | 'ADMIN_PRICE_CONFIRMED'
   | 'ADMIN_RE_ESTIMATE_REQUESTED'
+  | 'ADMIN_POINT_RATE_CONFIRMED'
+  | 'ADMIN_POINT_RATE_RE_ESTIMATE_REQUESTED'
+  | 'ADMIN_IDENTITY_VERIFICATION_REQUIRED'
+  | 'IDENTITY_VERIFIED'
   | 'ADMIN_CUSTOMER_SIGNED'
   | 'ADMIN_PAYMENT_RECEIVED'
+  | 'ADMIN_PAYMENT_AFTER_CANCEL'
+  | 'ADMIN_TRANSFER_REPORTED'
+  | 'TRANSFER_NOT_RECEIVED'
   | 'ADMIN_CR_CREATED'
   | 'CR_REJECTED'
   | 'CR_PRICE_ESTIMATED'
@@ -67,12 +83,16 @@ export type NotificationType =
   | 'CR_CANCELLED'
   | 'CR_APPENDIX_READY'
   | 'ADMIN_CR_CUSTOMER_SIGNED'
+  | 'ADMIN_CR_VERIFICATION_REQUIRED'
+  | 'CR_IDENTITY_VERIFIED'
 
 export interface ApiResult<T> {
   success: boolean
   message: string
   data: T | null
 }
+
+export type CustomerCountry = 'VIETNAM' | 'GLOBAL'
 
 export interface UserProfileResponse {
   id: string
@@ -82,6 +102,7 @@ export interface UserProfileResponse {
   companyName: string | null
   displayTitle: string | null
   role: UserRole
+  country?: CustomerCountry
   avatarHue: number
   /** Null when the user has no avatar: do not request GET /api/users/{id}/avatar (BUG-049). */
   avatarUrl: string | null
@@ -105,6 +126,12 @@ export interface NotificationPreferenceResponse {
 }
 
 export interface ProjectSummaryResponse {
+  /** Null on older projects = FIXED_PRICE (US-137). */
+  contractType?: ProjectContractType | null
+  /** Rate per story point of a CONTINUOUS project; null until the first rate (US-137). */
+  pointRate?: number | null
+  /** Owner and admins (US-140, in lists since US-141); null for Fixed Price. */
+  billing?: ProjectBilling | null
   id: string
   code: string
   name: string
@@ -125,6 +152,8 @@ export interface ProjectSummaryResponse {
   dueDate: string | null
   leadName: string | null
   customerName: string
+  /** US-127: owner's country when the project was created. */
+  country?: CustomerCountry
   createdAt: string
 }
 
@@ -182,6 +211,14 @@ export interface CustomerSignRequest {
   signatureImage: string
   agreed: boolean
   signPlace: string
+  /** Code emailed by the sign-code endpoint of the same document (US-119). */
+  otpCode: string
+}
+
+export interface SignCodeResponse {
+  maskedEmail: string
+  expiresAt: string
+  resendAvailableAt: string
 }
 
 /** Body of `POST /api/admin/projects/{id}/contract/orivo-sign`. */
@@ -206,6 +243,8 @@ export interface SignerInfo {
 export interface ContractInfo {
   number: string
   type: ProjectContractType
+  /** Document version (US-116), sent back as `documentRevision` when verifying; 0 before that release. */
+  revision?: number
   /** `YYYY-MM-DD`; null until the first successful generation. */
   signDate?: string | null
   signPlace?: string | null
@@ -227,7 +266,34 @@ export interface NonFunctionalRequirement {
   testMethod?: string | null
 }
 
+export type ProjectCompletionBlocker =
+  | 'NOT_ACTIVE'
+  | 'NOT_AT_HANDOVER'
+  | 'NOT_AT_BUILD'
+  | 'BALANCE_NOT_ISSUED'
+  | 'TRANSFER_NOT_CONFIRMED'
+  | 'INVOICES_NOT_PAID'
+
+export interface ProjectCompletion {
+  ready: boolean
+  blocker: ProjectCompletionBlocker | null
+}
+
+export interface ProjectBalance {
+  /** Price minus the project deposit invoice; null without a price, <= 0 = nothing to bill. */
+  amount: number | null
+  issued: boolean
+}
+
 export interface ProjectDetailResponse extends ProjectSummaryResponse {
+  /** Admins only: suggested first rate, null once one was sent. */
+  defaultPointRate?: number | null
+  /** Null when no status change was recorded. After a resume it holds the resume reason. */
+  statusInfo?: ProjectStatusInfo | null
+  /** Admins only (US-123); null for customers. */
+  completion?: ProjectCompletion | null
+  /** Admins only (US-122); null for customers. */
+  projectBalance?: ProjectBalance | null
   description: string
   targetLaunch: string | null
   audience: string | null
@@ -257,7 +323,6 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   styleReferenceUrl?: string | null
   expectedUsers?: string | null
   // Collab
-  contractType?: ProjectContractType | null
   nda?: boolean | null
   /** Set with the price; null on older rows. */
   developmentDays?: number | null
@@ -267,8 +332,27 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
   contractAvailable?: boolean
   /** Null until a contract record exists (first generation attempt). */
   contract?: ContractInfo | null
-  /** When an admin verified the customer's identity (UTC); null when not verified (US-22). Verifier is not exposed. */
+  /** When an admin verified the customer's identity (UTC); null when not verified (US-22). */
   identityVerifiedAt?: string | null
+  /** How and by whom (US-116). Admins only: always null for customers. */
+  identityVerification?: IdentityVerification | null
+}
+
+export type IdentityVerificationMethod = 'VIDEO_CALL' | 'IN_PERSON' | 'PHONE_CALL' | 'OTHER'
+
+export interface IdentityVerificationRequest {
+  method: IdentityVerificationMethod
+  note: string
+  /** `contract.revision` or `appendixRevision` as shown to the admin. */
+  documentRevision: number
+}
+
+/** `method` and `note` are null for verifications from before US-116. */
+export interface IdentityVerification {
+  method?: IdentityVerificationMethod | null
+  note?: string | null
+  verifiedByName?: string | null
+  verifiedAt?: string
 }
 
 /**
@@ -278,7 +362,6 @@ export interface ProjectDetailResponse extends ProjectSummaryResponse {
 export interface AdminUpdateProjectRequest {
   name?: string
   type?: ProjectType
-  status?: ProjectStatus
   description?: string
   dueDate?: string | null
   features?: string[]
@@ -318,9 +401,47 @@ export interface ProjectLinks {
   boardLink?: string | null
 }
 
+/** What a PERIOD invoice bills (US-140); amount = storyPoints x pointRate. */
+export interface InvoicePeriod {
+  start: string
+  end: string
+  storyPoints: number
+  pointRate: number
+  note?: string | null
+}
+
+/** Totals of the non-cancelled period invoices of a CONTINUOUS project (US-140). */
+export interface ProjectBilling {
+  invoiceCount: number
+  pointsBilled: number
+  billedAmount: number
+  paidAmount: number
+  outstandingAmount: number
+}
+
+export interface PeriodInvoiceRequest {
+  /** One per opened form, reused on every retry. */
+  requestId: string
+  periodStart: string
+  periodEnd: string
+  storyPoints: number
+  note?: string | null
+  acceptOverlap?: boolean
+}
+
+/** `data` of 409 PERIOD_OVERLAP. */
+export interface PeriodOverlapData {
+  invoices?: { invoiceNumber: string; periodStart: string; periodEnd: string }[]
+}
+
 export interface InvoiceResponse {
   id: string
   invoiceNumber: string
+  projectId?: string
+  /** Set for kind PERIOD only (US-140). */
+  period?: InvoicePeriod | null
+  /** Why a period invoice was voided, shown to the customer (US-140). */
+  cancelReason?: string | null
   projectName: string
   projectCode: string
   customerName?: string | null
@@ -338,12 +459,60 @@ export interface InvoiceResponse {
   paidAt: string | null
   dueAt: string | null
   createdAt: string
+  /** Cancelled with its project (US-125). With status PAID: paid after cancel, refund by hand. */
+  cancelledAt?: string | null
+  /** How it is or was paid (US-131); null when it cannot be paid online. Never calculated here. */
+  settlement?: InvoiceSettlement | null
+  /** When the customer reported the SWIFT transfer (US-132). */
+  transferReportedAt?: string | null
+  /** Last report returned as not received (US-133); cleared by a new report. */
+  transferRejectedAt?: string | null
+  transferRejectionReason?: string | null
+}
+
+export interface InvoiceSettlement {
+  method: 'PAYOS_QR' | 'SWIFT' | 'MANUAL'
+  /** Payment currency. */
+  currency: string
+  amount: number
+  /** VND per 1 USD; null when nothing is converted. */
+  exchangeRate?: number | null
+  /** True: stored with the payment; false: quote at the current server rate. */
+  fixed: boolean
+}
+
+export interface SwiftDetails {
+  beneficiaryName: string
+  beneficiaryAddress: string
+  accountNumber: string
+  bankName: string
+  bankAddress: string
+  swiftCode: string
+  intermediaryBank?: string | null
+  note?: string | null
+}
+
+export interface SwiftSettingsResponse {
+  configured: boolean
+  details?: SwiftDetails | null
+}
+
+export interface AdminSwiftSettingsResponse {
+  configured: boolean
+  details?: SwiftDetails | null
+  updatedAt?: string | null
+  updatedByName?: string | null
 }
 
 export interface PayOsPaymentResponse {
   invoiceId: string
   orderCode: number
+  /** Whole VND to pay = the amount in the QR code. */
   amount: number
+  invoiceAmount?: number
+  invoiceCurrency?: string
+  /** VND per 1 USD; null for a VND invoice. */
+  exchangeRate?: number | null
   checkoutUrl: string
   qrCode: string
   expiredAt: string | null
@@ -427,6 +596,7 @@ export interface UpdateProfileRequest {
   phone?: string
   companyName?: string
   displayTitle?: string
+  country?: CustomerCountry
 }
 
 export interface AdminActivityEntry {
@@ -476,6 +646,7 @@ export interface ClientSummaryResponse {
   fullName: string
   email: string
   companyName: string | null
+  country?: CustomerCountry
   avatarHue: number
   createdAt: string
   projectCount: number
@@ -486,6 +657,10 @@ export interface ClientSummaryResponse {
   projects: ClientProjectSummary[]
 }
 
+export interface SetPointRateRequest {
+  pointRate: number
+}
+
 export interface SetPriceRequest {
   price: number
   developmentDays: number
@@ -493,6 +668,8 @@ export interface SetPriceRequest {
 
 export interface PriceConfirmationRequest {
   status: PriceDecision
+  /** The rate shown to the customer; required to confirm a CONTINUOUS project (US-137). */
+  pointRate?: number
 }
 
 export interface NotificationPreferenceRequest {
@@ -554,8 +731,12 @@ export interface ChangeRequestDetail extends ChangeRequestSummary {
   attachments: ChangeRequestAttachment[]
   appendixAvailable?: boolean
   appendixGeneratedAt?: string | null
+  /** Appendix version (US-117), sent back as `documentRevision`; 0 before that release. */
+  appendixRevision?: number
   customerSignedAt?: string | null
   identityVerifiedAt?: string | null
+  /** Admins only (US-117): always null for customers. */
+  identityVerification?: IdentityVerification | null
   orivoSignedAt?: string | null
   depositInvoice?: ChangeRequestInvoice | null
   balanceInvoice?: ChangeRequestInvoice | null
@@ -566,6 +747,8 @@ export interface ChangeRequestDetail extends ChangeRequestSummary {
   cancelledAt?: string | null
   /** True when the project is CANCELLED: viewable, every action refused. */
   projectCancelled: boolean
+  /** Status of the project (US-124); every CR action is refused while PAUSED. */
+  projectStatus?: ProjectStatus
 }
 
 export type ContractDocumentStatus =
@@ -654,6 +837,7 @@ export interface WebsiteLeadRequest {
   timeline?: ProjectTimeline | null
   email: string
   phone: string
+  country?: CustomerCountry
   referralNote?: string | null
 }
 
@@ -672,13 +856,14 @@ export interface ProjectLeadRequest {
   type: ProjectType
   description?: string | null
   timeline?: ProjectTimeline | null
+  country?: CustomerCountry
   budget?: number | null
   budgetCurrency?: ProjectCurrency | null
   currentWebsiteUrl?: string | null
   styleDescription?: string | null
   styleReferenceUrl?: string | null
   expectedUsers?: string | null
-  contractType?: 'FIXED_PRICE' | null
+  contractType?: 'FIXED_PRICE' | 'CONTINUOUS' | null
   nda?: boolean | null
   features?: string[] | null
   featureSpecs?: FeatureSpec[] | null
@@ -737,6 +922,7 @@ export interface ProjectLeadSummary {
   linkState: ProjectLeadLinkState
   projectId?: string | null
   createdAt: string
+  country?: CustomerCountry
 }
 
 export interface ProjectLeadPage {
@@ -754,6 +940,7 @@ export interface ProjectInviteProject {
   timeline?: ProjectTimeline | null
   budget?: number | null
   budgetCurrency: ProjectCurrency
+  country?: CustomerCountry
   features: string[]
   featureSpecs: FeatureSpec[]
   nonFunctional: NonFunctionalRequirement[]

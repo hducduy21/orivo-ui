@@ -185,7 +185,8 @@ describe('register form layout (FIX-1)', () => {
 
   it('has no account type block and always offers the company field', () => {
     setup()
-    expect(screen.queryByRole('group')).toBeNull()
+    // The country choice (US-126) is the only button group left on the form.
+    expect(screen.getByRole('group')).toBe(screen.getByRole('group', { name: tVi('country.label') }))
     expect(document.getElementById('reg-company')).toBeTruthy()
   })
 

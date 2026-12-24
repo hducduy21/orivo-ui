@@ -37,6 +37,8 @@ export function AdminProgressUpload({ project, onUploaded, t }: Props) {
 
   const progress = data?.progress ?? null
   const cancelled = project.status === 'CANCELLED'
+  const paused = project.status === 'PAUSED'
+  const readOnly = cancelled || paused
 
   async function upload(file: File) {
     if (inFlight.current) return
@@ -104,8 +106,13 @@ export function AdminProgressUpload({ project, onUploaded, t }: Props) {
               {t('progressUpload.cancelled')}
             </p>
           )}
+          {paused && (
+            <p role="note" className="m-0 text-[13px] text-(--app-ink2)">
+              {t('pause.progressNote')}
+            </p>
+          )}
           <div className="flex flex-wrap items-start gap-2">
-            {!cancelled && (
+            {!readOnly && (
               <>
                 <input
                   ref={input}
@@ -146,7 +153,7 @@ export function AdminProgressUpload({ project, onUploaded, t }: Props) {
               errorText={() => t('progressUpload.downloadError')}
             />
           </div>
-          {!cancelled && (
+          {!readOnly && (
             <p className="m-0 text-[12px] text-(--app-ink3)">{t('progressUpload.hint')}</p>
           )}
           {done && (

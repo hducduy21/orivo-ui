@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { changeRequestsApi } from '../../api/changeRequests'
@@ -12,6 +12,7 @@ vi.mock('../../api/changeRequests', () => ({
     generateAppendix: vi.fn(),
     appendix: vi.fn(),
     customerSign: vi.fn(),
+    requestSignCode: vi.fn(),
     verifyIdentity: vi.fn(),
   },
 }))
@@ -47,6 +48,7 @@ const load = (data: Partial<ChangeRequestDetail> = {}) =>
   vi.mocked(changeRequestsApi.get).mockResolvedValue(ok(data))
 const ready = {
   step: 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' as ProjectStep,
+  identityVerifiedAt: '2026-12-17T00:00:00Z',
   appendixAvailable: true,
 }
 
@@ -135,7 +137,17 @@ describe('appendix (US-27)', () => {
 })
 
 describe('owner signs the appendix (US-28)', () => {
-  const sign = () => screen.getByRole('button', { name: t('cr.sign.title') })
+  const sign = () => screen.getByRole('button', { name: t('signCode.send') })
+  const confirm = () =>
+    within(screen.getByRole('dialog')).getByRole('button', { name: t('cr.sign.title') })
+
+  /** Asks for the code, types it and confirms. */
+  async function confirmWithCode() {
+    fireEvent.click(sign())
+    await screen.findByRole('dialog')
+    fireEvent.change(screen.getByLabelText(t('signCode.label')), { target: { value: '048213' } })
+    fireEvent.click(confirm())
+  }
   const agree = () => screen.getByRole('checkbox', { name: t('cr.sign.agree') })
   const place = () => screen.getByRole('textbox', { name: `${t('contractView.sign.place')} *` })
 
@@ -162,6 +174,15 @@ describe('owner signs the appendix (US-28)', () => {
       clearRect: vi.fn(),
     })) as unknown as HTMLCanvasElement['getContext']
     HTMLCanvasElement.prototype.toDataURL = vi.fn(() => 'data:image/png;base64,AAA')
+    vi.mocked(changeRequestsApi.requestSignCode).mockResolvedValue({
+      success: true,
+      message: '',
+      data: {
+        maskedEmail: 'n***@example.com',
+        expiresAt: '2030-01-01T00:10:00Z',
+        resendAvailableAt: '2030-01-01T00:01:00Z',
+      },
+    })
   })
 
   async function fill(value = '  Đà Nẵng  ') {
@@ -190,26 +211,28 @@ describe('owner signs the appendix (US-28)', () => {
     expect(sign()).toHaveProperty('disabled', true)
   })
 
-  it('sends the payload and shows awaiting identity verification with the new PDF', async () => {
+  it('sends the payload and shows awaiting the Orivo signature with the new PDF', async () => {
     load(ready)
     vi.mocked(changeRequestsApi.customerSign).mockResolvedValue(
       ok({
         ...ready,
-        step: 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION',
+        step: 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN',
         customerSignedAt: '2026-12-17T01:00:00Z',
       }),
     )
     await renderAs('app')
     await fill()
-    fireEvent.click(sign())
+    await confirmWithCode()
     await waitFor(() => expect(changeRequestsApi.appendix).toHaveBeenCalledTimes(2))
+    expect(changeRequestsApi.requestSignCode).toHaveBeenCalledWith('c1')
     expect(changeRequestsApi.customerSign).toHaveBeenCalledWith('c1', {
       signatureImage: 'AAA',
       agreed: true,
       signPlace: 'Đà Nẵng',
+      otpCode: '048213',
     })
     expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain(
-      t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'),
+      t('step.CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN'),
     )
     expect(screen.queryByRole('checkbox')).toBeNull()
     // BUG-127: a success state replaces the signing form.
@@ -229,7 +252,7 @@ describe('owner signs the appendix (US-28)', () => {
     vi.mocked(changeRequestsApi.customerSign).mockRejectedValue(failure(code))
     await renderAs('app')
     await fill()
-    fireEvent.click(sign())
+    await confirmWithCode()
     expect((await screen.findByRole('alert')).textContent).toBe(t(`cr.sign.errors.${code}`))
     expect(sign()).toHaveProperty('disabled', false)
   })
@@ -241,11 +264,53 @@ describe('owner signs the appendix (US-28)', () => {
       vi.mocked(changeRequestsApi.customerSign).mockRejectedValue(failure(code))
       await renderAs('app')
       await fill()
-      fireEvent.click(sign())
+      await confirmWithCode()
       expect((await screen.findByRole('alert')).textContent).toBe(t(`cr.actions.errors.${code}`))
       await waitFor(() => expect(changeRequestsApi.get).toHaveBeenCalledTimes(2))
     },
   )
+
+  it('refuses a code of another document and keeps the appendix open (US-120)', async () => {
+    load(ready)
+    vi.mocked(changeRequestsApi.customerSign).mockRejectedValue(failure('SIGN_CODE_VOID'))
+    await renderAs('app')
+    await fill()
+    await confirmWithCode()
+    expect(await screen.findByText(t('signCode.errors.SIGN_CODE_VOID'))).toBeTruthy()
+    expect(screen.getByRole('dialog')).toBeTruthy()
+    await waitFor(() => expect(changeRequestsApi.get).toHaveBeenCalledTimes(2))
+    expect(screen.getByRole('dialog')).toBeTruthy()
+  })
+
+  it('reloads when a withdrawn CR refuses the code request', async () => {
+    load(ready)
+    vi.mocked(changeRequestsApi.requestSignCode).mockRejectedValue(failure('CHANGE_REQUEST_CLOSED'))
+    await renderAs('app')
+    await fill()
+    fireEvent.click(sign())
+    expect((await screen.findByRole('alert')).textContent).toBe(
+      t('cr.actions.errors.CHANGE_REQUEST_CLOSED'),
+    )
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await waitFor(() => expect(changeRequestsApi.get).toHaveBeenCalledTimes(2))
+  })
+
+  it('offers no signing before the identity is verified', async () => {
+    load({ ...ready, identityVerifiedAt: null })
+    await renderAs('app')
+    await screen.findByTitle(t('cr.appendix.title'))
+    expect(screen.queryByRole('checkbox')).toBeNull()
+    expect(screen.getAllByRole('status').map((n) => n.textContent)).toContain(
+      t('step.CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'),
+    )
+  })
+
+  it('keeps withdraw available while waiting for the Orivo signature', async () => {
+    load({ ...ready, step: 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN' })
+    await renderAs('app')
+    expect(button('cr.actions.withdraw')).toBeTruthy()
+    expect(screen.queryByRole('checkbox')).toBeNull()
+  })
 
   it('has no signing panel for admins', async () => {
     load(ready)
@@ -262,6 +327,15 @@ describe('identity verification (US-29)', () => {
   const verified = { ...waiting, identityVerifiedAt: '2026-12-17T02:00:00Z' }
   const verify = () => button('contractView.identity.button')
   const badge = () => screen.queryByText(/Identity verified/)
+function submitDialog() {
+  fireEvent.change(screen.getByLabelText(`${t('contractView.identity.method')} *`), {
+    target: { value: 'PHONE_CALL' },
+  })
+  fireEvent.change(screen.getByLabelText(`${t('contractView.identity.note')} *`), {
+    target: { value: 'Called' },
+  })
+  fireEvent.click(screen.getByRole('button', { name: t('contractView.identity.confirm') }))
+}
 
   it('gives the owner a read-only status', async () => {
     load(waiting)
@@ -276,12 +350,15 @@ describe('identity verification (US-29)', () => {
     load(waiting)
     vi.mocked(changeRequestsApi.verifyIdentity).mockResolvedValue(ok(verified))
     await renderAs('admin')
-    const node = verify()!
-    fireEvent.click(node)
-    fireEvent.click(node)
+    fireEvent.click(verify()!)
+    submitDialog()
     await waitFor(() => expect(badge()).toBeTruthy())
     expect(changeRequestsApi.verifyIdentity).toHaveBeenCalledTimes(1)
-    expect(changeRequestsApi.verifyIdentity).toHaveBeenCalledWith('c1')
+    expect(changeRequestsApi.verifyIdentity).toHaveBeenCalledWith('c1', {
+      method: 'PHONE_CALL',
+      note: 'Called',
+      documentRevision: 0,
+    })
     expect(verify()).toBeNull()
   })
 
@@ -306,13 +383,14 @@ describe('identity verification (US-29)', () => {
     expect(verify()).toBeNull()
   })
 
-  it.each(['INVALID_STEP', 'CHANGE_REQUEST_CLOSED', 'PROJECT_CANCELLED'])(
+  it.each(['INVALID_STEP', 'CHANGE_REQUEST_CLOSED', 'PROJECT_CANCELLED', 'DOCUMENT_CHANGED'])(
     'reloads after %s',
     async (code) => {
       load(waiting)
       vi.mocked(changeRequestsApi.verifyIdentity).mockRejectedValue(failure(code))
       await renderAs('admin')
       fireEvent.click(verify()!)
+      submitDialog()
       expect((await screen.findByRole('alert')).textContent).toBe(t(`cr.actions.errors.${code}`))
       await waitFor(() => expect(changeRequestsApi.get).toHaveBeenCalledTimes(2))
     },
@@ -323,7 +401,10 @@ describe('identity verification (US-29)', () => {
     vi.mocked(changeRequestsApi.verifyIdentity).mockRejectedValue(failure('BOOM', 500))
     await renderAs('admin')
     fireEvent.click(verify()!)
+    submitDialog()
     expect((await screen.findByRole('alert')).textContent).toBe(t('cr.actions.errors.generic'))
-    expect(verify()).toHaveProperty('disabled', false)
+    expect(
+      screen.getByRole('button', { name: t('contractView.identity.confirm') }),
+    ).toHaveProperty('disabled', false)
   })
 })

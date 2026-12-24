@@ -1,4 +1,4 @@
-import type { ProjectStatus, ProjectStep, ProjectStage } from '../api/types'
+import type { ProjectContractType, ProjectStatus, ProjectStep, ProjectStage } from '../api/types'
 import type { PillTone } from '../components/ui'
 import { stageFromStep } from './projectStep'
 
@@ -23,7 +23,6 @@ const NEXT_ACTION_KEY: Record<ProjectStep, string> = {
 const CUSTOMER_STEPS: ReadonlySet<ProjectStep> = new Set<ProjectStep>([
   'CONFIRM_PRICE_WAITING_CONFIRMATION',
   'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN',
-  'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION',
   'HANDOVER',
 ])
 
@@ -49,15 +48,22 @@ export const STAGE_TONE: Record<ProjectStage, PillTone> = {
 
 export type ProjectFilter = 'all' | 'active' | 'done'
 
-type Filterable = { status: ProjectStatus; step?: ProjectStep }
+type Filterable = {
+  status: ProjectStatus
+  step?: ProjectStep
+  contractType?: ProjectContractType | null
+}
 
 /**
  * BUG-110: "Handed over" is a COMPLETED project that really reached the HANDOVER stage (step
  * prefix, US-67). COMPLETED rows left on a BUILD/CONFIRM step (bad data) are not handed over.
- * A row without `step` is judged by its status alone.
+ * A row without `step` is judged by its status alone. A completed continuous project counts: it has
+ * no handover stage (US-141).
  */
 export function isHandedOver(p: Filterable): boolean {
-  return p.status === 'COMPLETED' && (p.step === undefined || stageFromStep(p.step) === 'HANDOVER')
+  if (p.status !== 'COMPLETED') return false
+  if (p.contractType === 'CONTINUOUS') return true
+  return p.step === undefined || stageFromStep(p.step) === 'HANDOVER'
 }
 
 export function filterProjects<T extends Filterable>(list: T[], filter: ProjectFilter): T[] {

@@ -12,6 +12,12 @@ export const invoicesApi = {
       .get<ApiResult<InvoiceStatsResponse>>('/api/invoices/stats')
       .then((r) => r.data),
 
+  /** "I have transferred" of a SWIFT invoice (US-132). */
+  reportTransfer: (id: string) =>
+    apiClient
+      .post<ApiResult<InvoiceResponse>>(`/api/invoices/${id}/transfer-report`)
+      .then((r) => r.data),
+
   payos: (id: string) =>
     apiClient
       .post<ApiResult<PayOsPaymentResponse>>(`/api/invoices/${id}/payos`)

@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import type { ProjectSummaryResponse } from '../../api/types'
 import type { TFn } from '../../data/i18n'
+import { isContinuous, continuousStateText } from '../../data/continuous'
+import { ContinuousValue } from '../ContinuousValue'
 import { formatMoney } from '../../data/money'
 import { displayProgress, stageFromStep } from '../../data/projectStep'
 import { getTypeLabel, stageIndex } from '../../data/utils'
@@ -41,9 +43,26 @@ export function OtherProjects({ t, projects }: { t: TFn; projects: ProjectSummar
                   </span>
                 </span>
                 <span className="flex-[0_0_92px] compact:flex-none">
-                  <Pill tone={STAGE_TONE[idx]}>{t(`stage.${STAGE_KEYS[idx]}`)}</Pill>
+                  <Pill
+                    tone={
+                      p.status === 'PAUSED'
+                        ? 'amber'
+                        : p.status === 'CANCELLED'
+                          ? 'gray'
+                          : STAGE_TONE[idx]
+                    }
+                  >
+                    {p.status === 'PAUSED' || p.status === 'CANCELLED'
+                      ? t(`projectStatus.${p.status}`)
+                      : isContinuous(p)
+                        ? continuousStateText(p, t)
+                        : t(`stage.${STAGE_KEYS[idx]}`)}
+                  </Pill>
                 </span>
-                <span className="flex flex-[0_1_150px] items-center gap-2.5 compact:flex-[1_1_120px]">
+                {isContinuous(p) ? (
+                  <span className="flex-[0_1_150px] compact:flex-[1_1_120px]" />
+                ) : (
+                  <span className="flex flex-[0_1_150px] items-center gap-2.5 compact:flex-[1_1_120px]">
                   <span className="flex-1">
                     <ProgressBar
                       value={displayProgress(p)}
@@ -54,10 +73,15 @@ export function OtherProjects({ t, projects }: { t: TFn; projects: ProjectSummar
                     {Math.round(displayProgress(p))}%
                   </span>
                 </span>
+                )}
                 <span className="flex-[0_0_130px] text-right tabular-nums compact:ml-auto compact:flex-none">
-                  {p.price != null
-                    ? formatMoney(p.price, p.currency)
-                    : t('dashboard.awaitingQuote')}
+                  {isContinuous(p) ? (
+                    <ContinuousValue project={p} pending={t('dashboard.awaitingQuote')} t={t} />
+                  ) : p.price != null ? (
+                    formatMoney(p.price, p.currency)
+                  ) : (
+                    t('dashboard.awaitingQuote')
+                  )}
                 </span>
               </Link>
             </li>

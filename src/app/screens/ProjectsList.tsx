@@ -26,6 +26,8 @@ import type { ProjectFilter } from '../../data/projectNextAction'
 import { displayProgress, stageFromStep } from '../../data/projectStep'
 import { getTypeLabel } from '../../data/utils'
 import type { TFn } from '../../data/i18n'
+import { ContinuousValue } from '../../components/ContinuousValue'
+import { continuousStateText, isContinuous } from '../../data/continuous'
 
 function ListSkeleton({ t }: { t: TFn }) {
   return (
@@ -40,8 +42,13 @@ function ListSkeleton({ t }: { t: TFn }) {
 
 function StatusPill({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
   if (p.status === 'CANCELLED') return <Pill tone="gray">{t('projectStatus.CANCELLED')}</Pill>
+  if (p.status === 'PAUSED') return <Pill tone="amber">{t('projectStatus.PAUSED')}</Pill>
   const stage = stageFromStep(p.step)
-  return <Pill tone={STAGE_TONE[stage]}>{t(`stage.${stage.toLowerCase()}`)}</Pill>
+  return (
+    <Pill tone={STAGE_TONE[stage]}>
+      {isContinuous(p) ? continuousStateText(p, t) : t(`stage.${stage.toLowerCase()}`)}
+    </Pill>
+  )
 }
 
 function ProjectRow({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
@@ -63,6 +70,8 @@ function ProjectRow({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
       <td>
         {cancelled ? (
           <span className="text-v2-sm text-v2-ink3">—</span>
+        ) : isContinuous(p) ? (
+          <span className="text-v2-sm font-semibold">{continuousStateText(p, t)}</span>
         ) : (
           <div className="flex items-center gap-3">
             <div className="flex-1">
@@ -84,7 +93,13 @@ function ProjectRow({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
         )}
       </td>
       <td className="text-right font-semibold tabular-nums">
-        {p.price != null ? formatMoney(p.price, p.currency) : t('projects.awaitingQuote')}
+        {isContinuous(p) ? (
+          <ContinuousValue project={p} pending={t('projects.awaitingQuote')} t={t} />
+        ) : p.price != null ? (
+          formatMoney(p.price, p.currency)
+        ) : (
+          t('projects.awaitingQuote')
+        )}
       </td>
     </tr>
   )
@@ -106,7 +121,7 @@ function ProjectCard({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
           </span>
           <StatusPill p={p} t={t} />
         </span>
-        {!cancelled && (
+        {!cancelled && !isContinuous(p) && (
           <span className="mt-3 flex items-center gap-2.5">
             <span className="flex-1">
               <ProgressBar value={displayProgress(p)} label={`${p.name} ${displayProgress(p)}%`} />
@@ -121,7 +136,13 @@ function ProjectCard({ p, t }: { p: ProjectSummaryResponse; t: TFn }) {
             {action.key ? t(action.key) : '—'}
           </span>
           <span className="ml-auto text-v2-sm font-semibold wrap-anywhere tabular-nums">
-            {p.price != null ? formatMoney(p.price, p.currency) : t('projects.awaitingQuote')}
+            {isContinuous(p) ? (
+              <ContinuousValue project={p} pending={t('projects.awaitingQuote')} t={t} />
+            ) : p.price != null ? (
+              formatMoney(p.price, p.currency)
+            ) : (
+              t('projects.awaitingQuote')
+            )}
           </span>
         </span>
       </Link>

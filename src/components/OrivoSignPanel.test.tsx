@@ -16,7 +16,7 @@ function project(extra: Partial<ProjectDetailResponse> = {}): ProjectDetailRespo
   return {
     id: 'p1',
     status: 'ACTIVE',
-    step: 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION',
+    step: 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN',
     ...extra,
   } as ProjectDetailResponse
 }

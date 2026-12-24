@@ -17,15 +17,25 @@ function project(extra: Partial<ProjectDetailResponse> = {}): ProjectDetailRespo
     id: 'p1',
     status: 'ACTIVE',
     step: STEP,
+    contract: { number: 'FP-1', type: 'FIXED_PRICE', revision: 3 },
     ...extra,
   } as ProjectDetailResponse
 }
 const btn = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Verify identity' })
-const reject = (code: string) =>
+const reject = (code: string, data?: unknown) =>
   verify.mockRejectedValue({
     isAxiosError: true,
-    response: { data: { code, message: 'raw text' } },
+    response: { data: { code, message: 'raw text', data } },
   })
+const methodField = () => screen.getByLabelText<HTMLSelectElement>('Method *')
+const noteField = () => screen.getByLabelText<HTMLTextAreaElement>('Note *')
+const confirm = () => screen.getByRole<HTMLButtonElement>('button', { name: 'Confirm verification' })
+function fillAndConfirm(note = '  Checked on Zoom  ') {
+  fireEvent.click(btn())
+  fireEvent.change(methodField(), { target: { value: 'VIDEO_CALL' } })
+  fireEvent.change(noteField(), { target: { value: note } })
+  fireEvent.click(confirm())
+}
 
 describe('VerifyIdentityBlock', () => {
   beforeEach(() => vi.resetAllMocks())
@@ -81,53 +91,119 @@ describe('VerifyIdentityBlock', () => {
     expect(container.textContent).toBe('')
   })
 
-  it('click calls the endpoint once even on double click and reports the project', async () => {
-    const updated = project({ identityVerifiedAt: '2026-12-15T03:00:00Z' })
-    verify.mockResolvedValue({ success: true, message: '', data: updated })
-    render(<VerifyIdentityBlock project={project()} t={t} onUpdated={onUpdated} />)
-    const button = btn()
-    fireEvent.click(button)
-    fireEvent.click(button)
-    await waitFor(() => expect(onUpdated).toHaveBeenCalledWith(updated))
-    expect(verify).toHaveBeenCalledTimes(1)
-    expect(verify).toHaveBeenCalledWith('p1')
-  })
-
-  it('maps a code to localized text, refetches on INVALID_STEP and keeps the error after the step changes', async () => {
-    reject('INVALID_STEP')
-    const { rerender } = render(
-      <VerifyIdentityBlock project={project()} t={t} onUpdated={onUpdated} />,
-    )
-    fireEvent.click(btn())
-    const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toBe(t('contractView.identity.errors.INVALID_STEP'))
-    expect(onUpdated).toHaveBeenCalledWith()
-    rerender(
+  it('still offers verification for a contract signed before the new order', () => {
+    render(
       <VerifyIdentityBlock
-        project={project({ step: 'CONFIRM_CONTRACT_SIGNED' })}
+        project={project({ contract: { number: 'FP-1', type: 'FIXED_PRICE', signPlace: 'Hue' } })}
         t={t}
         onUpdated={onUpdated}
       />,
     )
-    expect(screen.getByRole('alert').textContent).toBe(
-      t('contractView.identity.errors.INVALID_STEP'),
-    )
+    expect(btn().disabled).toBe(false)
   })
 
-  it('refetches on PROJECT_NOT_ACTIVE, uses generic text for unknown codes without refetch', async () => {
-    reject('PROJECT_NOT_ACTIVE')
+  it('requires a method and a note before anything is sent', () => {
     render(<VerifyIdentityBlock project={project()} t={t} onUpdated={onUpdated} />)
     fireEvent.click(btn())
-    await screen.findByRole('alert')
-    expect(onUpdated).toHaveBeenCalledWith()
-    cleanup()
-    onUpdated.mockClear()
+    fireEvent.change(noteField(), { target: { value: '   ' } })
+    fireEvent.click(confirm())
+    expect(screen.getByText('Choose a method.')).toBeTruthy()
+    expect(screen.getByText('Enter a note.')).toBeTruthy()
+    fireEvent.change(noteField(), { target: { value: 'x'.repeat(1001) } })
+    fireEvent.click(confirm())
+    expect(screen.getByText('The note can have at most 1000 characters.')).toBeTruthy()
+    expect(verify).not.toHaveBeenCalled()
+  })
+
+  it('sends method, trimmed note and revision once even on a double click', async () => {
+    const updated = project({ identityVerifiedAt: '2026-12-15T03:00:00Z' })
+    verify.mockResolvedValue({ success: true, message: '', data: updated })
+    render(<VerifyIdentityBlock project={project()} t={t} onUpdated={onUpdated} />)
+    fillAndConfirm()
+    fireEvent.submit(noteField().closest('form')!)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(onUpdated).toHaveBeenCalledWith(updated)
+    expect(verify).toHaveBeenCalledTimes(1)
+    expect(verify).toHaveBeenCalledWith('p1', {
+      method: 'VIDEO_CALL',
+      note: 'Checked on Zoom',
+      documentRevision: 3,
+    })
+  })
+
+  it('shows server field errors under the fields and keeps the dialog', async () => {
+    reject('VALIDATION_ERROR', { fieldErrors: { note: 'must be at most 1000 characters' } })
+    render(<VerifyIdentityBlock project={project()} t={t} onUpdated={onUpdated} />)
+    fillAndConfirm()
+    expect(await screen.findByText('The note can have at most 1000 characters.')).toBeTruthy()
+    expect(noteField().getAttribute('aria-invalid')).toBe('true')
+    expect(onUpdated).not.toHaveBeenCalled()
+  })
+
+  it.each(['DOCUMENT_CHANGED', 'INVALID_STEP', 'PROJECT_NOT_ACTIVE', 'PROJECT_PAUSED'])(
+    'closes the dialog, reloads and keeps the message after %s',
+    async (code) => {
+      reject(code)
+      const { rerender } = render(
+        <VerifyIdentityBlock project={project()} t={t} onUpdated={onUpdated} />,
+      )
+      fillAndConfirm()
+      const alert = await screen.findByRole('alert')
+      expect(alert.textContent).toBe(
+        code === 'PROJECT_PAUSED'
+          ? t('pause.errorPaused')
+          : t(`contractView.identity.errors.${code}`),
+      )
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(onUpdated).toHaveBeenCalledWith()
+      rerender(
+        <VerifyIdentityBlock
+          project={project({ step: 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' })}
+          t={t}
+          onUpdated={onUpdated}
+        />,
+      )
+      expect(screen.getByRole('alert').textContent).toBe(alert.textContent)
+    },
+  )
+
+  it('keeps the typed note after an unknown failure', async () => {
     reject('SOMETHING_ELSE')
     render(<VerifyIdentityBlock project={project()} t={t} onUpdated={onUpdated} />)
-    fireEvent.click(btn())
+    fillAndConfirm()
     expect((await screen.findByRole('alert')).textContent).toBe(
       t('contractView.identity.errors.generic'),
     )
+    expect(noteField().value).toBe('  Checked on Zoom  ')
+    expect(confirm().disabled).toBe(false)
     expect(onUpdated).not.toHaveBeenCalled()
+  })
+
+  it('shows method, note and verifier of the record', () => {
+    render(
+      <VerifyIdentityBlock
+        project={project({
+          identityVerifiedAt: '2026-12-15T03:00:00Z',
+          identityVerification: { method: 'IN_PERSON', note: 'Met at office', verifiedByName: 'Lan' },
+        })}
+        t={t}
+        onUpdated={onUpdated}
+      />,
+    )
+    for (const text of ['In person', 'Met at office', 'Lan']) expect(screen.getByText(text)).toBeTruthy()
+  })
+
+  it('says "Not recorded" for a verification from before methods and notes', () => {
+    render(
+      <VerifyIdentityBlock
+        project={project({
+          identityVerifiedAt: '2026-12-15T03:00:00Z',
+          identityVerification: { method: null, note: null, verifiedByName: 'Lan' },
+        })}
+        t={t}
+        onUpdated={onUpdated}
+      />,
+    )
+    expect(screen.getAllByText('Not recorded')).toHaveLength(2)
   })
 })

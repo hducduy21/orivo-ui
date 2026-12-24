@@ -1,6 +1,6 @@
 import type { NotificationResponse } from '../api/types'
 import type { TFn } from './i18n'
-import { currencyOf, formatMoney } from './money'
+import { formatMoney } from './money'
 import { parseCalendarDate } from './serverDate'
 import { formatUiDate } from './utils'
 
@@ -9,17 +9,11 @@ export interface NotificationText {
   body: string
 }
 
-/** `50.000.000 VND` (vi), `50,000,000 VND` / `2,000.00 USD` (en), as in the emails (SD-epic-5 §7). */
+/** The amount in the UI language, as in the emails (SD-epic-5 §7). */
 function money(amount: string | undefined, currency: string | undefined, t: TFn) {
   const value = Number(amount)
   if (!amount || !currency || !Number.isFinite(value)) return undefined
-  if (t('notif.lang') !== 'en') return formatMoney(value, currency)
-  const digits = currencyOf(currency) === 'VND' ? 0 : 2
-  const format = new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: digits,
-    maximumFractionDigits: digits,
-  })
-  return `${format.format(value)} ${currency}`
+  return formatMoney(value, currency, t('notif.lang') === 'en' ? 'en' : 'vi')
 }
 
 /** The label of an enum param; undefined for a value this client does not know. */
@@ -53,6 +47,10 @@ export function notificationText(n: NotificationResponse, t: TFn): NotificationT
     kind: label('invoiceKind', p.invoiceKind, t),
     stage: label('stage', p.stage, t),
     status: label('status', p.status, t),
+    reason: p.reason,
+    customer: p.customerName,
+    project: p.projectName,
+    payment: money(p.paymentAmount, p.paymentCurrency, t),
   }
   const vars: Record<string, string> = {}
   for (const [key, value] of Object.entries(values)) if (value) vars[key] = value
@@ -64,8 +62,13 @@ export function notificationText(n: NotificationResponse, t: TFn): NotificationT
   let bodyKey = 'body'
   if (p.daysLeft === '0') bodyKey = variant('body', 'Today')
   else if (days === '1') bodyKey = variant('body', 'One')
+  if (p.reason) bodyKey = variant(bodyKey, 'Reason')
+  // A type shared by the contract and a CR appendix.
+  if (p.crCode) bodyKey = variant(bodyKey, 'Appendix')
 
   const title = t(`${base}.${titleKey}`, vars)
   const body = t(`${base}.${bodyKey}`, vars)
-  return /\{\w+\}/.test(title + body) ? stored : { title, body }
+  // The admin's reason is free text: braces in it are not unfilled placeholders.
+  const unfilled = /\{\w+\}/.test(title + (p.reason ? body.replace(p.reason, '') : body))
+  return unfilled ? stored : { title, body }
 }

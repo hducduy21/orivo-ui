@@ -34,7 +34,7 @@ export function ActionList({ t, items }: { t: TFn; items: ActionItem[] }) {
               <div className="text-[13px] text-(--v2-ink2)">
                 {item.source
                   ? notificationText(item.source, t).body
-                  : t(`dashboard.action.${item.kind}.desc`)}
+                  : t(`dashboard.action.${item.kind}.desc`, { code: item.code ?? '' })}
               </div>
             </div>
             <Link to={item.to} className="v2-btn v2-btn-solid">

@@ -1,7 +1,9 @@
 import { useNavigate } from 'react-router-dom'
-import { Card, Avatar, Ico } from '../../../components/shared'
+import { Card, Avatar, Ico, StageBadge } from '../../../components/shared'
+import { activityText } from '../../../data/systemText'
 import { STAGES } from '../../../data/mock'
-import { STAGE_ORDER, nameHue, relativeTime } from '../../../data/utils'
+import { STAGE_ORDER, nameHue, relativeTime, stageIndex } from '../../../data/utils'
+import { stageFromStep } from '../../../data/projectStep'
 import { currencyRows, formatMoney, formatTotals } from '../../../data/money'
 import { MoneyTotals } from '../../../components/MoneyTotals'
 import { LoadError } from '../../../components/LoadError'
@@ -185,6 +187,7 @@ export function ScreenAdminDashboard({ t }: { t: TFn }) {
                   <div style={{ fontSize: 13.5, fontWeight: 600, color: 'var(--app-ink)', letterSpacing: '-0.005em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{p.name}</div>
                   <div style={{ fontSize: 12, color: 'var(--app-ink2)', marginTop: 1 }}>{p.customerName}</div>
                 </div>
+                {p.status === 'PAUSED' && <StageBadge stage={stageIndex(stageFromStep(p.step))} status={p.status} size="sm" t={t} />}
               </div>
             ))}
           </div>
@@ -202,7 +205,7 @@ export function ScreenAdminDashboard({ t }: { t: TFn }) {
               <div key={a.id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 20px' }}>
                 <Avatar name={a.actorName} size={28} hue={nameHue(a.actorName)} />
                 <div style={{ flex: 1, minWidth: 0, fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.4 }}>
-                  <span style={{ fontWeight: 600 }}>{a.actorName}</span> <span style={{ color: 'var(--app-ink2)' }}>{a.action}</span> <span style={{ color: 'var(--app-ink3)' }}>· {a.projectName}</span>
+                  <span style={{ fontWeight: 600 }}>{a.actorName}</span> <span style={{ color: 'var(--app-ink2)' }}>{activityText(a.action, t)}</span> <span style={{ color: 'var(--app-ink3)' }}>· {a.projectName}</span>
                 </div>
                 <div style={{ fontSize: 11, color: 'var(--app-ink3)', flexShrink: 0, whiteSpace: 'nowrap' }}>{relativeTime(a.createdAt, t)}</div>
               </div>

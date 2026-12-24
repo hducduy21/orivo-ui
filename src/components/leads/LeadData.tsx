@@ -58,6 +58,7 @@ export function LeadData({ lead, t }: { lead: ProjectLeadDetail; t: TFn }) {
             [f('name'), lead.name],
             [f('type'), getTypeLabel(lead.type, t)],
             [f('description'), lead.description],
+            [f('country'), t(`country.${lead.country ?? 'VIETNAM'}`)],
             [f('timeline'), lead.timeline && t(`newp_extra.timelines.${lead.timeline}.l`)],
             [f('budget'), lead.budget != null && formatMoney(lead.budget, lead.budgetCurrency)],
             [

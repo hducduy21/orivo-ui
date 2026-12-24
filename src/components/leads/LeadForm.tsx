@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import axios from 'axios'
 import { fieldErrorsOf } from '../../data/authRules'
-import type { ProjectLeadRequest } from '../../api/types'
+import type { CustomerCountry, ProjectLeadRequest } from '../../api/types'
 import type { TFn } from '../../data/i18n'
 import {
   LINK_KEYS,
@@ -11,9 +11,15 @@ import {
   type LeadFormState,
   type LeadTextKey,
 } from '../../data/leadForm'
-import { PROJECT_CURRENCIES, formatMoneyInput, type ProjectCurrency } from '../../data/money'
+import {
+  PROJECT_CURRENCIES,
+  formatMoneyInput,
+  switchInputCurrency,
+  type ProjectCurrency,
+} from '../../data/money'
+import { CUSTOMER_COUNTRIES, currencyForCountry } from '../../data/country'
 import { maxLengthOf } from '../../data/projectLimits'
-import { ENTITY_TYPE_KEYS, TIMELINE_KEYS } from '../../data/projectOptions'
+import { ENTITY_TYPE_KEYS, SELECTABLE_CONTRACT_KEYS, TIMELINE_KEYS } from '../../data/projectOptions'
 import { getTypeLabel } from '../../data/utils'
 import { projectTypeOptions } from '../../data/projectTypes'
 import { FeaturePicker } from '../FeaturePicker'
@@ -165,7 +171,7 @@ export function LeadForm({
           value={form[key]}
           onChange={(e) => set(key, e.target.value as never)}
         >
-          <option value="">{t('leads.none')}</option>
+          {key !== 'contractType' && <option value="">{t('leads.none')}</option>}
           {options.map(([value, name]) => (
             <option key={value} value={value}>
               {name}
@@ -196,6 +202,32 @@ export function LeadForm({
           'timeline',
           TIMELINE_KEYS.map((v) => [v, t(`newp_extra.timelines.${v}.l`)]),
         )}
+        <Field field="country" label={label('country')} error={errors.country}>
+          <select
+            {...controlProps('country', errors.country)}
+            className={inputClass}
+            value={form.country}
+            onChange={(e) => {
+              const country = e.target.value as CustomerCountry
+              set('country', country)
+              setForm((f) => {
+                if (f.currencyTouched) return f
+                const next = currencyForCountry(country)
+                return {
+                  ...f,
+                  budgetCurrency: next,
+                  budget: switchInputCurrency(f.budget, f.budgetCurrency, next),
+                }
+              })
+            }}
+          >
+            {CUSTOMER_COUNTRIES.map((c) => (
+              <option key={c} value={c}>
+                {t(`country.${c}`)}
+              </option>
+            ))}
+          </select>
+        </Field>
         <Field field="budget" label={label('budget')} error={errors.budget}>
           <div className="flex gap-2">
             <input
@@ -216,7 +248,8 @@ export function LeadForm({
                 setForm((f) => ({
                   ...f,
                   budgetCurrency: next,
-                  budget: formatMoneyInput(f.budget, next),
+                  currencyTouched: true,
+                  budget: switchInputCurrency(f.budget, f.budgetCurrency, next),
                 }))
               }}
             >
@@ -279,7 +312,10 @@ export function LeadForm({
         {text('entityTimezone')}
       </Section>
       <Section title={t('leads.section.contract')}>
-        {select('contractType', [['FIXED_PRICE', t('newp_extra.contracts.FIXED_PRICE.l')]])}
+        {select(
+          'contractType',
+          SELECTABLE_CONTRACT_KEYS.map((v) => [v, t(`newp_extra.contracts.${v}.l`)]),
+        )}
         <label className="flex items-center gap-2 self-end py-2 text-[13.5px] text-(--app-ink)">
           <input
             type="checkbox"
@@ -288,6 +324,7 @@ export function LeadForm({
           />
           {label('nda')}
         </label>
+        <p className="col-span-full m-0 text-[12.5px] text-(--app-ink3)">{t('continuous.modelHint')}</p>
       </Section>
       <Section title={t('leads.section.links')}>
         {LINK_KEYS.map((key) => (

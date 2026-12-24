@@ -1,3 +1,4 @@
+import type { ProjectContractType } from '../api/types'
 import type { ChangeRequestStatus, ProjectStep, ProjectStatus } from '../api/types'
 import { errorCodeOf, fieldErrorsOf } from './authRules'
 import type { TFn } from './i18n'
@@ -18,7 +19,10 @@ export const CR_FILE_ACCEPT = '.png,.jpg,.jpeg,.pdf'
 export function canCreateChangeRequest(project: {
   step: ProjectStep
   status: ProjectStatus
+  contractType?: ProjectContractType | null
 }): boolean {
+  // US-141: continuous development changes priorities through the backlog.
+  if (project.contractType === 'CONTINUOUS') return false
   return (
     (project.step === 'BUILD' || project.step === 'HANDOVER') &&
     (project.status === 'ACTIVE' || project.status === 'COMPLETED')
@@ -106,6 +110,7 @@ export interface ChangeRequestSubmitErrors extends ChangeRequestFieldErrors {
 /** Localized messages for a failed create, by `code`; the backend text is never shown. */
 export function changeRequestSubmitErrors(err: unknown, t: TFn): ChangeRequestSubmitErrors {
   const code = errorCodeOf(err)
+  if (code === 'PROJECT_PAUSED') return { form: t('pause.errorPaused') }
   if (code === 'VALIDATION_ERROR') {
     const fields = fieldErrorsOf(err)
     const errors: ChangeRequestSubmitErrors = {}

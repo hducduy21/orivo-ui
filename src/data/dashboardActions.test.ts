@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { NotificationResponse, ProjectSummaryResponse } from '../api/types'
+import type { ContractDocument, NotificationResponse, ProjectSummaryResponse } from '../api/types'
+import { documentStatusKey } from './contractDocuments'
 import { deriveActionItems, pickFeatured } from './dashboardActions'
 
 function project(over: Partial<ProjectSummaryResponse>): ProjectSummaryResponse {
@@ -29,17 +30,33 @@ function notif(over: Partial<NotificationResponse>): NotificationResponse {
   } as NotificationResponse
 }
 
+function doc(over: Partial<ContractDocument>): ContractDocument {
+  return { type: 'CONTRACT', status: 'AWAITING_CUSTOMER_SIGNATURE', ...over }
+}
+
+const verifiedAt = '2026-12-01T00:00:00Z'
+
 describe('deriveActionItems', () => {
   it('gives nothing for projects with nothing to do', () => {
     expect(deriveActionItems([project({})], [])).toEqual([])
   })
 
-  it('links a contract awaiting signature to the contract page', () => {
-    const [item] = deriveActionItems(
-      [project({ step: 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' })],
-      [],
-    )
+  const awaitingSign = project({ step: 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' })
+
+  it('offers to sign the contract once the identity is verified', () => {
+    const [item] = deriveActionItems([awaitingSign], [], {
+      p1: [doc({ identityVerifiedAt: verifiedAt })],
+    })
     expect(item).toMatchObject({ kind: 'sign', to: '/app/projects/p1/contract' })
+  })
+
+  it('asks for the signer information while the identity is not verified', () => {
+    const [item] = deriveActionItems([awaitingSign], [], { p1: [doc({})] })
+    expect(item).toMatchObject({ kind: 'confirmSigner', to: '/app/projects/p1/contract' })
+  })
+
+  it('says nothing about a contract while its documents are loading', () => {
+    expect(deriveActionItems([awaitingSign], [])).toEqual([])
   })
 
   it('links a price waiting for confirmation to the project', () => {
@@ -73,13 +90,31 @@ describe('deriveActionItems', () => {
     expect(deriveActionItems([project({})], list)).toEqual([])
   })
 
-  it('links an unread appendix notice to its change request', () => {
-    const n = notif({ type: 'CR_APPENDIX_READY', params: { changeRequestId: 'c9' } })
-    const [item] = deriveActionItems([project({})], [n])
+  it('offers to sign a verified appendix, linking to its change request', () => {
+    const d = doc({
+      type: 'APPENDIX',
+      changeRequestId: 'c9',
+      code: 'CR-01',
+      identityVerifiedAt: verifiedAt,
+    })
+    const [item] = deriveActionItems([project({})], [], { p1: [d] })
     expect(item).toMatchObject({
       kind: 'signAppendix',
+      code: 'CR-01',
       to: '/app/projects/p1/change-requests/c9',
     })
+  })
+
+  it('raises nothing from CR_APPENDIX_READY or for an appendix that cannot be signed', () => {
+    const n = notif({ type: 'CR_APPENDIX_READY', params: { changeRequestId: 'c9' } })
+    const appendix = (over: Partial<ContractDocument>) =>
+      doc({ type: 'APPENDIX', changeRequestId: 'c9', ...over })
+    const docs = [
+      appendix({ status: 'AWAITING_IDENTITY_VERIFICATION' }),
+      appendix({}),
+      appendix({ status: 'AWAITING_ORIVO_SIGNATURE', identityVerifiedAt: verifiedAt }),
+    ]
+    expect(deriveActionItems([project({})], [n], { p1: docs })).toEqual([])
   })
 })
 
@@ -87,8 +122,22 @@ describe('pickFeatured', () => {
   it('prefers a project with an action item, else the first', () => {
     const a = project({ id: 'a', name: 'A' })
     const b = project({ id: 'b', name: 'B', step: 'CONFIRM_CONTRACT_AWAITING_CUSTOMER_SIGN' })
-    expect(pickFeatured([a, b], deriveActionItems([a, b], []))?.id).toBe('b')
+    expect(pickFeatured([a, b], deriveActionItems([a, b], [], { b: [] }))?.id).toBe('b')
     expect(pickFeatured([a, b], [])?.id).toBe('a')
     expect(pickFeatured([], [])).toBeUndefined()
+  })
+})
+
+describe('documentStatusKey', () => {
+  const status = 'AWAITING_CUSTOMER_SIGNATURE'
+
+  it('does not say a signature is awaited before the identity is verified', () => {
+    expect(documentStatusKey(doc({}))).toBe('contractDocs.status.AWAITING_SIGNER_INFO')
+    expect(documentStatusKey(doc({ type: 'APPENDIX' }))).toBe(
+      'contractDocs.status.AWAITING_IDENTITY_VERIFICATION',
+    )
+    expect(documentStatusKey(doc({ identityVerifiedAt: verifiedAt }))).toBe(
+      `contractDocs.status.${status}`,
+    )
   })
 })

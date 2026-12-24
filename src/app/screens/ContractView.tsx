@@ -4,10 +4,12 @@ import { useAuth } from '../../auth/AuthContext'
 import { AccessDenied } from '../../components/AccessDenied'
 import { ContractSummary } from '../../components/ContractSummary'
 import { LoadError } from '../../components/LoadError'
+import { PausedBanner, StatusBanner } from '../../components/projectDetail/header/StatusBanner'
 import { ContractWorkspace } from '../../components/projectDetail/ContractWorkspace'
 import { isAccessDenied } from '../../data/accessDenied'
 import type { TFn } from '../../data/i18n'
 import { formatMoney } from '../../data/money'
+import { isContinuous, rateText } from '../../data/continuous'
 import { useAsync } from '../../hooks/useAsync'
 import { useIsCompact } from '../../hooks/useIsCompact'
 
@@ -34,6 +36,7 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
       p?.contract?.number,
       p?.name && t('sign.subtitleProject', { name: p.name }),
       p?.price != null && t('sign.subtitleValue', { value: formatMoney(p.price, p.currency) }),
+      p && isContinuous(p) && p.pointRate != null && rateText(p.pointRate, p.currency, t),
     ]
       .filter(Boolean)
       .join(', ')
@@ -53,6 +56,10 @@ function ContractView({ projectId, t, basePath }: Required<Props> & { projectId:
         </div>
         {!p && project.error && (
           <LoadError t={t} message={t('contractView.projectError')} onRetry={project.refetch} />
+        )}
+        {p?.status === 'PAUSED' && <PausedBanner t={t} info={p.statusInfo} />}
+        {p?.status === 'CANCELLED' && (
+          <StatusBanner t={t} status={p.status} info={p.statusInfo} />
         )}
         <ContractWorkspace
           projectId={projectId}

@@ -51,7 +51,7 @@ describe('GoogleCallback consent (US-13)', () => {
     savePostLoginPath('/app/projects/7')
     renderCallback()
     await waitFor(() => expect(screen.getByTestId('at').textContent).toContain('/app/projects/7'))
-    expect(vi.mocked(authApi.googleAuth)).toHaveBeenCalledWith('abc', `${window.location.origin}/auth/callback`, true)
+    expect(vi.mocked(authApi.googleAuth)).toHaveBeenCalledWith('abc', `${window.location.origin}/auth/callback`, true, {})
     expect(sessionStorage.getItem('orivo.googleConsent')).toBeNull()
   })
 

@@ -1,12 +1,15 @@
 import { useRef, useState } from 'react'
 import { userApi } from '../../api/user'
 import { useUserProfile } from '../../auth/UserProfileContext'
+import { useAuth } from '../../auth/AuthContext'
+import { CUSTOMER_COUNTRIES } from '../../data/country'
+import type { CustomerCountry } from '../../api/types'
 import { TEXT_MAX, fieldErrorsOf, isValidAccountPhone, localizeFieldErrors } from '../../data/authRules'
 import type { TFn } from '../../data/i18n'
 import { avatarUploadErrorMessage } from '../../data/uploadErrors'
 import { useAvatar } from '../../hooks/useAvatar'
 import { LoadError } from '../LoadError'
-import { Avatar, Button, Card, Input, SkeletonBlock } from '../ui'
+import { Avatar, Button, Card, Input, Select, SkeletonBlock } from '../ui'
 
 const AVATAR_MAX_BYTES = 5 * 1024 * 1024
 const AVATAR_ALLOWED_TYPES = ['image/png', 'image/jpeg']
@@ -20,6 +23,8 @@ export function ProfileSection({ t }: { t: TFn }) {
   const [phone, setPhone] = useState('')
   const [company, setCompany] = useState('')
   const [displayTitle, setDisplayTitle] = useState('')
+  const [country, setCountry] = useState<CustomerCountry>('VIETNAM')
+  const { updateCountry } = useAuth()
   const [saving, setSaving] = useState(false)
   const [saveMsg, setSaveMsg] = useState('')
   const [saveOk, setSaveOk] = useState(false)
@@ -36,12 +41,13 @@ export function ProfileSection({ t }: { t: TFn }) {
     setPhone(profile.phone ?? '')
     setCompany(profile.companyName ?? '')
     setDisplayTitle(profile.displayTitle ?? '')
+    setCountry(profile.country ?? 'VIETNAM')
   }
 
   async function handleSaveProfile() {
     setSaveOk(false)
     if (phone && !isValidAccountPhone(phone)) {
-      setSaveMsg(t('common.invalidAccountPhone'))
+      setSaveMsg('common.invalidAccountPhone')
       return
     }
     setSaving(true)
@@ -53,13 +59,15 @@ export function ProfileSection({ t }: { t: TFn }) {
         phone: phone || undefined,
         companyName: company || undefined,
         displayTitle: displayTitle || undefined,
+        country,
       })
+      updateCountry(country)
       refetchProfile()
-      setSaveMsg(t('common.saved'))
+      setSaveMsg('common.saved')
       setSaveOk(true)
     } catch (err) {
       setFieldErrors(localizeFieldErrors(fieldErrorsOf(err), t))
-      setSaveMsg(t('common.saveFailed'))
+      setSaveMsg('common.saveFailed')
     } finally {
       setSaving(false)
     }
@@ -168,6 +176,19 @@ export function ProfileSection({ t }: { t: TFn }) {
           onChange={(e) => setDisplayTitle(e.target.value)}
           error={fieldErrors.displayTitle}
         />
+        <Select
+          label={t('country.label')}
+          hint={t('country.settingsHint')}
+          value={country}
+          onChange={(e) => setCountry(e.target.value as CustomerCountry)}
+          error={fieldErrors.country}
+        >
+          {CUSTOMER_COUNTRIES.map((c) => (
+            <option key={c} value={c}>
+              {t(`country.${c}`)}
+            </option>
+          ))}
+        </Select>
       </div>
 
       <div className="flex flex-wrap items-center gap-3">
@@ -179,7 +200,7 @@ export function ProfileSection({ t }: { t: TFn }) {
             role={saveOk ? 'status' : 'alert'}
             className={saveOk ? 'text-(--v2-okink)' : 'v2-error'}
           >
-            {saveMsg}
+            {t(saveMsg)}
           </span>
         )}
       </div>

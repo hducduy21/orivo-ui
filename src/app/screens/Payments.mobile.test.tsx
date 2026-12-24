@@ -27,6 +27,10 @@ const invoice = (id: string, currency: string) =>
     createdAt: '2026-12-01T00:00:00',
     paidAt: null,
     paymentMethod: null,
+    settlement:
+      currency === 'VND'
+        ? { method: 'PAYOS_QR', currency: 'VND', amount: 500000, exchangeRate: null, fixed: false }
+        : null,
   }) as InvoiceResponse
 
 afterEach(() => {

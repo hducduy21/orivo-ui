@@ -32,7 +32,10 @@ export function ActionDialog({
 
   useEffect(() => {
     const opener = document.activeElement as HTMLElement | null
-    panel.current?.querySelector<HTMLElement>('textarea, button')?.focus()
+    const first =
+      panel.current?.querySelector<HTMLElement>('[data-autofocus]') ??
+      panel.current?.querySelector<HTMLElement>('textarea, button')
+    first?.focus()
 
     // On the document: focus can fall to the body (a click on the backdrop, a disabled button).
     function onKeyDown(event: KeyboardEvent) {

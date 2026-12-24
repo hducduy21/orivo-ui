@@ -1,11 +1,23 @@
 import type { ProjectDetailResponse } from '../api/types'
 import type { TFn } from './i18n'
+import { isContractCustomerSigned } from './identityVerification'
 
-type OrivoProject = Pick<ProjectDetailResponse, 'status' | 'step' | 'identityVerifiedAt'>
+type OrivoProject = Pick<
+  ProjectDetailResponse,
+  'status' | 'step' | 'identityVerifiedAt' | 'contract'
+>
 
-/** The Orivo panel exists only while the contract awaits identity verification on an active project. */
-export function showOrivoSignPanel({ status, step }: OrivoProject): boolean {
-  return status === 'ACTIVE' && step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION'
+/**
+ * The Orivo panel exists once the customer has signed (US-116). A contract signed before that
+ * release is still at the identity step: verify first, then sign here.
+ */
+export function showOrivoSignPanel(project: OrivoProject): boolean {
+  if (project.status !== 'ACTIVE') return false
+  if (project.step === 'CONFIRM_CONTRACT_AWAITING_ORIVO_SIGN') return true
+  return (
+    project.step === 'CONFIRM_CONTRACT_AWAITING_IDENTITY_VERIFICATION' &&
+    isContractCustomerSigned(project)
+  )
 }
 
 /** Signing is allowed only once an admin verified the customer's identity (US-22). */
@@ -25,6 +37,7 @@ const KNOWN_CODES = [
 
 /** Localized message by backend `code`; never the raw message. */
 export function orivoSignErrorText(code: string | undefined, t: TFn): string {
+  if (code === 'PROJECT_PAUSED') return t('pause.errorPaused')
   const known = code && KNOWN_CODES.includes(code) ? code : 'generic'
   return t(`contractView.orivoSign.errors.${known}`)
 }
@@ -34,6 +47,7 @@ export function isStaleOrivoSignCode(code: string | undefined): boolean {
   return (
     code === 'INVALID_STEP' ||
     code === 'PROJECT_NOT_ACTIVE' ||
+    code === 'PROJECT_PAUSED' ||
     code === 'IDENTITY_NOT_VERIFIED'
   )
 }

@@ -1,12 +1,16 @@
 import { useRef, type ReactNode } from 'react'
+import { Link } from 'react-router-dom'
 import type { ProjectDetailResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
 import { depositOf, formatMoney } from '../../../data/money'
+import { isContinuous, rateText } from '../../../data/continuous'
 import { ownPaid, paidPercent } from '../../../data/projectBalance'
 import { canDecidePrice, priceStateOf, stageFromStep } from '../../../data/projectStep'
 import { relativeTime } from '../../../data/utils'
 import { ActivityChanges } from '../../ActivityChanges'
+import { activityText } from '../../../data/systemText'
 import { EntitySummary } from '../../EntitySummary'
+import { BillingSummary } from '../../invoices/BillingSummary'
 import { ProjectSpecList } from '../../ProjectSpecList'
 import { Ico } from '../../shared'
 import { Avatar, Card, ProgressBar } from '../../ui'
@@ -17,6 +21,8 @@ interface Props {
   project: ProjectDetailResponse
   refs: References
   t: TFn
+  /** US-124/125: no new files while the project is paused or cancelled. */
+  uploadDisabled?: boolean
 }
 
 const H2 = 'm-0 text-base font-bold tracking-tight text-v2-ink'
@@ -30,7 +36,7 @@ function Empty({ children }: { children: ReactNode }) {
 }
 
 /** The Info tab (US-79): description, specs, activity, links, payment, entity and files. */
-export function InfoTab({ project: p, refs, t }: Props) {
+export function InfoTab({ project: p, refs, t, uploadDisabled }: Props) {
   const stage = stageFromStep(p.step)
   const links = [
     {
@@ -131,9 +137,9 @@ export function InfoTab({ project: p, refs, t }: Props) {
                   <div className="min-w-0 wrap-anywhere">
                     <div className="leading-snug text-v2-ink">
                       <span className="font-bold">{a.actorName}</span>{' '}
-                      <span className="text-v2-ink2">{a.action}</span>
+                      <span className="text-v2-ink2">{activityText(a.action, t, p.currency)}</span>
                     </div>
-                    <ActivityChanges changes={a.changes} t={t} />
+                    <ActivityChanges changes={a.changes} currency={p.currency ?? undefined} t={t} />
                     <div className="text-v2-xs text-v2-ink3">{relativeTime(a.createdAt, t)}</div>
                   </div>
                 </li>
@@ -172,7 +178,7 @@ export function InfoTab({ project: p, refs, t }: Props) {
             </ul>
           </Card>
         )}
-        <FilesCard refs={refs} t={t} />
+        <FilesCard refs={refs} t={t} uploadDisabled={uploadDisabled} />
       </aside>
     </div>
   )
@@ -181,10 +187,47 @@ export function InfoTab({ project: p, refs, t }: Props) {
 function PaymentCard({ project: p, t }: { project: ProjectDetailResponse; t: TFn }) {
   const priceState = priceStateOf(p)
   const deposit = p.price != null ? depositOf(p.price, p.currency) : null
+  // US-125: nothing is due on a cancelled project, so only what was paid is shown.
+  const cancelled = p.status === 'CANCELLED'
+  // US-137: a rate per point, no total price, deposit or balance.
+  if (isContinuous(p))
+    return (
+      <Card padded>
+        <h3 className={`${H2} mb-3.5`}>{t('detail.payment')}</h3>
+        {!cancelled && priceState !== 'CONFIRMED' && (
+          <p className="mt-0 mb-3.5 text-v2-sm leading-normal text-v2-ink">
+            {t(`continuous.priceStatus.${priceState}`)}
+          </p>
+        )}
+        <div className="text-v2-xs font-semibold tracking-wider text-v2-ink3 uppercase">
+          {t('continuous.rateLabel')}
+        </div>
+        <div data-testid="point-rate" className="v2-num text-[22px] font-bold tracking-tight text-v2-ink">
+          {rateText(p.pointRate, p.currency, t)}
+        </div>
+        <p className="mt-2 mb-0 text-v2-sm leading-normal text-v2-ink2">{t('continuous.billingRule')}</p>
+        {p.billing && (
+          <div className="mt-3 border-t border-v2-fill pt-2.5">
+            <BillingSummary billing={p.billing} currency={p.currency ?? undefined} t={t} />
+            {p.billing.invoiceCount > 0 && (
+              <Link to="/app/payments" className="mt-2 inline-block text-v2-sm font-semibold text-v2-blue">
+                {t('period.billing.view')}
+              </Link>
+            )}
+          </div>
+        )}
+        {!p.billing && ownPaid(p) > 0 && (
+          <div className="mt-3 flex justify-between gap-3 border-t border-v2-fill pt-2.5 text-v2-sm">
+            <span className="text-v2-ink3">{t('projectDetail.metricPaid')}</span>
+            <span className="v2-num font-semibold text-v2-ink">{formatMoney(ownPaid(p), p.currency)}</span>
+          </div>
+        )}
+      </Card>
+    )
   return (
     <Card padded>
       <h3 className={`${H2} mb-3.5`}>{t('detail.payment')}</h3>
-      {priceState !== 'CONFIRMED' && (
+      {!cancelled && priceState !== 'CONFIRMED' && (
         <div className="mb-4 rounded-v2-md border border-v2-line bg-v2-bg p-3.5">
           <div className="text-v2-sm leading-normal text-v2-ink">
             {t(`detail.priceStatus.${priceState}`)}
@@ -223,32 +266,46 @@ function PaymentCard({ project: p, t }: { project: ProjectDetailResponse; t: TFn
           {p.developmentDays ?? '—'}
         </span>
       </div>
-      <div className="my-3">
-        <ProgressBar value={paidPercent(p)} label={t('detail.payment')} />
-      </div>
-      <div className="flex items-center gap-2.5 border-t border-v2-fill py-2.5 text-v2-sm">
-        <div className="flex flex-1 items-center gap-2.5">
-          <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-v2-fill text-v2-ok">
-            <Ico.check style={{ fontSize: 13 }} />
-          </span>
-          <span className="text-v2-ink">{t('detail.deposit')}</span>
-        </div>
-        <b className="v2-num">{deposit != null ? formatMoney(deposit, p.currency) : '—'}</b>
-      </div>
-      <div className="flex items-center gap-2.5 border-t border-v2-fill py-2.5 text-v2-sm">
-        <div className="flex flex-1 items-center gap-2.5">
-          <span className="size-[22px] shrink-0 rounded-full border-[1.5px] border-dashed border-v2-ink3" />
-          <span className="text-v2-ink2">{t('detail.finalBalance')}</span>
-        </div>
-        <span className="v2-num text-v2-ink2">
-          {p.price != null && deposit != null ? formatMoney(p.price - deposit, p.currency) : '—'}
-        </span>
-      </div>
+      {!cancelled && (
+        <>
+          <div className="my-3">
+            <ProgressBar value={paidPercent(p)} label={t('detail.payment')} />
+          </div>
+          <div className="flex items-center gap-2.5 border-t border-v2-fill py-2.5 text-v2-sm">
+            <div className="flex flex-1 items-center gap-2.5">
+              <span className="flex size-[22px] shrink-0 items-center justify-center rounded-full bg-v2-fill text-v2-ok">
+                <Ico.check style={{ fontSize: 13 }} />
+              </span>
+              <span className="text-v2-ink">{t('detail.deposit')}</span>
+            </div>
+            <b className="v2-num">{deposit != null ? formatMoney(deposit, p.currency) : '—'}</b>
+          </div>
+          <div className="flex items-center gap-2.5 border-t border-v2-fill py-2.5 text-v2-sm">
+            <div className="flex flex-1 items-center gap-2.5">
+              <span className="size-[22px] shrink-0 rounded-full border-[1.5px] border-dashed border-v2-ink3" />
+              <span className="text-v2-ink2">{t('detail.finalBalance')}</span>
+            </div>
+            <span className="v2-num text-v2-ink2">
+              {p.price != null && deposit != null
+                ? formatMoney(p.price - deposit, p.currency)
+                : '—'}
+            </span>
+          </div>
+        </>
+      )}
     </Card>
   )
 }
 
-function FilesCard({ refs, t }: { refs: References; t: TFn }) {
+function FilesCard({
+  refs,
+  t,
+  uploadDisabled,
+}: {
+  refs: References
+  t: TFn
+  uploadDisabled?: boolean
+}) {
   const input = useRef<HTMLInputElement>(null)
   const errorRef = useScrollIntoView(refs.uploadError)
   const list = refs.list ?? []
@@ -269,7 +326,7 @@ function FilesCard({ refs, t }: { refs: References; t: TFn }) {
       />
       <button
         type="button"
-        disabled={refs.uploading}
+        disabled={refs.uploading || uploadDisabled}
         onClick={() => input.current?.click()}
         className="flex min-h-11 w-full cursor-pointer flex-col items-center gap-1.5 rounded-v2-md border-[1.5px] border-dashed border-[#b8cbff] bg-v2-blue-bg px-3 py-5 font-semibold text-v2-blue disabled:cursor-default disabled:opacity-60"
       >

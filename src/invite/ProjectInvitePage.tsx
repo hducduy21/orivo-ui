@@ -3,6 +3,7 @@ import axios from 'axios'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { projectInviteApi } from '../api/leads'
 import { userApi } from '../api/user'
+import type { CustomerCountry } from '../api/types'
 import { useAuth } from '../auth/AuthContext'
 import { consumeReturnTo, saveReturnTo } from '../auth/returnTo'
 import { getSession } from '../auth/session'
@@ -22,13 +23,15 @@ import './invite.css'
 interface PageProps {
   lang: AppLang
   setLang: (l: AppLang) => void
+  /** US-127: tells the app which country the shared lead has. */
+  onLeadCountry?: (country: CustomerCountry) => void
 }
 
 /**
  * Public page of a shared project (US-103), URL `/project-invite#{token}`. The token stays in the
  * fragment and is only ever sent in a header; it is never logged.
  */
-export function ProjectInvitePage({ lang, setLang }: PageProps) {
+export function ProjectInvitePage({ lang, setLang, onLeadCountry }: PageProps) {
   const t = useMemo(() => makeT(lang), [lang])
   const token = useLocation().hash.slice(1)
   const { session } = useAuth()
@@ -42,7 +45,12 @@ export function ProjectInvitePage({ lang, setLang }: PageProps) {
   return (
     <InviteShell lang={lang} setLang={setLang} t={t}>
       {token ? (
-        <Invite key={`${token}:${session?.userId ?? ''}`} token={token} t={t} />
+        <Invite
+          key={`${token}:${session?.userId ?? ''}`}
+          token={token}
+          t={t}
+          onLeadCountry={onLeadCountry}
+        />
       ) : (
         <InviteNotice t={t} kind="notAvailable" />
       )}
@@ -50,7 +58,15 @@ export function ProjectInvitePage({ lang, setLang }: PageProps) {
   )
 }
 
-function Invite({ token, t }: { token: string; t: TFn }) {
+function Invite({
+  token,
+  t,
+  onLeadCountry,
+}: {
+  token: string
+  t: TFn
+  onLeadCountry?: (country: CustomerCountry) => void
+}) {
   const navigate = useNavigate()
   const { session, logout } = useAuth()
   const [sending, setSending] = useState(false)
@@ -63,6 +79,11 @@ function Invite({ token, t }: { token: string; t: TFn }) {
     if (getSession()) await userApi.profile().catch(() => {})
     return projectInviteApi.get(token)
   }, [token])
+
+  const leadCountry = data?.project?.country
+  useEffect(() => {
+    if (leadCountry) onLeadCountry?.(leadCountry)
+  }, [leadCountry, onLeadCountry])
 
   /** Leave for sign-in or register, remembering this page. */
   function goTo(path: '/login' | '/register') {

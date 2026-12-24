@@ -12,10 +12,13 @@ import type { TFn } from '../../data/i18n'
 import { BUDGET_MAX, cleanFeatures, isBudgetOutOfRange, localizeProjectFieldErrors, maxLengthOf, projectFieldErrors, stepOfField } from '../../data/projectLimits'
 import { isEntityPositionTooLong } from '../../data/entityPosition'
 import { isValidPhone } from '../../data/utils'
-import { PROJECT_CURRENCIES, amountToInput, formatMoneyInput, invalidAmountKey, parseMoneyInput, type ProjectCurrency } from '../../data/money'
+import { PROJECT_CURRENCIES, formatMoneyInput, invalidAmountKey, parseMoneyInput, switchInputCurrency, type ProjectCurrency } from '../../data/money'
+import { currencyForCountry } from '../../data/country'
+import { useUserProfile } from '../../auth/UserProfileContext'
+import { getSession } from '../../auth/session'
 import { currencyErrorText } from '../../data/currencyErrors'
-import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, CONTRACT_KEYS, type EntityTypeKey, type TimelineKey, type ContractKey } from '../../data/projectOptions'
-import { isValidEmail } from '../../data/authRules'
+import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, SELECTABLE_CONTRACT_KEYS, type EntityTypeKey, type TimelineKey } from '../../data/projectOptions'
+import { isValidAccountPhone, isValidEmail } from '../../data/authRules'
 import { SELECTABLE_PROJECT_TYPES } from '../../data/projectTypes'
 
 type Step = 0 | 1 | 2 | 3
@@ -60,7 +63,8 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [entityType, setEntityType] = useState<EntityTypeKey | ''>('')
   const [entityName, setEntityName] = useState('')
   const [entityAddress, setEntityAddress] = useState('')
-  const [phonePrefix, setPhonePrefix] = useState('+84')
+  // US-129: the country default until the customer picks a prefix.
+  const [prefixChoice, setPhonePrefix] = useState<string | null>(null)
   const [entityPhone, setEntityPhone] = useState('')
   const [entityEmail, setEntityEmail] = useState('')
   const [entityTaxId, setEntityTaxId] = useState('')
@@ -73,7 +77,13 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const [timeline, setTimeline] = useState<TimelineKey | ''>('')
   const [type, setType] = useState<ProjectType | ''>('')
   const [budget, setBudget] = useState('')
-  const [currency, setCurrency] = useState<ProjectCurrency>('VND')
+  // US-127: the country default until the customer picks a currency.
+  const [currencyChoice, setCurrency] = useState<ProjectCurrency | null>(null)
+  const { profile } = useUserProfile()
+  const country = profile?.country ?? getSession()?.country
+  const currency = currencyChoice ?? currencyForCountry(country)
+  const global = country === 'GLOBAL'
+  const phonePrefix = prefixChoice ?? (global ? '+1' : '+84')
   const [showDetails, setShowDetails] = useState(false)
 
   // Step 2 — detailed (skippable)
@@ -88,7 +98,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const fileInputRef = useRef<HTMLInputElement>(null)
 
   // Step 3 — collab
-  const [contractType, setContractType] = useState<ContractKey | ''>('')
+  const [contractType, setContractType] = useState<(typeof SELECTABLE_CONTRACT_KEYS)[number]>('FIXED_PRICE')
   const [nda, setNda] = useState(false)
 
   const [submitting, setSubmitting] = useState(false)
@@ -128,12 +138,19 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
   }
 
+  /** GLOBAL numbers only have to satisfy the server rule; no Vietnamese length check (US-129). */
+  function badPhone() {
+    if (!entityPhone.trim()) return false
+    return global ? !isValidAccountPhone(`${phonePrefix}${entityPhone.trim()}`) : !isValidPhone(entityPhone)
+  }
+  const phoneError = () => t(global ? 'common.invalidPhoneGlobal' : 'common.invalidPhone')
+
   function validateStep(s: Step): string {
     if (s === 0) {
       if (!entityType) return t('newp_extra.errorEntityType')
       if (!entityName.trim()) return t('newp_extra.errorEntityName')
       if (entityType !== 'individual' && !entityAddress.trim()) return t('newp_extra.errorEntityAddress')
-      if (entityPhone.trim() && !isValidPhone(entityPhone)) return t('common.invalidPhone')
+      if (badPhone()) return phoneError()
       if (entityType !== 'individual' && isEntityPositionTooLong(entityUserPosition)) return t('newp_extra.entityPositionTooLong')
     }
     if (s === 1) {
@@ -141,9 +158,6 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       if (!desc.trim()) return t('newp_extra.errorRequired')
       if (!timeline) return t('newp_extra.errorTimeline')
       if (!type) return t('newp_extra.errorProductType')
-    }
-    if (s === 3) {
-      if (!contractType) return t('newp_extra.errorContractType')
     }
     return ''
   }
@@ -160,7 +174,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
       else {
         if (!entityName.trim()) out.entityName = t('projectErrors.field.entityName')
         if (entityType !== 'individual' && !entityAddress.trim()) out.entityAddress = t('newp_extra.errorEntityAddress')
-        if (entityPhone.trim() && !isValidPhone(entityPhone)) out.entityPhone = t('common.invalidPhone')
+        if (badPhone()) out.entityPhone = phoneError()
         if (entityEmail && !isValidEmail(entityEmail)) out.entityEmail = t('projectErrors.field.entityEmail')
       }
     }
@@ -232,14 +246,6 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     }
   }
 
-  /** VND has no decimals, so those of a valid amount are dropped when switching to it. */
-  function budgetIn(next: ProjectCurrency): string {
-    const amount = parseMoneyInput(budget, currency)
-    if (next === 'VND' && amount !== undefined && !Number.isNaN(amount))
-      return amountToInput(Math.trunc(amount))
-    return formatMoneyInput(budget, next)
-  }
-
   async function handleSubmit() {
     if (submitting) return
     const err = validateStep(3)
@@ -286,7 +292,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
           ...(styleDescription ? { styleDescription } : {}),
           ...(styleReferenceUrl ? { styleReferenceUrl } : {}),
           ...(expectedUsers ? { expectedUsers } : {}),
-          ...(contractType ? { contractType: contractType as 'FIXED_PRICE' | 'TIME_MATERIAL' | 'RETAINER' } : {}),
+          contractType,
           nda,
         },
         refFiles.length > 0 ? refFiles : undefined,
@@ -347,7 +353,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
   const dirty =
     !!(entityType || entityName || entityAddress || entityPhone || entityEmail || entityTaxId ||
       entityTimezone || entityUserPosition || name || desc || timeline || type || budget ||
-      currentWebsiteUrl || styleDescription || styleReferenceUrl || expectedUsers || contractType) ||
+      currentWebsiteUrl || styleDescription || styleReferenceUrl || expectedUsers || contractType !== 'FIXED_PRICE') ||
     features.length > 0 || refFiles.length > 0 || nda
 
   function leave() {
@@ -431,7 +437,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                 )}
                 <div className="v2-field">
                   {lbl('entityAddress', <>{t('newp_extra.entityAddressLabel')} ({t(`newp_extra.entityTypes.${entityType}.of`)}){entityType !== 'individual' && req}</>)}
-                  <input {...fieldProps('entityAddress')} className="v2-input" value={entityAddress} maxLength={maxLengthOf('entityAddress')} onChange={(e) => { setEntityAddress(e.target.value); clear('entityAddress') }} placeholder="vd. 123 Nguyễn Huệ, Q1, TP.HCM" />
+                  <input {...fieldProps('entityAddress')} className="v2-input" value={entityAddress} maxLength={maxLengthOf('entityAddress')} onChange={(e) => { setEntityAddress(e.target.value); clear('entityAddress') }} placeholder={t('newp_extra.addressPh')} />
                   {err('entityAddress')}
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -450,19 +456,19 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   </div>
                   <div className="v2-field">
                     {lbl('entityEmail', <>{t('newp_extra.entityEmailLabel')}</>)}
-                    <input type="email" {...fieldProps('entityEmail')} className="v2-input" value={entityEmail} maxLength={maxLengthOf('entityEmail')} onChange={(e) => { setEntityEmail(e.target.value); clear('entityEmail') }} placeholder="vd. lien@congty.com" />
+                    <input type="email" {...fieldProps('entityEmail')} className="v2-input" value={entityEmail} maxLength={maxLengthOf('entityEmail')} onChange={(e) => { setEntityEmail(e.target.value); clear('entityEmail') }} placeholder={t('newp_extra.emailPh')} />
                     {err('entityEmail')}
                   </div>
                 </div>
                 <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   <div className="v2-field">
                     {lbl('entityTaxId', <>{t('newp_extra.entityTaxLabel')}</>)}
-                    <input {...fieldProps('entityTaxId')} className="v2-input" value={entityTaxId} maxLength={maxLengthOf('entityTaxId')} onChange={(e) => { setEntityTaxId(e.target.value); clear('entityTaxId') }} placeholder="vd. 0123456789" />
+                    <input {...fieldProps('entityTaxId')} className="v2-input" value={entityTaxId} maxLength={maxLengthOf('entityTaxId')} onChange={(e) => { setEntityTaxId(e.target.value); clear('entityTaxId') }} placeholder={t('newp_extra.taxPh')} />
                     {err('entityTaxId')}
                   </div>
                   <div className="v2-field">
                     {lbl('entityTimezone', <>{t('newp_extra.entityTimezoneLabel')} <span className="font-normal text-(--v2-ink3)">{t('newp_extra.entityTimezoneHint')}</span></>)}
-                    <input {...fieldProps('entityTimezone')} className="v2-input" value={entityTimezone} maxLength={maxLengthOf('entityTimezone')} onChange={(e) => { setEntityTimezone(e.target.value); clear('entityTimezone') }} placeholder="vd. UTC+8 (Singapore)" />
+                    <input {...fieldProps('entityTimezone')} className="v2-input" value={entityTimezone} maxLength={maxLengthOf('entityTimezone')} onChange={(e) => { setEntityTimezone(e.target.value); clear('entityTimezone') }} placeholder={t('newp_extra.timezonePh')} />
                     {err('entityTimezone')}
                   </div>
                 </div>
@@ -477,7 +483,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             <div className={sectionTitle}>{t('newp_extra.step1Title')}</div>
             <div className="v2-field">
               {lbl('name', <>{t('newp.name_l')}{req}</>)}
-              <input {...fieldProps('name')} className="v2-input" value={name} maxLength={maxLengthOf('name')} onChange={(e) => { setName(e.target.value); clear('name') }} placeholder="vd. Website bán hàng Orivo Studio" />
+              <input {...fieldProps('name')} className="v2-input" value={name} maxLength={maxLengthOf('name')} onChange={(e) => { setName(e.target.value); clear('name') }} placeholder={t('newp_extra.namePh')} />
               {err('name')}
             </div>
             <div className="v2-field">
@@ -535,7 +541,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                     clear('budgetCurrency')
                     const next = e.target.value as ProjectCurrency
                     setCurrency(next)
-                    setBudget(budgetIn(next))
+                    setBudget(switchInputCurrency(budget, currency, next))
                   }}>
                   {PROJECT_CURRENCIES.map((code) => <option key={code} value={code}>{code}</option>)}
                 </select>
@@ -637,14 +643,13 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             <div className="v2-field">
               <div id="newp-label-contractType" className="v2-label">{t('newp_extra.contractTypeLabel')}{req}</div>
               <div {...groupProps('contractType')} className="flex flex-col gap-3">
-                {CONTRACT_KEYS.map((ck) => {
-                  const disabled = ck !== 'FIXED_PRICE'
+                {SELECTABLE_CONTRACT_KEYS.map((ck) => {
                   const selected = contractType === ck
                   const badge = t(`newp_extra.contracts.${ck}.badge`)
                   return (
-                    <button key={ck} type="button" aria-pressed={selected} disabled={disabled}
-                      onClick={() => { if (!disabled) { setContractType(ck); clear('contractType') } }}
-                      className={`flex gap-3.5 rounded-xl border px-4 py-4 text-left transition-colors ${disabled ? 'cursor-not-allowed border-(--v2-line) bg-(--v2-fill) opacity-60' : selected ? 'border-(--v2-blue) bg-(--v2-bluebg) ring-1 ring-(--v2-blue)' : 'border-(--v2-line2) bg-(--v2-surface) hover:bg-(--v2-fill)'}`}>
+                    <button key={ck} type="button" aria-pressed={selected}
+                      onClick={() => { setContractType(ck); clear('contractType') }}
+                      className={`flex gap-3.5 rounded-xl border px-4 py-4 text-left transition-colors ${selected ? 'border-(--v2-blue) bg-(--v2-bluebg) ring-1 ring-(--v2-blue)' : 'border-(--v2-line2) bg-(--v2-surface) hover:bg-(--v2-fill)'}`}>
                       <span aria-hidden="true" className={`mt-0.5 flex size-[18px] flex-none items-center justify-center rounded-full border-2 ${selected ? 'border-(--v2-blue)' : 'border-(--v2-line2)'}`}>
                         {selected && <span className="size-2 rounded-full bg-(--v2-blue)" />}
                       </span>
@@ -653,7 +658,6 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                           <span className="text-[15px] font-bold text-(--v2-ink)">{t(`newp_extra.contracts.${ck}.l`)}</span>
                           <span className="text-[12px] text-(--v2-ink3)">— {t(`newp_extra.contracts.${ck}.sublabel`)}</span>
                           {badge && <Pill tone="blue">{badge}</Pill>}
-                          {disabled && <Pill tone="gray">{t('newProject.comingSoon')}</Pill>}
                         </span>
                         <span className="mb-2.5 block text-[13px] leading-relaxed text-(--v2-ink2)">{t(`newp_extra.contracts.${ck}.desc`)}</span>
                         <span className="mb-2 flex flex-col gap-1 text-[13px] text-(--v2-ink2)">
@@ -668,6 +672,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
                   )
                 })}
               </div>
+              <p className="m-0 mt-1 text-[13px] text-(--v2-ink3)">{t('continuous.modelHint')}</p>
               {err('contractType')}
             </div>
 
@@ -689,7 +694,7 @@ export function ScreenNewProject({ t }: { t: TFn }) {
             {error && <div role="alert" className={alertBox}>{error}</div>}
 
             <div className="text-[12px] leading-relaxed text-(--v2-ink2)">
-              {t('newp_extra.terms')} {t('newp_extra.termsLink')}. {t('newp_extra.termsDeposit')}
+              {t('newp_extra.terms')} {t('newp_extra.termsLink')}. {contractType === 'CONTINUOUS' ? t('continuous.terms') : t('newp_extra.termsDeposit')}
             </div>
           </div>
         )}

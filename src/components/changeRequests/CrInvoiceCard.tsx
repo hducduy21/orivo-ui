@@ -1,13 +1,13 @@
-import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import type { ChangeRequestDetail, ChangeRequestInvoice } from '../../api/types'
 import type { TFn } from '../../data/i18n'
-import { currencyOf, formatMoney } from '../../data/money'
+import { INVOICE_STATUS_KEYS, isOpenInvoice } from '../../data/invoiceStatus'
+import { formatMoney } from '../../data/money'
 import { paidMethodLabel } from '../../data/paymentMethod'
 import { parseServerDate } from '../../data/serverDate'
 import { formatUiDate } from '../../data/utils'
-import { MarkAsPaidButton } from '../invoices/MarkAsPaidButton'
-import { PayOsModal } from '../PayOsModal'
+import { CrAdminInvoiceActions } from './CrAdminInvoiceActions'
+import { CrPayButton } from './CrPayButton'
 
 interface Props {
   invoice: ChangeRequestInvoice
@@ -18,12 +18,9 @@ interface Props {
   t: TFn
 }
 
-const STATUS_KEYS = { PENDING: 'statusPending', PAID: 'statusPaid', OVERDUE: 'statusOverdue' }
-
-/** A CR's deposit or balance invoice: the owner pays it (VND), an admin can mark it paid. */
+/** A CR's deposit or balance invoice: the owner pays it, an admin can mark it paid. */
 export function CrInvoiceCard({ invoice, kind, cr, area, onPaid, t }: Props) {
-  const [paying, setPaying] = useState(false)
-  const unpaid = invoice.status !== 'PAID'
+  const unpaid = isOpenInvoice(invoice)
   const method = paidMethodLabel(
     { status: invoice.status, paymentMethod: invoice.paymentMethod ?? null },
     t,
@@ -48,7 +45,7 @@ export function CrInvoiceCard({ invoice, kind, cr, area, onPaid, t }: Props) {
           </>
         )}
         <dt className="text-(--app-ink2)">{t('cr.orivoSign.status')}</dt>
-        <dd className="m-0 text-right">{t(`pay.${STATUS_KEYS[invoice.status]}`)}</dd>
+        <dd className="m-0 text-right">{t(`pay.${INVOICE_STATUS_KEYS[invoice.status]}`)}</dd>
         {method && (
           <>
             <dt className="text-(--app-ink2)">{t('cr.invoices.method')}</dt>
@@ -57,31 +54,14 @@ export function CrInvoiceCard({ invoice, kind, cr, area, onPaid, t }: Props) {
         )}
       </dl>
       <div className="mt-2.5 flex flex-wrap items-center gap-3">
-        {unpaid && area === 'app' && currencyOf(cr.currency) === 'VND' && (
-          <button
-            type="button"
-            onClick={() => setPaying(true)}
-            className="cursor-pointer rounded-md border-0 bg-(--blue-600) px-3 py-1.5 text-xs font-semibold text-white"
-          >
-            {t('pay.payBtn')}
-          </button>
-        )}
-        {unpaid && area === 'admin' && (
-          <MarkAsPaidButton
-            invoice={invoice}
-            currency={cr.currency}
-            project={`${cr.projectCode} "${cr.projectName}" · ${cr.code}`}
-            onChanged={onPaid}
-            t={t}
-          />
+        {unpaid && area === 'app' && <CrPayButton invoiceId={invoice.id} onPaid={onPaid} t={t} />}
+        {area === 'admin' && (
+          <CrAdminInvoiceActions invoice={invoice} cr={cr} onChanged={onPaid} t={t} />
         )}
         <Link to={`/${area}/payments`} className="text-[13px] font-semibold text-(--blue-600)">
           {t('cr.orivoSign.payments')}
         </Link>
       </div>
-      {paying && (
-        <PayOsModal invoiceId={invoice.id} t={t} onClose={() => setPaying(false)} onPaid={onPaid} />
-      )}
     </section>
   )
 }

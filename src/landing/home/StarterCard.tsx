@@ -3,7 +3,8 @@ import type { FormEvent } from 'react'
 import axios from 'axios'
 import { fieldErrorsOf } from '../../data/authRules'
 import { Link } from 'react-router-dom'
-import type { ProjectTimeline, ProjectType } from '../../api/types'
+import type { CustomerCountry, ProjectTimeline, ProjectType } from '../../api/types'
+import { CUSTOMER_COUNTRIES } from '../../data/country'
 import { LEAD_TIMELINES, TYPE_ICON } from './homeCopy'
 import type { StarterCopy } from './homeCopy'
 import { SELECTABLE_PROJECT_TYPES } from '../../data/projectTypes'
@@ -19,11 +20,14 @@ export function StarterCard({
   c,
   onSubmit,
   onRedirect,
+  defaultCountry,
 }: {
   c: StarterCopy
   onSubmit: (values: LeadSubmission) => Promise<void>
   /** Set for signed-in users: the card sends them to the in-app flow instead of collecting a lead. */
   onRedirect?: () => void
+  /** Preselected from the UI language until the visitor picks one (US-127). */
+  defaultCountry: CustomerCountry
 }) {
   const [step, setStep] = useState<Step>(0)
   const [type, setType] = useState<ProjectType | null>(null)
@@ -31,6 +35,8 @@ export function StarterCard({
   const [timeline, setTimeline] = useState<ProjectTimeline>('ORIVO_ESTIMATE')
   const [email, setEmail] = useState('')
   const [phone, setPhone] = useState('')
+  const [countryChoice, setCountryChoice] = useState<CustomerCountry | null>(null)
+  const country = countryChoice ?? defaultCountry
   const [invalid, setInvalid] = useState<LeadField[]>([])
   const [sending, setSending] = useState(false)
   const [referralNote, setReferralNote] = useState('')
@@ -79,6 +85,7 @@ export function StarterCard({
         timeline,
         email: email.trim(),
         phone: phone.trim(),
+        country,
         referralNote,
       })
       go(3)
@@ -112,6 +119,7 @@ export function StarterCard({
     setTimeline('ORIVO_ESTIMATE')
     setEmail('')
     setPhone('')
+    setCountryChoice(null)
     setReferralNote('')
     go(0)
   }
@@ -290,6 +298,22 @@ export function StarterCard({
               {...aria('phone')}
             />
             {fieldError('phone')}
+            <div id="st-country-label" className="st-label st-gap">
+              {c.country}
+            </div>
+            <div role="group" aria-labelledby="st-country-label" className="st-times">
+              {CUSTOMER_COUNTRIES.map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  className="st-time"
+                  aria-pressed={country === key}
+                  onClick={() => setCountryChoice(key)}
+                >
+                  {c.countries[key]}
+                </button>
+              ))}
+            </div>
             {/* Honeypot: off-screen and skipped by keyboard and screen readers. */}
             <input
               className="st-hp"

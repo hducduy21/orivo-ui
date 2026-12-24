@@ -64,9 +64,9 @@ export const ORIVO_COPY = {
       title: 'Everything you need after launch',
       sub: 'We do not disappear after handover.',
       items: [
-        { t: 'Hosting & infrastructure', d: 'We set up fast, reliable hosting sized for your traffic. From 220.000 VND / month.', icon: 'cloud' },
-        { t: 'Maintenance & support', d: 'Updates, backups, security patches, and a real human on Slack. From 1.900.000 VND / month.', icon: 'wrench' },
-        { t: 'Growth iterations', d: 'Monthly design + copy iterations to improve conversion as you learn. From 7.400.000 VND / month.', icon: 'spark' },
+        { t: 'Hosting & infrastructure', d: 'We set up fast, reliable hosting sized for your traffic. From VND 220,000 / month.', icon: 'cloud' },
+        { t: 'Maintenance & support', d: 'Updates, backups, security patches, and a real human on Slack. From VND 1,900,000 / month.', icon: 'wrench' },
+        { t: 'Growth iterations', d: 'Monthly design + copy iterations to improve conversion as you learn. From VND 7,400,000 / month.', icon: 'spark' },
       ],
     },
     pricing: {
@@ -87,7 +87,7 @@ export const ORIVO_COPY = {
       sub: "We launched 18 products in our pilot. Here's what they say.",
       items: [
         { q: 'We described our café over coffee. Six days later we had a real website taking online orders. Felt like magic.', name: 'Mai Nguyen', role: 'Owner, Mai\'s Bakery', hue: 20 },
-        { q: "I'd quoted 150.000.000 VND from an agency for a site I got from Orivo for 35.000.000 VND — and Orivo was faster, with cleaner code.", name: 'Tan Le', role: 'Co-founder, Loop Logistics', hue: 200 },
+        { q: "I'd quoted VND 150,000,000 from an agency for a site I got from Orivo for VND 35,000,000 — and Orivo was faster, with cleaner code.", name: 'Tan Le', role: 'Co-founder, Loop Logistics', hue: 200 },
       ],
     },
     team: {

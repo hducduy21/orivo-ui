@@ -5,10 +5,14 @@ import { Card, StageBadge, Avatar, Ico } from '../../../components/shared'
 import { stageIndex, nameHue, adminProjectFlag, projectColor } from '../../../data/utils'
 import { ownPaid } from '../../../data/projectBalance'
 import { formatMoney } from '../../../data/money'
-import { canAdvanceStage, stageFromStep } from '../../../data/projectStep'
+import { isPaused, isPausedError } from '../../../data/projectPause'
+import { stageFromStep } from '../../../data/projectStep'
+import { canAdvanceProject, continuousStateText, isContinuous } from '../../../data/continuous'
+import { ContinuousValue } from '../../../components/ContinuousValue'
 import { useAsync } from '../../../hooks/useAsync'
 import { adminApi } from '../../../api/admin'
 import { leadErrorMessage } from '../../../data/leadErrors'
+import { PROJECT_BALANCE_DUE_DAYS } from '../../../data/lifecycle'
 import { STAGE_FILTERS, parseStageFilter } from '../../../data/stageFilter'
 import type { ProjectSummaryResponse } from '../../../api/types'
 import type { TFn } from '../../../data/i18n'
@@ -51,14 +55,18 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
 
   const list = projects ?? []
   const active = list.filter((p) => p.status === 'ACTIVE')
-  const unpriced = list.filter((p) => p.price == null)
+  const unpriced = list.filter((p) => (isContinuous(p) ? p.pointRate == null : p.price == null))
   const flagged = list.filter((p) => adminProjectFlag(p) != null)
-  const done = list.filter((p) => p.step === 'HANDOVER')
+  const done = list.filter((p) =>
+    isContinuous(p) ? p.status === 'COMPLETED' : p.step === 'HANDOVER',
+  )
+  const paused = list.filter(isPaused)
 
   const shown = filter === 'active' ? active
     : filter === 'unpriced' ? unpriced
     : filter === 'attention' ? flagged
     : filter === 'done' ? done
+    : filter === 'paused' ? paused
     : list
 
   const filters = [
@@ -67,12 +75,16 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
     { k: 'unpriced', l: t('admin.projects.filter_unpriced'), n: unpriced.length },
     { k: 'attention', l: t('admin.projects.filter_attention'), n: flagged.length },
     { k: 'done', l: t('admin.projects.filter_done'), n: done.length },
+    { k: 'paused', l: t('admin.projects.filter_paused'), n: paused.length },
   ]
 
   const cols = 'minmax(0,1fr) 160px 110px minmax(110px,150px) 120px 210px'
 
   async function handleAdvanceStage(p: ProjectSummaryResponse) {
-    if (!window.confirm(t('admin.projects.advanceStageConfirm', { name: p.name }))) return
+    const question = t('admin.projects.advanceStageConfirm', { name: p.name })
+    // The list has no balance amount; the project page states it.
+    const invoice = p.step === 'BUILD' ? t('lifecycle.handoverInvoiceUnknown', { days: PROJECT_BALANCE_DUE_DAYS }) : null
+    if (!window.confirm(invoice ? `${question}\n\n${invoice}` : question)) return
     setAdvanceError('')
     setBusyId(p.id)
     try {
@@ -81,7 +93,8 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
       else setAdvanceError(`${p.name}: ${result.message || t('common.saveFailed')}`)
     } catch (err) {
       const message = axios.isAxiosError<{ message?: string }>(err) ? err.response?.data?.message : undefined
-      setAdvanceError(`${p.name}: ${message || t('common.saveFailed')}`)
+      setAdvanceError(`${p.name}: ${isPausedError(err) ? t('pause.errorPaused') : message || t('common.saveFailed')}`)
+      if (isPausedError(err)) refetch()
     } finally {
       setBusyId(null)
     }
@@ -192,33 +205,47 @@ export function ScreenAdminProjects({ t }: { t: TFn }) {
                 </div>
               </div>
               <div><StageBadge stage={idx} status={p.status} size="sm" t={t} /></div>
+              {isContinuous(p) ? (
+                <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600 }}>{continuousStateText(p, t)}</div>
+              ) : (
               <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                 <div style={{ flex: 1, height: 4, background: 'var(--ink-100)', borderRadius: 2, overflow: 'hidden' }}>
                   <div style={{ height: '100%', width: `${p.progress}%`, background: projectColor(idx, p.status), borderRadius: 2 }} />
                 </div>
                 <div style={{ fontSize: 12, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums', minWidth: 30, textAlign: 'right' }}>{p.progress}%</div>
               </div>
+              )}
               <div style={{ textAlign: 'right' }}>
+                {isContinuous(p) ? (
+                  <div className="text-[13px] font-semibold text-(--app-ink) tabular-nums">
+                    <ContinuousValue project={p} pending={t('admin.projects.pending')} t={t} />
+                  </div>
+                ) : (
+                <>
                 <div style={{ fontSize: 13, color: 'var(--app-ink)', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>{p.price != null ? formatMoney(p.price, p.currency) : t('admin.projects.pending')}</div>
                 {p.price != null && <div style={{ fontSize: 11, color: ownPaid(p) >= p.price ? 'var(--stage-handover)' : 'var(--app-ink2)', marginTop: 1, fontVariantNumeric: 'tabular-nums' }}>{formatMoney(ownPaid(p), p.currency)}</div>}
+                </>
+                )}
               </div>
               <div style={{ fontSize: 12, color: 'var(--app-ink2)' }}>{p.leadName ?? '—'}</div>
               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', gap: 6, justifyContent: 'flex-end', cursor: 'default' }} onClick={(e) => e.stopPropagation()} ref={leadPopover === p.id ? popoverRef : undefined}>
-                {canAdvanceStage(p.step) && (
+                {p.status !== 'CANCELLED' && canAdvanceProject(p) && (
                   <button
-                    disabled={isBusy}
+                    disabled={isBusy || isPaused(p)}
                     onClick={() => handleAdvanceStage(p)}
-                    style={{ padding: '5px 10px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink)', cursor: isBusy ? 'default' : 'pointer', opacity: isBusy ? 0.6 : 1, display: 'inline-flex', alignItems: 'center', gap: 4 }}
+                    style={{ padding: '5px 10px', background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 6, fontFamily: 'inherit', fontSize: 12, color: 'var(--app-ink)', cursor: isBusy || isPaused(p) ? 'default' : 'pointer', opacity: isBusy || isPaused(p) ? 0.6 : 1, display: 'inline-flex', alignItems: 'center', gap: 4 }}
                   >{isBusy ? '…' : t('admin.projects.advanceStage')} <Ico.arrow style={{ fontSize: 11 }} /></button>
                 )}
-                <button
-                  disabled={isBusy}
-                  title={t('admin.projects.assignLead')}
-                  onClick={() => { setLeadPopover(leadPopover === p.id ? null : p.id); setLeadValue(''); setLeadError('') }}
-                  style={{ width: 30, height: 30, flexShrink: 0, background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 6, color: 'var(--app-ink2)', cursor: isBusy ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-                >
-                  <Ico.users style={{ fontSize: 13 }} />
-                </button>
+                {p.status !== 'CANCELLED' && (
+                  <button
+                    disabled={isBusy}
+                    title={t('admin.projects.assignLead')}
+                    onClick={() => { setLeadPopover(leadPopover === p.id ? null : p.id); setLeadValue(''); setLeadError('') }}
+                    style={{ width: 30, height: 30, flexShrink: 0, background: 'transparent', border: '1px solid var(--app-border)', borderRadius: 6, color: 'var(--app-ink2)', cursor: isBusy ? 'default' : 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
+                  >
+                    <Ico.users style={{ fontSize: 13 }} />
+                  </button>
+                )}
 
                 {leadPopover === p.id && (
                   <div style={{ position: 'absolute', top: 'calc(100% + 8px)', right: 0, width: 240, background: 'var(--app-surface)', border: '1px solid var(--app-border)', borderRadius: 12, boxShadow: '0 8px 24px rgba(11,17,47,.12)', padding: 16, zIndex: 200, textAlign: 'left' }}>

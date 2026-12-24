@@ -37,6 +37,7 @@ const appendix: ContractDocument = {
   code: 'CR-01',
   title: 'Loyalty points',
   status: 'AWAITING_CUSTOMER_SIGNATURE',
+  identityVerifiedAt: '2026-12-01T00:00:00Z',
 }
 const cr = {
   id: 'c1',
