@@ -1,8 +1,10 @@
 import type { TFn } from './i18n'
+import { formatMoney } from './money'
 
 /**
  * US-129: texts the server writes itself, shown in the UI language. They are stored in English;
- * anything not listed here (including older rows) is shown as stored.
+ * anything not listed here (including older rows) is shown as stored, except that English surfaces
+ * rewrite its amounts.
  */
 const FIXED_ACTIVITIES: Record<string, string> = {
   'Project created': 'projectCreated',
@@ -34,6 +36,40 @@ const CR_EVENTS: Record<string, string> = {
   'cancelled by Orivo': 'crCancelled',
 }
 
+/** Older rows store `2.000,00 USD`; newer ones `USD 2,000.00`. */
+const OLD_AMOUNT = /(?<![\d.,])(\d{1,3}(?:\.\d{3})+|\d+)(,\d{1,2})? (USD|VND)\b/g
+const NEW_AMOUNT = /\b(USD|VND) (\d{1,3}(?:,\d{3})+|\d+)(\.\d{1,2})?(?![\d,])/g
+
+function localizeAmounts(text: string, t: TFn): string {
+  const lang = t('notif.lang') === 'en' ? 'en' : 'vi'
+  const money = (digits: string, currency: string) => formatMoney(Number(digits), currency, lang)
+  return text
+    .replace(OLD_AMOUNT, (_, whole: string, decimals: string | undefined, currency: string) =>
+      money(whole.replace(/\./g, '') + (decimals ?? '').replace(',', '.'), currency),
+    )
+    .replace(NEW_AMOUNT, (_, currency: string, whole: string, decimals: string | undefined) =>
+      money(whole.replace(/,/g, '') + (decimals ?? ''), currency),
+    )
+}
+
+/** Stage names in "Stage advanced to X": the enum in older rows, the English label in newer ones. */
+const STAGES: Record<string, string> = {
+  REQUIREMENTS: 'requirements',
+  Requirements: 'requirements',
+  CONFIRM: 'confirm',
+  Confirmation: 'confirm',
+  BUILD: 'build',
+  Build: 'build',
+  HANDOVER: 'handover',
+  Handover: 'handover',
+}
+
+/** Activities ending in an amount. */
+const AMOUNT_ACTIVITIES: [RegExp, string][] = [
+  [/^Estimated the project cost at (.+)$/, 'costEstimated'],
+  [/^Confirmed the price estimate of (.+)$/, 'priceConfirmed'],
+]
+
 export function activityText(action: string, t: TFn): string {
   const fixed = FIXED_ACTIVITIES[action]
   if (fixed) return t(`activity.actions.${fixed}`)
@@ -41,7 +77,13 @@ export function activityText(action: string, t: TFn): string {
   if (cr && CR_EVENTS[cr[2]]) return t(`activity.actions.${CR_EVENTS[cr[2]]}`, { code: cr[1] })
   const files = /^(\d+) reference file\(s\) added$/.exec(action)
   if (files) return t('activity.actions.filesAdded', { n: files[1] })
-  return action
+  const stage = STAGES[/^Stage advanced to (\w+)$/.exec(action)?.[1] ?? '']
+  if (stage) return t('activity.actions.stageAdvanced', { stage: t(`stage.${stage}`) })
+  for (const [pattern, key] of AMOUNT_ACTIVITIES) {
+    const match = pattern.exec(action)
+    if (match) return t(`activity.actions.${key}`, { amount: localizeAmounts(match[1], t) })
+  }
+  return localizeAmounts(action, t)
 }
 
 /** The customer's support channel is created with this fixed name. */

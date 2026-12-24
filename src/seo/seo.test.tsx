@@ -67,7 +67,7 @@ describe('RouteMeta', () => {
     (p) => {
       render(
         <MemoryRouter initialEntries={[p]}>
-          <RouteMeta />
+          <RouteMeta lang="en" />
         </MemoryRouter>,
       )
       expect(q('meta[name="robots"]')?.getAttribute('content')).toBe('noindex, nofollow')
@@ -76,10 +76,31 @@ describe('RouteMeta', () => {
   it.each(['/', '/company'])('indexable on %s', (p) => {
     render(
       <MemoryRouter initialEntries={[p]}>
-        <RouteMeta />
+        <RouteMeta lang="en" />
       </MemoryRouter>,
     )
     expect(q('meta[name="robots"]')).toBeNull()
+  })
+  it('titles app and auth routes in the UI language (BUG-159)', () => {
+    const view = (l: 'vi' | 'en') => (
+      <MemoryRouter initialEntries={['/app/dashboard']}>
+        <RouteMeta lang={l} />
+      </MemoryRouter>
+    )
+    const { rerender, unmount } = render(view('en'))
+    expect(document.title).toBe(LANDING_META.en.title)
+    rerender(view('vi'))
+    expect(document.title).toBe(LANDING_META.vi.title)
+    unmount()
+    expect(document.title).toBe('Base')
+  })
+  it('leaves the invite title to the invite page', () => {
+    render(
+      <MemoryRouter initialEntries={['/project-invite']}>
+        <RouteMeta lang="en" />
+      </MemoryRouter>,
+    )
+    expect(document.title).toBe('Base')
   })
   it('prefix matching is segment based', () => {
     expect(isNoindexPath('/application')).toBe(false)

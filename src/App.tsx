@@ -325,7 +325,7 @@ function AppRoutes() {
 
   return (
     <>
-      <RouteMeta />
+      <RouteMeta lang={lang as Lang} />
       <Routes>
         <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} />} />
         <Route path="/company" element={<CompanyPage lang={lang as Lang} setLang={setLang} />} />

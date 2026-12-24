@@ -60,6 +60,58 @@ describe('server-written texts (US-129)', () => {
     expect(activityText('Something else', vi)).toBe('Something else')
   })
 
+  it('writes stored activity amounts and stages in the UI language (BUG-157)', () => {
+    const en = makeT('en')
+    const vi = makeT('vi')
+    expect(activityText('Estimated the project cost at 2.000,00 USD', en)).toBe(
+      'Estimated the project cost at USD 2,000.00',
+    )
+    expect(activityText('Confirmed the price estimate of 50.000.000 VND', en)).toBe(
+      'Confirmed the price estimate of VND 50,000,000',
+    )
+    expect(activityText('Estimated the project cost at USD 2,000.00', en)).toBe(
+      'Estimated the project cost at USD 2,000.00',
+    )
+    expect(activityText('Confirmed the price estimate of 2.000,00 USD', vi)).toBe(
+      'Đã xác nhận báo giá 2.000,00 USD',
+    )
+    // Format of rows written after the server fix.
+    expect(activityText('Estimated the project cost at USD 2,000.00', vi)).toBe(
+      'Đã báo giá dự án 2.000,00 USD',
+    )
+    expect(activityText('Confirmed the price estimate of VND 50,000,000', vi)).toBe(
+      'Đã xác nhận báo giá 50.000.000 VND',
+    )
+    expect(activityText('Stage advanced to Handover', vi)).toBe(
+      'Dự án đã chuyển sang giai đoạn Bàn giao',
+    )
+    expect(activityText('Stage advanced to Handover', en)).toBe('Stage advanced to Handover')
+    expect(activityText('Stage advanced to Confirmation', en)).toBe('Stage advanced to Confirm')
+    expect(activityText('Stage advanced to HANDOVER', en)).toBe('Stage advanced to Handover')
+    expect(activityText('Stage advanced to HANDOVER', vi)).toBe(
+      'Dự án đã chuyển sang giai đoạn Bàn giao',
+    )
+  })
+
+  it('uses the Vietnamese body for one day (BUG-158)', () => {
+    const row = (type: string, params: Record<string, string>) =>
+      ({ type, title: 'stored', body: 'stored', params }) as unknown as NotificationResponse
+    const invoice = { invoiceNumber: 'INV-1', amount: '10', currency: 'VND', dueDate: '2026-12-23' }
+    const t = makeT('vi')
+    expect(
+      notificationText(row('INVOICE_OVERDUE', { ...invoice, daysOverdue: '1' }), t).body,
+    ).toContain('quá hạn 1 ngày')
+    expect(
+      notificationText(row('INVOICE_DUE_SOON', { ...invoice, daysLeft: '1' }), t).body,
+    ).toContain('còn 1 ngày')
+    expect(
+      notificationText(
+        row('PRICE_ESTIMATED', { amount: '10', currency: 'VND', developmentDays: '1' }),
+        t,
+      ).body,
+    ).toContain('phát triển 1 ngày')
+  })
+
   it('maps only the fixed support channel name', () => {
     expect(channelName('Orivo support', makeT('vi'))).toBe('Hỗ trợ Orivo')
     expect(channelName('My project', makeT('vi'))).toBe('My project')

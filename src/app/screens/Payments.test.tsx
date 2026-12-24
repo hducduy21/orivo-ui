@@ -156,6 +156,11 @@ describe('ScreenPayments totals per currency', () => {
     ])
   })
 
+  it('uses the singular for one unpaid invoice (BUG-160)', async () => {
+    await showStats({ VND: { totalPaid: 0, upcomingAmount: 1 } }, ['VND'])
+    expect(screen.getByText('1 unpaid invoice')).toBeTruthy()
+  })
+
   it('shows zero totals when there is no data', async () => {
     expect(await showStats({}, [])).toEqual([['0 VND'], ['0 VND']])
     expect(screen.getByText(t('emptyStates.paymentsTitle'))).toBeTruthy()

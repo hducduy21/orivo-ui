@@ -131,7 +131,9 @@ export function ScreenPayments({ t }: { t: TFn }) {
               <MoneyTotals rows={outstanding} />
             </div>
             <div className="text-v2-sm text-v2-ink3">
-              {t('payments.outstandingSub', { n: unpaidCount })}
+              {t(unpaidCount === 1 ? 'payments.outstandingSubOne' : 'payments.outstandingSub', {
+                n: unpaidCount,
+              })}
             </div>
           </div>
           <div className="min-w-[220px] flex-1 compact:min-w-0 compact:border-t compact:border-v2-line compact:pt-3">

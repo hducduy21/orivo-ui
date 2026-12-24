@@ -171,6 +171,9 @@ export const APP_I18N = {
         crWithdrawn: '{code} withdrawn by customer',
         crCancelled: '{code} cancelled by Orivo',
         filesAdded: '{n} reference file(s) added',
+        costEstimated: 'Estimated the project cost at {amount}',
+        priceConfirmed: 'Confirmed the price estimate of {amount}',
+        stageAdvanced: 'Stage advanced to {stage}',
       },
       empty: '—',
       fields: {
@@ -660,6 +663,7 @@ export const APP_I18N = {
       title: 'Payments',
       outstanding: 'Outstanding',
       outstandingSub: '{n} unpaid invoices',
+      outstandingSubOne: '{n} unpaid invoice',
       paid: 'Paid',
       paidSub: 'Lifetime, per currency',
       dueSoon: 'Due soon',
@@ -1970,6 +1974,9 @@ export const APP_I18N = {
         crWithdrawn: 'Khách hàng đã rút {code}',
         crCancelled: 'Orivo đã huỷ {code}',
         filesAdded: 'Đã thêm {n} tệp tham khảo',
+        costEstimated: 'Đã báo giá dự án {amount}',
+        priceConfirmed: 'Đã xác nhận báo giá {amount}',
+        stageAdvanced: 'Dự án đã chuyển sang giai đoạn {stage}',
       },
       empty: '—',
       fields: {
@@ -2459,6 +2466,7 @@ export const APP_I18N = {
       title: 'Thanh toán',
       outstanding: 'Còn phải trả',
       outstandingSub: '{n} hoá đơn chưa thanh toán',
+      outstandingSubOne: '{n} hoá đơn chưa thanh toán',
       paid: 'Đã thanh toán',
       paidSub: 'Toàn thời gian, theo từng loại tiền',
       dueSoon: 'Sắp đến hạn',
@@ -2605,6 +2613,7 @@ export const APP_I18N = {
           title: 'Báo giá đã sẵn sàng',
           titleRevision: 'Báo giá đã được cập nhật',
           body: '{amount}, thời gian phát triển {days} ngày. Đang chờ bạn xác nhận.',
+          bodyOne: '{amount}, thời gian phát triển {days} ngày. Đang chờ bạn xác nhận.',
         },
         POINT_RATE_PROPOSED: {
           title: 'Đơn giá mỗi point đã sẵn sàng',
@@ -2621,11 +2630,13 @@ export const APP_I18N = {
         INVOICE_DUE_SOON: {
           title: 'Hoá đơn sắp đến hạn',
           body: 'Hoá đơn {invoice}: {amount}, đến hạn {date} (còn {days} ngày).',
+          bodyOne: 'Hoá đơn {invoice}: {amount}, đến hạn {date} (còn {days} ngày).',
           bodyToday: 'Hoá đơn {invoice}: {amount}, đến hạn hôm nay ({date}).',
         },
         INVOICE_OVERDUE: {
           title: 'Hoá đơn quá hạn',
           body: 'Hoá đơn {invoice}: {amount}, đến hạn {date} (quá hạn {days} ngày).',
+          bodyOne: 'Hoá đơn {invoice}: {amount}, đến hạn {date} (quá hạn {days} ngày).',
         },
         ADMIN_PROJECT_CREATED: { title: 'Dự án mới', body: 'Khách hàng vừa tạo một dự án mới.' },
         ADMIN_PRICE_CONFIRMED: { title: 'Khách hàng đã xác nhận báo giá', body: 'Báo giá {amount} đã được xác nhận.' },

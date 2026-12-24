@@ -16,12 +16,8 @@ describe('dictionaries (US-129)', () => {
   const vi = leaves(APP_I18N.vi)
 
   it('have the same keys', () => {
-    // `*One` is the English singular; Vietnamese has none and falls back to the plain key.
-    const keys = (rows: [string, string][]) =>
-      rows
-        .map(([k]) => k)
-        .filter((k) => !/\.bodyOne$/.test(k))
-        .sort()
+    // `*One` is the English singular. Vietnamese needs the key too: `t` falls back to English.
+    const keys = (rows: [string, string][]) => rows.map(([k]) => k).sort()
     expect(keys(en)).toEqual(keys(vi))
   })
 
