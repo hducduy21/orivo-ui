@@ -14,11 +14,12 @@ import { isEntityPositionTooLong } from '../../data/entityPosition'
 import { isValidPhone } from '../../data/utils'
 import { PROJECT_CURRENCIES, formatMoneyInput, invalidAmountKey, parseMoneyInput, switchInputCurrency, type ProjectCurrency } from '../../data/money'
 import { currencyForCountry } from '../../data/country'
+import { COUNTRY_NOT_CONFIRMED, useRequireCountry } from '../../auth/countryGateContext'
 import { useUserProfile } from '../../auth/UserProfileContext'
 import { getSession } from '../../auth/session'
 import { currencyErrorText } from '../../data/currencyErrors'
 import { ENTITY_TYPE_KEYS, TIMELINE_KEYS, SELECTABLE_CONTRACT_KEYS, type EntityTypeKey, type TimelineKey } from '../../data/projectOptions'
-import { isValidAccountPhone, isValidEmail } from '../../data/authRules'
+import { errorCodeOf, isValidAccountPhone, isValidEmail } from '../../data/authRules'
 import { SELECTABLE_PROJECT_TYPES } from '../../data/projectTypes'
 
 type Step = 0 | 1 | 2 | 3
@@ -55,6 +56,7 @@ const PHONE_PREFIXES = [
 
 export function ScreenNewProject({ t }: { t: TFn }) {
   const navigate = useNavigate()
+  const requireCountry = useRequireCountry()
   const [step, setStep] = useState<Step>(0)
   const [stepError, setStepError] = useState('')
   const [confirmLeave, setConfirmLeave] = useState(false)
@@ -271,13 +273,13 @@ export function ScreenNewProject({ t }: { t: TFn }) {
     setError('')
     try {
       const parsedBudget = parseMoneyInput(budget, currency)
-      const result = await projectsApi.create(
+      const create = (budgetCurrency: ProjectCurrency) => projectsApi.create(
         {
           name,
           type: type as ProjectType,
           description: desc,
           ...(parsedBudget ? { budget: parsedBudget } : {}),
-          budgetCurrency: currency,
+          budgetCurrency,
           ...(currentWebsiteUrl ? { currentWebsiteUrl } : {}),
           ...(cleanFeatures(features).length > 0 ? { features: cleanFeatures(features) } : {}),
           entityType,
@@ -297,6 +299,16 @@ export function ScreenNewProject({ t }: { t: TFn }) {
         },
         refFiles.length > 0 ? refFiles : undefined,
       )
+      let result
+      try {
+        result = await create(currency)
+      } catch (err) {
+        if (errorCodeOf(err) !== COUNTRY_NOT_CONFIRMED) throw err
+        const chosen = await requireCountry()
+        if (!chosen) return
+        // A typed amount or a picked currency stays; otherwise the new country's default.
+        result = await create(currencyChoice || budget ? currency : currencyForCountry(chosen))
+      }
       if (result.success && result.data) {
         navigate(`/app/projects/${result.data.id}`)
       } else {

@@ -37,7 +37,8 @@ import { RouteMeta } from './seo/RouteMeta'
 import { ProtectedRoute, AdminRoute, CustomerRoute, ZoneFallback } from './auth/ProtectedRoute'
 import { fromLocationState, savePostLoginPath, postLoginTarget } from './auth/postLogin'
 import { peekReturnTo } from './auth/returnTo'
-import { getSession } from './auth/session'
+import { confirmedCountry, getSession } from './auth/session'
+import { CountryGate } from './auth/CountryGate'
 import { PrivacyPolicyModal } from './components/PrivacyPolicyModal'
 import { ChatLinkRedirect } from './components/ChatLinkRedirect'
 import { ChatWidgetProvider } from './components/ChatWidgetContext'
@@ -143,7 +144,7 @@ function takeSessionNotice(): string | null {
   }
 }
 
-function LoginRoute({ lang, setLang, globalInvite }: { lang: AppLang; setLang: (l: AppLang) => void; globalInvite: boolean }) {
+function LoginRoute({ lang, setLang }: { lang: AppLang; setLang: (l: AppLang) => void }) {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const { session } = useAuth()
@@ -158,7 +159,7 @@ function LoginRoute({ lang, setLang, globalInvite }: { lang: AppLang; setLang: (
   const notice = takeSessionNotice()
   const sessionExpired = notice === '1'
   const accountNotice = notice === 'ACCOUNT_BANNED' || notice === 'ACCOUNT_DISABLED' ? notice : undefined
-  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(returnTo ?? postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} globalInvite={globalInvite} />
+  return <ScreenSignIn t={makeT(lang)} lang={lang} setLang={setLang} onSignIn={() => navigate(returnTo ?? postLoginTarget(from, getSession()?.role), { replace: true })} googleError={googleError} sessionExpired={sessionExpired} accountNotice={accountNotice} />
 }
 
 function RegisterRoute({ lang, setLang, globalInvite }: { lang: AppLang; setLang: (l: AppLang) => void; globalInvite: boolean }) {
@@ -329,7 +330,7 @@ function AppRoutes() {
     setInviteGlobal(country === 'GLOBAL')
   }, [])
   const globalInvite = inviteGlobal && INVITE_FLOW_PATHS.includes(pathname)
-  const [lang, setLang] = useUiLanguage(session?.country ?? (globalInvite ? 'GLOBAL' : undefined))
+  const [lang, setLang] = useUiLanguage(confirmedCountry(session) ?? (globalInvite ? 'GLOBAL' : undefined))
 
   useEffect(() => {
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light')
@@ -337,24 +338,26 @@ function AppRoutes() {
 
   return (
     <>
-      <RouteMeta lang={lang as Lang} />
-      <Routes>
-        <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} />} />
-        <Route path="/company" element={<CompanyRoute lang={lang as Lang} setLang={setLang} />} />
-        <Route path="/about" element={<Navigate to="/company#about" replace />} />
-        <Route path="/team" element={<Navigate to="/company#team" replace />} />
-        <Route path="/careers" element={<Navigate to="/company#careers" replace />} />
-        <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} globalInvite={globalInvite} />} />
-        <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} globalInvite={globalInvite} />} />
-        <Route path="/project-invite" element={<ProjectInvitePage lang={lang} setLang={setLang} onLeadCountry={onLeadCountry} />} />
-        <Route path="/auth/callback" element={<GoogleCallback />} />
-        <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
-        <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />
-        <Route path="/app/admin/*" element={<AdminRoute t={makeT(lang)}><ZoneFallback zone="app" /></AdminRoute>} />
-        <Route path="/app/*" element={<CustomerRoute t={makeT(lang)}><UserProfileProvider><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></CustomerRoute>} />
-        <Route path="/admin/*" element={<AdminRoute t={makeT(lang)}><UserProfileProvider><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></AdminRoute>} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <CountryGate t={makeT(lang)}>
+        <RouteMeta lang={lang as Lang} />
+        <Routes>
+          <Route path="/" element={<LandingRoute lang={lang as Lang} setLang={setLang} />} />
+          <Route path="/company" element={<CompanyRoute lang={lang as Lang} setLang={setLang} />} />
+          <Route path="/about" element={<Navigate to="/company#about" replace />} />
+          <Route path="/team" element={<Navigate to="/company#team" replace />} />
+          <Route path="/careers" element={<Navigate to="/company#careers" replace />} />
+          <Route path="/login" element={<LoginRoute lang={lang} setLang={setLang} />} />
+          <Route path="/register" element={<RegisterRoute lang={lang} setLang={setLang} globalInvite={globalInvite} />} />
+          <Route path="/project-invite" element={<ProjectInvitePage lang={lang} setLang={setLang} onLeadCountry={onLeadCountry} />} />
+          <Route path="/auth/callback" element={<GoogleCallback />} />
+          <Route path="/app/payos/success" element={<ProtectedRoute><PayOsSuccess t={makeT(lang)} /></ProtectedRoute>} />
+          <Route path="/app/payos/cancel" element={<ProtectedRoute><PayOsCancel t={makeT(lang)} /></ProtectedRoute>} />
+          <Route path="/app/admin/*" element={<AdminRoute t={makeT(lang)}><ZoneFallback zone="app" /></AdminRoute>} />
+          <Route path="/app/*" element={<CustomerRoute t={makeT(lang)}><UserProfileProvider><AppShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></CustomerRoute>} />
+          <Route path="/admin/*" element={<AdminRoute t={makeT(lang)}><UserProfileProvider><AdminShell dark={dark} setDark={setDark} lang={lang} setLang={setLang} /></UserProfileProvider></AdminRoute>} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </CountryGate>
     </>
   )
 }

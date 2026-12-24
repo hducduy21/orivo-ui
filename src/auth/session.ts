@@ -8,9 +8,16 @@ export interface AuthSession {
   fullName: string
   role: 'ADMIN' | 'CUSTOMER'
   country?: CustomerCountry
+  /** US-126: `false` until a Google account chooses its country; missing = confirmed. */
+  countryConfirmed?: boolean
 }
 
 const KEY = 'orivo_session'
+
+/** The country that may drive defaults: a provisional one does not. */
+export function confirmedCountry(session: AuthSession | null): CustomerCountry | undefined {
+  return session?.countryConfirmed === false ? undefined : session?.country
+}
 
 function isNonEmptyString(v: unknown): v is string {
   return typeof v === 'string' && v.trim() !== ''

@@ -7,10 +7,7 @@ import type { TFn, AppLang } from '../../data/i18n'
 import { authErrorMessage } from '../../data/authRules'
 import { ConsentCheckbox } from '../../components/ConsentCheckbox'
 import { PRIVACY_POLICY_NOT_ACCEPTED, saveGoogleConsent, saveGoogleSignup } from '../../auth/googleConsent'
-import { CountryChoice } from '../../components/CountryChoice'
-import { countryForLang } from '../../data/country'
 import { readStoredLang } from '../../data/uiLanguage'
-import type { CustomerCountry } from '../../api/types'
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string
 const REDIRECT_URI = `${window.location.origin}/auth/callback`
@@ -27,7 +24,7 @@ function buildGoogleAuthUrl(): string {
   return `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`
 }
 
-export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionExpired, accountNotice, globalInvite }: { onSignIn: () => void; t: TFn; lang: AppLang; setLang: (l: AppLang) => void; googleError?: string; sessionExpired?: boolean; accountNotice?: 'ACCOUNT_BANNED' | 'ACCOUNT_DISABLED'; globalInvite?: boolean }) {
+export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionExpired, accountNotice }: { onSignIn: () => void; t: TFn; lang: AppLang; setLang: (l: AppLang) => void; googleError?: string; sessionExpired?: boolean; accountNotice?: 'ACCOUNT_BANNED' | 'ACCOUNT_DISABLED' }) {
   const { login } = useAuth()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -35,9 +32,6 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
   const [error, setError] = useState(consentRefused ? '' : (googleError ?? ''))
   const [consent, setConsent] = useState(false)
   const [loading, setLoading] = useState(false)
-  // Follows the language until the visitor picks one (US-126).
-  const [countryChoice, setCountryChoice] = useState<CustomerCountry | null>(null)
-  const country = countryChoice ?? (globalInvite ? 'GLOBAL' : countryForLang(lang))
   const emailRef = useRef<HTMLInputElement>(null)
 
   // BUG-068: after a redirect to /login, focus starts on the first field (not on body).
@@ -131,14 +125,12 @@ export function ScreenSignIn({ onSignIn, t, lang, setLang, googleError, sessionE
         <div className="h-px flex-1 bg-[var(--app-border)]" />
       </div>
 
-      <CountryChoice t={t} value={country} onChange={setCountryChoice} hint={t('country.googleHint')} />
-
       <a
         href={buildGoogleAuthUrl()}
         onClick={() => {
           saveGoogleConsent(consent)
           const language = readStoredLang()
-          saveGoogleSignup({ country, ...(language ? { language } : {}) })
+          saveGoogleSignup(language ? { language } : {})
         }}
         className={AUTH_SECONDARY}
       >

@@ -1,7 +1,7 @@
 import { apiClient } from './client'
 import type {
   ApiResult, UserProfileResponse, NotificationPreferenceResponse,
-  UpdateProfileRequest, NotificationPreferenceRequest,
+  UpdateProfileRequest, NotificationPreferenceRequest, CustomerCountry,
 } from './types'
 
 export const userApi = {
@@ -13,6 +13,12 @@ export const userApi = {
   updateProfile: (data: UpdateProfileRequest) =>
     apiClient
       .put<ApiResult<UserProfileResponse>>('/api/users/me', data)
+      .then((r) => r.data),
+
+  /** US-126: the first-time country answer of a Google account. */
+  confirmCountry: (country: CustomerCountry) =>
+    apiClient
+      .patch<ApiResult<UserProfileResponse>>('/api/users/me', { country })
       .then((r) => r.data),
 
   uploadAvatar: (file: File) => {
