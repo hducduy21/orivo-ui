@@ -3,8 +3,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import axios from 'axios'
 import { Card, Button, StageBadge, StagePipeline } from '../../../components/shared'
 import { activityText } from '../../../data/systemText'
-import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob } from '../../../data/utils'
-import { parseCalendarDate, parseServerDate } from '../../../data/serverDate'
+import { stageIndex, getTypeLabel, relativeTime, isValidPhone, mimeTypeForReference, base64ToBlob, formatDate, formatUiDateTime } from '../../../data/utils'
 import { currencyOf, formatMoney } from '../../../data/money'
 import { ownPaid } from '../../../data/projectBalance'
 import { isValidEmail } from '../../../data/authRules'
@@ -163,10 +162,6 @@ function normalize(value: unknown, kind: FieldKind): unknown {
   if (kind === 'date') return String(value).slice(0, 10) || null
   if (typeof value === 'string') return value.trim() || null
   return value
-}
-
-function fullDate(iso: string): string {
-  return (parseCalendarDate(iso) ?? parseServerDate(iso)).toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })
 }
 
 function errorMessage(err: unknown, fallback: string, t: TFn): string {
@@ -394,7 +389,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
       case 'select': return f.options?.find((o) => o.value === v)?.label ?? String(v)
       case 'bool': return v ? t('admin.projectDetail.yes') : t('admin.projectDetail.no')
       case 'money': return formatMoney(v as number, currency)
-      case 'date': return fullDate(v as string)
+      case 'date': return formatDate(v as string)
       case 'url': return <a href={v as string} target="_blank" rel="noreferrer" style={{ color: 'var(--blue-600)', wordBreak: 'break-all' }}>{v as string}</a>
       case 'features':
         return (
@@ -494,7 +489,7 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
             {p.status === 'ACTIVE' && <span style={{ padding: '3px 9px', borderRadius: 6, background: 'var(--ink-100)', fontSize: 12, fontWeight: 600, color: 'var(--app-ink2)' }}>{t(`admin.projectDetail.statuses.${p.status}`)}</span>}
           </div>
           <div style={{ fontSize: 13, color: 'var(--app-ink2)', marginTop: 6 }}>
-            {p.code} · {p.customerName} · {t(`country.${p.country ?? 'VIETNAM'}`)} · {t('admin.projectDetail.createdOn', { date: fullDate(p.createdAt) })}
+            {p.code} · {p.customerName} · {t(`country.${p.country ?? 'VIETNAM'}`)} · {t('admin.projectDetail.createdOn', { date: formatDate(p.createdAt) })}
           </div>
         </div>
       </div>
@@ -710,10 +705,10 @@ function AdminProjectDetail({ id, crId, t }: { id: string; crId?: string; t: TFn
                   {activity.map((a, i) => (
                     <div key={a.id} style={{ padding: '10px 0', borderTop: i ? '1px solid var(--app-border)' : 'none' }}>
                       <div className="wrap-anywhere" style={{ fontSize: 13, color: 'var(--app-ink)', lineHeight: 1.45 }}>
-                        <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {activityText(a.action, t)}
+                        <strong style={{ fontWeight: 600 }}>{a.actorName}</strong> {activityText(a.action, t, p.currency)}
                       </div>
                       <ActivityChanges changes={a.changes} currency={currency} t={t} />
-                      <div title={parseServerDate(a.createdAt).toLocaleString()} style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
+                      <div title={formatUiDateTime(a.createdAt, t)} style={{ fontSize: 11.5, color: 'var(--app-ink3)', marginTop: 2 }}>{relativeTime(a.createdAt, t)}</div>
                     </div>
                   ))}
                 </div>

@@ -137,7 +137,7 @@ export function InfoTab({ project: p, refs, t, uploadDisabled }: Props) {
                   <div className="min-w-0 wrap-anywhere">
                     <div className="leading-snug text-v2-ink">
                       <span className="font-bold">{a.actorName}</span>{' '}
-                      <span className="text-v2-ink2">{activityText(a.action, t)}</span>
+                      <span className="text-v2-ink2">{activityText(a.action, t, p.currency)}</span>
                     </div>
                     <ActivityChanges changes={a.changes} currency={p.currency ?? undefined} t={t} />
                     <div className="text-v2-xs text-v2-ink3">{relativeTime(a.createdAt, t)}</div>
