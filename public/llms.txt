@@ -1,0 +1,14 @@
+# Orivo
+
+> Orivo is an outsource AI studio for custom software. Orivo AI agents send a fixed quote within 48 hours, and real engineers are accountable under contract. The site is available in Vietnamese and English.
+
+Visitors pick a product type and describe it in a few lines on the home page. Product types include web apps, mobile apps, websites and online stores, management systems, AI and chatbots, and other technology products. There is no commitment until a contract is signed.
+
+Delivery has five stages: Requirements, Confirm (quote and contract signing), Build, Handover and Warranty (1 year after release to production).
+
+## Pages
+
+- [Home](https://orivo.asia/): services, project portal, delivery process, and the form to start a project
+- [About](https://orivo.asia/company#about): about the company
+- [Team](https://orivo.asia/company#team): the team
+- [Careers](https://orivo.asia/company#careers): careers at Orivo
