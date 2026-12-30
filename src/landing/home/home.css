@@ -186,6 +186,7 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
+  contain: layout style;
 }
 .hm .hm-globe-tilt {
   position: absolute;
@@ -1132,9 +1133,14 @@
 /* Motion: scroll effects only where scroll timelines exist, so content is visible by default. */
 .hm .globe-in {
   animation: hm-spin 36s linear infinite;
+  will-change: transform;
+}
+.hm .hm-globe.is-offscreen .globe-in {
+  animation-play-state: paused;
 }
 .hm .bob {
   animation: hm-float 6s ease-in-out infinite;
+  will-change: transform;
 }
 @keyframes hm-spin {
   to {
@@ -1167,17 +1173,24 @@
   }
 }
 @supports (animation-timeline: view()) {
+  .hm .hm-phone-stage {
+    view-timeline-name: --hm-phone;
+    view-timeline-axis: block;
+  }
   .hm .phone {
+    will-change: transform;
     animation: hm-turn linear both;
-    animation-timeline: scroll(root);
-    animation-range: 0 900px;
+    animation-timeline: --hm-phone;
+    animation-range: entry 0% cover 65%;
   }
   .hm .rv {
+    will-change: transform, opacity;
     animation: hm-rise linear both;
     animation-timeline: view();
     animation-range: entry 0% cover 30%;
   }
   .hm .fl {
+    will-change: transform, opacity;
     animation: hm-flip linear both;
     animation-timeline: view();
     animation-range: entry 0% cover 35%;

@@ -1,3 +1,4 @@
+import { useEffect, useRef, useState } from 'react'
 import type { CSSProperties } from 'react'
 
 const DOTS = (() => {
@@ -25,8 +26,19 @@ const RINGS: CSSProperties[] = [
 
 /** Decorative CSS 3D globe behind the starter card (hidden on small screens). */
 export function Globe() {
+  const ref = useRef<HTMLDivElement>(null)
+  const [offscreen, setOffscreen] = useState(false)
+
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(([entry]) => setOffscreen(!entry.isIntersecting))
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
   return (
-    <div aria-hidden="true" className="hm-globe">
+    <div ref={ref} aria-hidden="true" className={`hm-globe${offscreen ? ' is-offscreen' : ''}`}>
       <div className="p3 hm-globe-tilt">
         <div className="p3 globe-in">
           {DOTS.map((d, i) => (

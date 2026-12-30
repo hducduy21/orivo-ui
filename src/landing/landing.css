@@ -48,8 +48,9 @@
   position: sticky;
   top: 0;
   z-index: 30;
-  background: rgba(5, 7, 15, 0.7);
-  backdrop-filter: blur(18px);
+  background: rgba(5, 7, 15, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 .lp3-nav nav {
@@ -94,8 +95,7 @@
   height: 5px;
   margin: -2.5px;
   border-radius: 50%;
-  background: #5c82ff;
-  box-shadow: 0 0 10px #2e5cff;
+  background: #6f92ff;
 }
 /* footer */
 .lp3-ft {
